@@ -12248,7 +12248,43 @@
   window.AiselAccess.watchLegacy(woIndexRoot,"value",snapshot=>{
     liveIndexDelivered_=true;acceptAuthorizedWorkorderIndex_(snapshot);
   });
-  setInterval(refreshAssignedIndex_,30000);
+  // The open document already receives live edits. Poll only its assignment
+  // while editing; reload the list on return, changes, or a failed check.
+  let editorAccessFlight_ = null;
+  let editorListDeferred_ = false;
+  async function pollAssignedWorkorder_(){
+    if(document.hidden) return;
+    const access = window.AiselAccess;
+    const code = currentCode;
+    if(!access.ownOnly || !code || newOrderMode_ || !woRef ||
+       !assignmentRefreshedAt_ || !isViewVisible_('editorView')){
+      editorListDeferred_ = false;
+      return refreshAssignedIndex_();
+    }
+    if(accessIndexFlight_ || editorAccessFlight_) return;
+    const epoch = accessIndexEpoch_;
+    editorListDeferred_ = true;
+    const check = access.request('resolveWorkorderCode', {code});
+    editorAccessFlight_ = check;
+    try{
+      const result = await check;
+      if(result.code === code) return;
+    }catch{
+      // A handover, deletion or failed check uses the full authorized path.
+    }finally{
+      if(editorAccessFlight_ === check) editorAccessFlight_ = null;
+    }
+    if(epoch === accessIndexEpoch_ && currentCode === code) return refreshAssignedIndex_();
+  }
+  setInterval(pollAssignedWorkorder_,30000);
+  window.addEventListener('aisel-legacy-view-change', () => {
+    if(!editorListDeferred_) return;
+    queueMicrotask(() => {
+      if(!editorListDeferred_ || isViewVisible_('editorView')) return;
+      editorListDeferred_ = false;
+      refreshAssignedIndex_();
+    });
+  });
   document.addEventListener('visibilitychange',refreshAssignedIndex_);
   window.addEventListener('aisel-access-workorders-changed',()=>{assignmentRefreshedAt_=0;refreshAssignedIndex_();});
 
