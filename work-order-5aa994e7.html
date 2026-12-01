@@ -322,7 +322,7 @@
 <script src="aisel-workorder-images.js?v=289"></script>
 <script src="aisel-access-core.js?v=staff-menu-scope-20261118"></script>
 <script src="aisel-sales-availability.js?v=288"></script>
-<script src="aisel-name-review.js?v=save-name-20261108"></script>
+<script src="aisel-name-review.js?v=order-name-20261201"></script>
 <link rel="stylesheet" href="aisel-name-review.css?v=290">
 <meta name="google" content="notranslate">
 <!-- AISEL 작업지시서 v114 (2026-10-08)
@@ -3697,7 +3697,7 @@
     </div>
 
     <div class="tb-row">
-      <button class="btn ghost nav-btn mfold" id="newBtn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="orderSizePanel" aria-describedby="orderSubmitQuantities" title="발주 사이즈와 수량 수정">수량 수정</button>
+      <button class="btn ghost nav-btn mfold" id="newBtn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="orderSizePanel" aria-describedby="orderSubmitQuantities" title="발주 수량 입력">수량</button>
       <button type="button" class="btn ghost mfold" id="generateNameBtn" aria-controls="pumMyeong">이름 수정</button>
       <button class="btn ghost nav-btn" id="saveBtn" data-save-state="idle" hidden>저장</button>
       <button class="btn ghost nav-btn mfold" id="factorySaveBtn" aria-label="공장 저장" title="공장 저장"><span>공장 저장</span></button>
@@ -3710,6 +3710,11 @@
     </div>
     <div id="orderSizePanel" class="noprint" hidden>
       <div id="orderSizeContext"></div>
+      <div id="orderColorEntry" hidden>
+        <label for="orderColorName">발주 컬러</label>
+        <input id="orderColorName" type="text" maxlength="60" placeholder="컬러명 입력" autocomplete="off">
+        <button id="orderColorAdd" type="button" class="small-btn">컬러 추가</button>
+      </div>
       <div id="orderSizeOptions" class="order-size-options" role="group" aria-label="발주 사이즈 구성" hidden>
         <button type="button" class="order-size-choice" data-order-preset="numbered" aria-label="1번 (S M) · 2번 (L XL)">1(S M) 2(L XL)</button>
         <button type="button" class="order-size-choice" data-order-preset="s-xl">S–XL</button>
@@ -5399,7 +5404,7 @@
       const v = s[k];
       e[k] = (v === undefined || v === null) ? "" : v;
     });
-    e.nameFinal=window.AiselNames.final(s);
+    e.nameFinal=!!String(s.pumMyeong||"").trim();
     e.nameAliases=window.AiselNames.aliases(s);
     e.nameRequested=!!s.nameReview?.requestedName;
     e.status = normalizeLegacySampleStatus_(e.status);
@@ -6907,7 +6912,7 @@
     nameReviewPanel_?.render();
   }
   function nameOrderAllowed_(target){
-    const allowed=window.AiselNames.canOrder({...lastSavedState_,pumMyeong:pumInput.value.trim()},target);
+    const allowed=!!pumInput.value.trim();
     if(!allowed){const panel=document.getElementById('nameReviewPanel');if(panel){panel.classList.add('name-review-required');panel.dataset.reviewCode=currentCode||'';}}
     return allowed;
   }
@@ -7132,6 +7137,14 @@
     btn.addEventListener("click", async ()=>{
       const next = btn.dataset.status === "sampling" && currentStatus === "sampling" ? "resampling" : btn.dataset.status;
       if(statusChanging_)return;
+      if(next==="order" && ["sampling","resampling","order"].includes(currentStatus) && !initialOrderLocked_()){
+        if(!loading && woRef && currentCode && !codeConflictNow_()){
+          const confirm=document.getElementById("orderQuantityConfirm");
+          if(!document.getElementById("orderSubmitBar").hidden && !confirm.disabled)confirm.click();
+          else focusOrderQuantity_();
+        }
+        return;
+      }
       if(next===currentStatus){
         if(next==='pdp' && !loading && woRef && currentCode && !codeConflictNow_()){
           const code=currentCode,ref=woRef;
@@ -7159,7 +7172,7 @@
         const saved=await save(null,{beforeStatusChange:true}),writes=await Promise.all([...pendingSaveWrites_]);
         if(saved===false||writes.includes(false))throw Error('최신 내용 저장을 확인하지 못했습니다.');
         if(currentCode !== code) return;
-        if(next==='order'&&!nameOrderAllowed_('order')){alert('발주 전에 대표님이 품명 아래의 최종 이름 확정을 체크해주세요.');return;}
+        if(next==='order'&&!nameOrderAllowed_('order')){alert('발주할 품명을 입력해주세요.');return;}
         // 원본·목록·제품 진행 현황을 함께 바꿔 세 화면의 상태가 어긋나지 않게 합니다.
         const now = Date.now();
         const sharing = shareKeeps_({...((allWorkOrders || {})[code] || {}), status: next, updatedAt: now});
@@ -8345,7 +8358,8 @@
     if(!num($("#targetThreshold").value)) autoPrice_(false);
     showPriceReview_(num($("#totalView").textContent));
     editorContentBaseline_=collect();
-    if(typeof updateOrderQuantityTotal_==="function")updateOrderQuantityTotal_();
+    syncDraftQuantityPanel_();
+    updateOrderQuantityTotal_();
     // Keep requested repairs dirty until the existing field-level save confirms them.
     if(String(st.p1||"").startsWith("blob:")&&editorContentBaseline_.p1)editorContentBaseline_.p1=st.p1;
     if(st.lines)editorContentBaseline_.lines=editorContentBaseline_.lines.map((line,index)=>/^원단\s*\(\s*야드\s*\)$/.test(st.lines[index]?.nm)?{...line,nm:st.lines[index].nm}:line);
@@ -11341,21 +11355,40 @@
     const order=currentInitialOrder_,complete=!!order||currentOrderCompleted_;
     // The button confirms the durable app record; transport confirmation remains separate.
     const colors=Array.isArray(order?.colors)?order.colors:[];
-    const text=complete?(order && order.transport!=="confirmed" && !currentOrderCompleted_ ? "전송 확인" : "발주완료"):"수량 수정";
+    const text=complete?(order && order.transport!=="confirmed" && !currentOrderCompleted_ ? "전송 확인" : "발주완료"):"수량";
     if(button.textContent!==text)button.textContent=text;
     button.classList.toggle("order-completed",!!complete);
     button.dataset.transport=order?.transport||"none";
     button.setAttribute("aria-pressed",String(!!complete));
-    button.title=complete?colors.join(" · ")+" · "+(order?.sizes||[]).join(" / ")+" · 총 "+(order?.totalQty||0)+"장"+(order?.transport!=="confirmed"?" · 발주 시트에서 확인해주세요.":""):"발주 사이즈와 수량 수정";
+    button.title=complete?colors.join(" · ")+" · "+(order?.sizes||[]).join(" / ")+" · 총 "+(order?.totalQty||0)+"장"+(order?.transport!=="confirmed"?" · 발주 시트에서 확인해주세요.":""):"발주 수량 입력";
+    if(!complete)syncDraftQuantityPanel_();
+    else {
+      delete document.getElementById("orderSizePanel").dataset.draftKey;
+      document.getElementById("orderColorEntry").hidden=true;
+    }
     updateOrderQuantityTotal_();
     if(order){
       renderOrderContext_();
       document.getElementById("orderQuantityEditor").hidden=true;
     }
   }
+  function syncDraftQuantityPanel_(){
+    if(!currentCode || !woRef || loading || !editorContentBaseline_ || statusChanging_ || initialOrderLocked_())return;
+    const panel=document.getElementById("orderSizePanel");
+    const key=JSON.stringify([currentCode,orderColors_()]);
+    if(panel.dataset.draftKey===key && !panel.hidden)return;
+    if(panel.dataset.code!==currentCode)document.getElementById("orderColorName").value="";
+    panel.dataset.draftKey=key;
+    openOrderSizePanel_();
+  }
+  function focusOrderQuantity_(){
+    syncDraftQuantityPanel_();
+    const input=orderColors_().length?document.querySelector("#orderQuantityRows input"):document.getElementById("orderColorName");
+    if(input){input.focus();input.select();}
+  }
   function openOrderSizePanel_(){
     const panel=document.getElementById("orderSizePanel"),button=document.getElementById("newBtn");
-    if(button.getAttribute("aria-expanded")==="true"){closeOrderSizePanel_();return;}
+    if(initialOrderLocked_() && button.getAttribute("aria-expanded")==="true"){closeOrderSizePanel_();return;}
     panel.dataset.code=currentCode;
     const colors=orderColors_(),order=currentInitialOrder_;
     renderOrderContext_(order);
@@ -11363,6 +11396,7 @@
       b.disabled=initialOrderLocked_() || !colors.length;
       b.setAttribute("aria-pressed",String(order?.preset===b.dataset.orderPreset));
     });
+    document.getElementById("orderColorEntry").hidden=initialOrderLocked_() || !!colors.length;
     const requirement=initialOrderLocked_()?"":orderDraftRequirement_();
     const confirmed=order?.transport==="confirmed";
     const message=confirmed?"공장 발주가 완료됐습니다.":order?"발주 내역은 저장됐습니다. 발주 시트에서 확인해주세요.":initialOrderLocked_()?"이미 초두발주가 등록된 작지입니다. 발주 시트에서 기존 수량을 확인해주세요.":requirement;
@@ -11380,7 +11414,8 @@
       document.querySelectorAll("[data-order-preset]").forEach(b=>b.disabled=true);
       setOrderSizeMessage_("작지를 불러온 뒤 다시 눌러주세요.",true);return;
     }
-    openOrderSizePanel_();
+    if(initialOrderLocked_())openOrderSizePanel_();
+    else focusOrderQuantity_();
   });
   async function finishInitialOrderReceipt_(code,ref,order,now){
     const modified=modificationDateParts_(now);
@@ -11390,7 +11425,7 @@
       if(current.orderCompleted&&stored.transport==="confirmed")return;
       const stage=normalizeWorkOrderStatus_(current.status);
       return {...current,...modified,updatedAt:now,
-        status:stage==="sampling"||stage==="resampling"?"order":current.status,
+        status:["sampling","resampling","order"].includes(stage)?"pdp":current.status,
         orderCompleted:true,initialOrder:{...stored,transport:"confirmed",confirmedAt:now}};
     },undefined,false);
     const saved=result.snapshot.val();
@@ -11463,7 +11498,7 @@
           if(!current||current.initialOrder||current.orderCompleted)return;
           if(!same()||actor.uid!==nameActor_().uid||actor.isOwner!==nameActor_().isOwner)
             throw Error("작지 또는 로그인 계정이 변경됐습니다.");
-          if(!window.AiselNames.sameVersion(current,expectedName)||current.nameReview?.requestedName)
+          if(!window.AiselNames.sameVersion(current,expectedName))
             throw Error("품명 변경 내역을 먼저 확인해주세요.");
           if(!["sampling","resampling","order","pdp","sale"].includes(normalizeWorkOrderStatus_(current.status)))
             throw Error("현재 단계에서는 발주할 수 없습니다.");
@@ -11471,12 +11506,9 @@
             .filter(v=>typeof v==="string").map(v=>v.trim()).filter(Boolean))];
           if(JSON.stringify(savedColors)!==JSON.stringify(colors)||(String(current.factory||"").trim()||"공장 미지정")!==order.items[0].factory)
             throw Error("공장 또는 컬러가 변경됐습니다. 최신 작지를 확인해주세요.");
-          let namePatch=null;
-          if(!window.AiselNames.final(current)){
-            if(!actor.isOwner)throw Error("대표님이 이 작지에서 발주 확정을 누르면 이름도 함께 확정됩니다.");
-            namePatch=window.AiselNames.change(current,"confirm","",actor,order.createdAt);
-          }
-          return {...current,...namePatch,initialOrder:order};
+          // The items record the displayed, saved name. A pending rename stays separate.
+          if(!actor.uid)throw Error("로그인한 뒤 발주해주세요.");
+          return {...current,initialOrder:order};
         },undefined,false);
       }finally{orderRef.off("value",keep);}
       if(!result.committed){
@@ -13174,8 +13206,8 @@
       if(window.AiselSheetBridge)Promise.resolve(window.AiselSheetBridge.sync(code,at)).catch(()=>{});
   }
   nameReviewPanel_=window.AiselNames.mount({document,container:document.getElementById('nameReviewPanel'),
-    getDoc:()=>({pumMyeong:lastSavedState_?.pumMyeong||pumInput.value,nameReview:nameReviewState_}),
-    getActor:nameActor_,act:changeReviewedName_});
+    getDoc:()=>({pumMyeong:lastSavedState_?.pumMyeong||pumInput.value,nameReview:nameReviewState_,initialOrder:currentInitialOrder_}),
+    getActor:nameActor_,act:changeReviewedName_,useSavedName:true});
   document.getElementById('generateNameBtn').addEventListener('click',()=>{
     if(loading)return;
     beginMobileNameEdit_();
@@ -15264,11 +15296,22 @@ function renderSelectedColors(){
   });
   $("colors").value = selectedColors.join(", ");
   if(typeof updateOrderQuantityTotal_==="function"){
-    if(!document.getElementById("orderSizeOptions").hidden)renderOrderQuantityEditor_();
+    syncDraftQuantityPanel_();
     updateOrderQuantityTotal_();
   }
 }
 
+function addFirstOrderColor_(){
+  const field=$("orderColorName"),name=normalizeColorName_(field.value);
+  if(!name || loading || !woRef || !currentCode || statusChanging_ || initialOrderLocked_())return;
+  field.value="";
+  addColor(name);
+  focusOrderQuantity_();
+}
+$("orderColorAdd").addEventListener("click",addFirstOrderColor_);
+$("orderColorName").addEventListener("keydown",event=>{
+  if(event.key==="Enter" && !event.isComposing && event.keyCode!==229){event.preventDefault();addFirstOrderColor_();}
+});
 $("newColorConfirm").addEventListener("click", () => {
   const val = $("newColorInput").value.trim();
   if(!val) return;

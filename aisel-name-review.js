@@ -1,4 +1,4 @@
-/* Product names: provisional until the owner explicitly confirms this exact name. */
+/* Explicit name reviews and the saved name used for an initial order. */
 (function(root){
 'use strict';
 const clean=v=>String(v??'').trim();
@@ -9,7 +9,7 @@ function state(doc={}) {
   confirmedName:clean(stored.confirmedName),requestedName:clean(stored.requestedName),
   history:clone(stored.history||{})};
 }
-function final(doc){const r=state(doc);return !!r.currentName&&r.confirmedName===r.currentName;}
+function final(doc){const r=state(doc);return !!r.currentName && (r.confirmedName===r.currentName || doc?.initialOrder?.items?.[0]?.itemName===r.currentName);}
 // Firebase snapshots can reorder object keys; compare values without weakening conflict checks.
 function sameReviewValue(a,b){
  if(a===b)return true;
@@ -57,7 +57,7 @@ function canOrder(doc,target){
  if(['order','pdp','sale'].includes(doc?.status)||doc?.initialOrder)return true;
  return final(doc);
 }
-function mount({document,container,getDoc,getActor,act}){
+function mount({document,container,getDoc,getActor,act,useSavedName=false}){
  let signature='',busy=false,message='';
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  async function run(action,value){if(busy)return;busy=true;message='저장 중…';render(true);
@@ -72,8 +72,9 @@ function mount({document,container,getDoc,getActor,act}){
   container.replaceChildren();container.hidden=!doc.pumMyeong;
   if(container.hidden)return;
   const row=el('div',undefined,'name-review-row');
-  if(!actor.isOwner)row.append(el('span',locked?'이름 확정':'이름 미확정','name-review-state'));
-  if(actor.isOwner){
+  if(useSavedName)row.append(el('span','발주 품명 확정','name-review-state'));
+  else if(!actor.isOwner)row.append(el('span',locked?'이름 확정':'이름 미확정','name-review-state'));
+  if(actor.isOwner && !useSavedName){
    const label=el('label',undefined,'name-final-label'),check=el('input');
    check.type='checkbox';check.checked=locked;check.disabled=busy;check.setAttribute('aria-label','최종 이름 확정');
    check.addEventListener('change',()=>run(check.checked?'confirm':'unconfirm'));
