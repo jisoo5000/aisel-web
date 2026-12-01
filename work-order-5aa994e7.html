@@ -6763,7 +6763,11 @@
         fingerprint=registrationFingerprint_(source);
         stage=source.status;
         const noticeOptions={order:!options.manual&&stage==='order',pdp:options.manual||stage==='pdp',code,fingerprint};
-        if(!options.manual && registrationNeedsOrderReceipt_(source)){
+        // A saved PDP workorder may create its hidden catalog draft while the sheet receipt is unresolved.
+        // Registration has its own product-code deduplication and never resends the factory order.
+        const savedPdpOrder=stage==='pdp' && source.initialOrder?.flow==='confirm' &&
+          source.initialOrder.transport==='unconfirmed' && source.initialOrder.totalQty>0;
+        if(!options.manual && !savedPdpOrder && registrationNeedsOrderReceipt_(source)){
           const message=source.initialOrder?'공장 발주 결과 확인 후 카페24에 등록됩니다.':'카페24 등록 대기 · 공장 발주를 먼저 확정해주세요.';
           registrationNotice_(message,false,null,noticeOptions);return false;
         }
