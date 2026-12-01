@@ -6669,10 +6669,24 @@
   });
   function registrationFingerprint_(source){
     return JSON.stringify([source?.status,source?.pumMyeong,num(source?.targetThreshold),!!source?.priceConfirmed,source?.priceSource||'',
-      source?.initialOrderReceiptRequired===true,source?.initialOrder?.transport||'',source?.initialOrder?.items?.[0]?.itemName||'']);
+      source?.initialOrderReceiptRequired===true,source?.initialOrder?.transport||'',source?.nameParts?.sel1||'',Array.isArray(source?.initialOrder?.items) ? source.initialOrder.items.map(item=>[item?.styleCode,item?.itemName]) : []]);
   }
   function clearRegistrationNotice_(id='cafe24RegistrationNotice'){
     document.getElementById(id)?.remove();
+  }
+  function registrationOrderMatches_(code, source){
+    const items = source.initialOrder?.items;
+    const name = source.pumMyeong;
+    if(typeof name !== 'string' || !name.trim() || !Array.isArray(items) || !items.length) return false;
+    const selected = source.nameParts?.sel1;
+    const root = window.registrationProperName_(name, selected);
+    return items.every(item => {
+      if(!item || (item.styleCode && item.styleCode !== code)) return false;
+      const orderedName = item.itemName;
+      if(typeof orderedName !== 'string' || !orderedName.trim()) return false;
+      return orderedName.trim() === name.trim() ||
+        (root !== '' && window.registrationProperName_(orderedName, selected) === root);
+    });
   }
   function registrationStage_(status){return status==="order" || status==="pdp";}
   function registrationNeedsOrderReceipt_(source){
@@ -6772,8 +6786,8 @@
           registrationNotice_(message,false,null,noticeOptions);return false;
         }
         if(source.initialOrder?.flow==='confirm' &&
-          source.initialOrder.items?.[0]?.itemName!==source.pumMyeong){
-          registrationNotice_('공장에 보낸 품명과 현재 작지 품명이 다릅니다. 품명을 확인한 뒤 카페24에 등록해주세요.',false,null,noticeOptions);return false;
+          !registrationOrderMatches_(code,source)){
+          registrationNotice_('최초 발주와 작업지시서의 품번·고유명을 확인해주세요.',false,null,noticeOptions);return false;
         }
         const isOwner=window.AiselUnifiedAdapter?.isOwner?.()??window.AiselAccess?.isOwner;
         if(isOwner!==true){
@@ -13729,6 +13743,24 @@ window.initialWorkorderName_ = (current, category, index, code) => {
   const root = sel1 || available[seed % (available.length || 1)];
   if (!root) return title || item;
   return [root, ...(sel3 ? buildNameParts_(root) : []), item].join(' ');
+};
+// Workorder names start with the collection's proper name. Legacy drafts can
+// start with a material, color or item instead; those words cannot identify it.
+window.registrationProperName_ = function(title, selectedName){
+  const normalized = title.normalize('NFC').trim().replace(/\s+/g, ' ');
+  const selected = typeof selectedName === 'string' ? selectedName.normalize('NFC').trim() : '';
+  if(selected && (normalized === selected || normalized.startsWith(selected + ' '))) return selected;
+  const first = normalized.split(' ')[0];
+  if(name1List.includes(first)) return first;
+  if(!/^[\p{L}][\p{L}\p{M}-]*$/u.test(first)) return '';
+  const descriptors = [
+    ...Object.values(ITEM_GROUPS).flat(), ...Object.values(spGroups).flat(),
+    ...Object.values(fabricGroups).flat().map(item => item.w),
+    ...Object.keys(COLOR_VARIANT_HEX), ...Object.keys(COLOR_NAME_ALIASES),
+    '스트레치','스웨이드','플리스','코듀로이','캐시미어','실크','면','원단','샘플','신규','테스트','미정',
+    '컴포트스커트','컴포트데님','부츠컷','와이드','스트레이트','플레어','카프리','미디','롱','팬츠'
+  ];
+  return descriptors.some(word => word.split(' ')[0] === first) ? '' : first;
 };
 window.getNameParts_ = () => ({ sel1, sel2: sel2.slice(), sel3 });
 window.setNameParts_ = (v) => {
