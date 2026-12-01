@@ -291,14 +291,36 @@
   }
   return {view,item};
  }
+ const designReview=document.createElement('a');
+ designReview.textContent='디자인 점검';
+ designReview.className='btn ghost nav-btn noprint';
+ designReview.target='_blank';
+ designReview.rel='noopener noreferrer';
+ designReview.title='대표 디자인 점검 시트 열기';
+ function updateDesignReview(result){
+  const session=root.AiselAccess?.session;
+  const account=root.AiselAuth?.currentUser?.();
+  const view=result?.view;
+  const permitted=(view==='orders'||view==='editor') && session?.uid && account?.uid===session.uid &&
+   account.emailVerified===true && root.AiselUnifiedAdapter?.isOwner?.()===true;
+  const sibling=permitted && document.getElementById(view==='orders'?'galleryTrashBtn':'cafe24RegisterBtn');
+  if(!sibling){designReview.removeAttribute('href');designReview.remove();return;}
+  if(!designReview.hasAttribute('href'))designReview.href=source(sales,2026113011,'디자인 점검').url;
+  if(designReview.previousElementSibling!==sibling)sibling.after(designReview);
+ }
+ designReview.addEventListener('click',event=>{
+  updateDesignReview(selection());
+  if(!designReview.isConnected||!designReview.hasAttribute('href'))event.preventDefault();
+ });
  function refresh(){
   const result=selection();link.hidden=!result;
+  updateDesignReview(result);
   const url=safeUrl(result?.item?.url),title=result?.item?.title;
   if(url){link.href=url;link.removeAttribute('aria-disabled');link.removeAttribute('tabindex');link.title=title;link.setAttribute('aria-label','구글시트 · '+title);}
   else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.tabIndex=-1;link.title='이 화면은 앱에서 관리하며 연결된 구글시트가 없습니다.';link.setAttribute('aria-label','구글시트 연결 없음');}
  }
  link.addEventListener('click',event=>{refresh();if(link.hidden||!link.hasAttribute('href'))event.preventDefault();});
- for(const name of ['aisel-workspace-route','aisel-access-change','aisel-session-change','aisel-management-locked'])root.addEventListener(name,refresh);
+ for(const name of ['aisel-workspace-route','aisel-access-change','aisel-session-change','aisel-owner-auth-change','aisel-management-locked'])root.addEventListener(name,refresh);
  // Track locally rendered sub-tabs only; no timer and no extra network requests.
  let queued=false;
  const observer=new MutationObserver(records=>{
