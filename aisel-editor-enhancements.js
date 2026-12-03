@@ -320,6 +320,16 @@
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline>.fabric-actions-bottom{
       grid-column:2;grid-row:2;display:flex!important;gap:3px;height:29px;align-items:center;justify-self:end
     }
+    html:root body #editorView#editorView #productionOrderFlow #productColors,
+    html:root body #editorView#editorView #productionOrderFlow #productColors > .copygen-card,
+    html:root body #editorView#editorView #productionOrderFlow #productColors .color-heading{
+      display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+      min-width:0!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;
+      border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow #productColors .color-heading:empty{display:none!important}
+    html:root body #editorView#editorView #productionOrderFlow #productColors :is(.color-heading,.copygen-card)::before,
+    html:root body #editorView#editorView #productionOrderFlow #productColors :is(.color-heading,.copygen-card)::after{content:none!important}
     html:root body #editorView#editorView #productionOrderFlow #productColors .color-heading h2{display:none!important}
     html:root body #editorView#editorView #productionOrderFlow #productColors #colorSwatches{
       display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;align-items:center;
