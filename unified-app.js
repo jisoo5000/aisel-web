@@ -259,6 +259,7 @@
   frame=document.createElement('iframe');frame.id='productProgressFrame';frame.title=target==='samples'?'샘플현황':'출고현황';frame.src='status.html?embedded=1&v=staff-workspace-20261108'+(target==='samples'?'&view=samples':'');pane.append(frame);
  }
  function select(view,{keepMaterials=false}={}){
+  if(restrictedEntry&&!allowedView(view))return;
   current=view;home.hidden=view!=='home';if(view==='home'){renderHome();$('aiselHomeStatus').textContent='';}
   document.getElementById('aiselStartupNotice')?.remove();
   $('appBrandHeader').hidden=false;$('appPageTitle').textContent=({home:'로그인',sales:'신상품 판매 성과',products:'출고현황',samples:'샘플현황',references:'레퍼런스',designmeeting:'디자인회의',moodboards:'무드보드',meetingmaterials:'회의자료 준비',orders:'작업지시서',editor:'작업지시서',staff:'직원·권한 관리',permissionaudit:'권한 점검',operations:'업무 연결'})[view]||companyView(view)?.label||'작업지시서';

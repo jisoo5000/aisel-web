@@ -9,7 +9,13 @@
  const scopedEntry=edition==='staff'||edition==='owner';
  const auth=()=>root.AiselAuth,user=()=>auth()?.currentUser?.();
  const changed=()=>Object.assign(Error('로그인 계정이 변경되었습니다. 다시 확인해주세요.'),{code:'session_changed'});
- function emit(){if(scopedEntry)document.documentElement.toggleAttribute('data-entry-ready',!!session);for(const fn of listeners)try{fn(session,lastError);}catch(error){console.error(error);}root.dispatchEvent(new CustomEvent('aisel-access-change',{detail:{session,error:lastError}}));}
+ function emit(){
+  if(scopedEntry){
+   const html=document.documentElement;
+   html.toggleAttribute('data-entry-editor',!!session&&['owner','designer'].includes(session.role)&&session.permissions?.views?.includes('orders')===true);
+   html.toggleAttribute('data-entry-ready',!!session);
+  }
+  for(const fn of listeners)try{fn(session,lastError);}catch(error){console.error(error);}root.dispatchEvent(new CustomEvent('aisel-access-change',{detail:{session,error:lastError}}));}
  function clear(){epoch++;session=null;flight=null;lastError='';for(const controller of controllers)controller.abort();controllers.clear();emit();}
  async function request(action,payload={}){
   const expected=epoch,account=user(),generation=auth()?.generation;
