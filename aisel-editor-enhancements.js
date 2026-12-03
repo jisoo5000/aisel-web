@@ -92,7 +92,10 @@
     html:root body #editorView #orderFabricPosition :is(.fabric-variant-add,.copygen-add-color){width:auto!important;min-width:0!important;padding:0 6px!important;white-space:nowrap;font-size:12px!important}
     html:root body #editorView #orderFabricPosition .fabric-variant-add::after{content:" 원단 추가"}
     html:root body #editorView #orderFabricPosition .copygen-add-color::after{content:" 컬러 추가"}
-    html:root body #editorView #orderFabricPosition .fabric-variant-color>.fabric-variant-remove{margin-left:auto}
+    html:root body #editorView #orderFabricPosition #colorSwatches{grid-template-columns:repeat(8,minmax(0,1fr));width:100%}
+    html:root body #editorView #orderFabricPosition .copygen-add-color{grid-column:1/-1;justify-self:end;border-radius:4px}
+    #orderFabricPosition .fabric-actions-bottom{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+    .fabric-actions-bottom:empty{display:none}
   }
   @media screen and (max-width:600px){html:root body #editorView #orderFabricPosition~#mobileMeetingSummary{display:none!important}}
   @media print{body.factory-print-mode #sheet #costCell,body.factory-print-mode #sheet #costCell *{visibility:hidden!important}}
@@ -102,12 +105,17 @@
   slot.id='orderFabricPosition';slot.className='noprint';fabric.before(home);
   const mobileSummary=byId('mobileMeetingSummary');
   (mobileSummary||receipt).before(slot);
-  const narrow=root.matchMedia('(max-width:600px)');
+  const fabricTools=make('div');fabricTools.className='fabric-actions-bottom noprint';fabric.append(fabricTools);
+  const fabricActions=[...fabric.querySelectorAll(':scope > .fabric-variant-color > button')].map(button=>{
+    const marker=d.createComment('fabric action position');button.before(marker);return {button,marker};
+  });
+  const narrow=(root.workOrderLayoutMedia_||root.matchMedia.bind(root))('(max-width:600px)');
   function placeFabric(printing=false){
     const mobile=narrow.matches && !printing && !root.matchMedia('print').matches;
     // Keep the physical form fields and dropdowns; the print path restores the exact original cell.
     if(mobile && fabric.parentNode!==slot)slot.append(fabric);
     else if(!mobile && fabric.previousSibling!==home)home.after(fabric);
+    for(const {button,marker} of fabricActions){if(mobile){if(button.parentNode!==fabricTools)fabricTools.append(button);}else if(button.previousSibling!==marker)marker.after(button);}
     slot.hidden=!mobile;
   }
   placeFabric();narrow.addEventListener('change',()=>placeFabric());
@@ -168,5 +176,6 @@
     if(memo&&order){const line=['발주 수량 · 총 '+order.totalQty+'장',...compactRows(order)].join('\n');memo.textContent=[memo.textContent,line].filter(Boolean).join('\n\n');}
   });
   root.addEventListener('afterprint',()=>placeFabric());
+  root.matchMedia('print').addEventListener('change',event=>placeFabric(event.matches));
   paint();
 })(window);
