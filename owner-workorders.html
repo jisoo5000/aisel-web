@@ -6815,6 +6815,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
         // Registration has its own product-code deduplication and never resends the factory order.
         const savedPdpOrder=stage==='pdp' && source.initialOrder?.flow==='confirm' &&
           source.initialOrder.transport==='unconfirmed' && source.initialOrder.totalQty>0;
+        if(window.AiselProductionFlow && !options.manual && !source.catalogRequestAt && !source.initialOrder && registrationNeedsOrderReceipt_(source))return false;
         if(!options.manual && !savedPdpOrder && !(window.AiselProductionFlow && source.catalogRequestAt && stage==="order") && registrationNeedsOrderReceipt_(source)){
           const message=source.initialOrder?'공장 발주 결과 확인 후 카페24에 등록됩니다.':'카페24 등록 대기 · 공장 발주를 먼저 확정해주세요.';
           registrationNotice_(message,false,null,noticeOptions);return false;
@@ -7281,7 +7282,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
         statusChanging_ = false;
         document.querySelectorAll(".status-btn").forEach(b=> b.disabled = false);
         if(currentCode === code){
-          if(flow && currentStatus===next){if(next==="order")flow.openQuantity();else flow.closeQuantity();}
+          if(flow && currentStatus===next){if(next==="order")flow.openQuantity();else{flow.closeQuantity();flow.paint();}}
           saveSoon();
         }
       }
