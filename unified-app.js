@@ -14,7 +14,8 @@
  for(const method of ['pushState','replaceState']){const original=history[method];history[method]=function(...args){const value=original.apply(this,args);lastLocation={state:history.state,url:location.href};return value;};}
  const home=document.createElement('section');home.id='aiselHomeView';home.className='noprint';home.hidden=true;home.setAttribute('aria-label',restrictedEntry?document.title+' 시작 화면':'에이슬 시작 화면');
  const homeCard=document.createElement('div');homeCard.className='aisel-home-card';
- homeCard.innerHTML='<p class="aisel-home-brand">AISEL</p><h2>업무 관리</h2><p id="aiselHomeIdentity"></p><button type="button" id="aiselHomeStart">로그인</button><p id="aiselHomeStatus" role="status" aria-live="polite"></p>';
+ const homeBrand=restrictedEntry?'':'<p class="aisel-home-brand">AISEL</p>';
+ homeCard.innerHTML=homeBrand+'<h2>업무 관리</h2><p id="aiselHomeIdentity"></p><button type="button" id="aiselHomeStart">로그인</button><p id="aiselHomeStatus" role="status" aria-live="polite"></p>';
  if(restrictedEntry)homeCard.querySelector('h2').textContent=document.title;
  home.append(homeCard);main.after(home);
  function renderHome(){
