@@ -211,7 +211,7 @@
     #sheet .sizespec[data-no-measurements] .ss-table-wrap{display:none!important}
     body.factory-print-mode:not(.meeting-print-mode) #sheet#sheet{width:190mm!important;max-width:190mm!important;padding:0!important;border:0!important;overflow:visible!important;box-shadow:none!important;background:white!important}
     body.factory-print-mode:not(.meeting-print-mode) #sheet#sheet:has(>#factoryMainSheet)>:not(#factoryMainSheet){display:none!important}
-    body.factory-print-mode:not(.meeting-print-mode) #sheet #factoryMainSheet{display:block!important;box-sizing:border-box;width:100%;font:11pt/1.3 var(--kfont),sans-serif;color:#000}
+    body.factory-print-mode:not(.meeting-print-mode) #sheet #factoryMainSheet{display:block!important;box-sizing:border-box;width:100%;font:11pt/1.3 "Noto Sans CJK KR","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#000}
     #factoryMainSheet *{box-sizing:border-box;letter-spacing:normal}
     #factoryMainSheet h1{font-size:21pt!important;text-align:center;margin:0 0 1.5mm;padding:0;text-decoration:underline;text-underline-offset:2mm;color:#000}
     #factoryMainSheet .fm-date{font-weight:700;margin:2.3mm 0 1mm}
@@ -243,7 +243,12 @@
     #productionOrderFlow #orderSizeOptions [data-order-preset]{min-width:0;margin:0;border-radius:0}
     #productionOrderFlow #orderSizeOptions [data-order-preset]+[data-order-preset]{border-left:0}
   }
-  @media print {#factoryMainSheet .fm-meta th:nth-child(3){width:19mm}}
+  @media print {
+    #factoryMainSheet .fm-meta th:nth-child(3){width:19mm}
+    #factoryMainSheet .fm-measures td{white-space:normal;word-break:keep-all;overflow-wrap:normal}
+    #factoryMainSheet .fm-grid.wide .fm-measures td{font-size:9.5pt;padding-inline:.25mm}
+    #sheet .sizespec[data-many-sizes] td:not(.part-cell) .print-table-value{font-size:8pt!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:normal!important;padding-inline:0!important}
+  }
 `;
   d.head.append(style);
   const fabric=byId('fabricSupplierField').closest('.cell'),home=d.createComment('A4 fabric position'),slot=make('div');
@@ -312,6 +317,7 @@
       tr,part:tr.querySelector('.ss-part')?.value.trim()||'',
       values:[...tr.querySelectorAll('.ss-val')].map(input=>input.value.trim())
     }));
+    sizeBody.closest('.sizespec')?.toggleAttribute('data-many-sizes',columns.length>=5);
     const used=columns.map((_,index)=>rows.some(row=>row.values[index]));
     for(const row of rows){
       row.tr.toggleAttribute('data-empty-spec',!row.values.some(Boolean));
@@ -437,7 +443,8 @@
     left.append(materials);
     const spacer=make('div');spacer.className='fm-ruler-spacer';right.append(spacer);
     for(let start=0;start<sizes.length;start+=6){
-      const names=sizes.slice(start,start+6).map((name,i)=>({'1(SM)':'1번 사이즈','2(LXL)':'2번 사이즈'}[name]||name||String(start+i+1)+'번'));
+      const numbered=sizes.length>=5?['1번','2번']:['1번 사이즈','2번 사이즈'];
+      const names=sizes.slice(start,start+6).map((name,i)=>({'1(SM)':numbered[0],'2(LXL)':numbered[1]}[name]||name||String(start+i+1)+'번'));
       const table=factoryTable('fm-measures'),thead=make('thead'),tbody=make('tbody');table.append(thead,tbody);
       factoryRow(thead,['부위 ('+unit+')',...names],true);
       for(const row of list)factoryRow(tbody,[row.part,...names.map((_,i)=>row.values[start+i]||'')]);
