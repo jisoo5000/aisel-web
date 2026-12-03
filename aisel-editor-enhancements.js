@@ -171,7 +171,7 @@
     html:root body #editorView#editorView .editor-mobile-head #refPanel .ref-short-link{display:flex!important;align-items:center;justify-content:center;font-size:0!important;gap:0!important}
     html:root body #editorView#editorView .editor-mobile-head:has(.ref-link-row.is-editing) #refPanel{grid-column:1/-1!important;grid-row:3!important;grid-template-columns:minmax(8em,1fr) auto 30px!important;width:100%!important}
     html:root body #editorView#editorView .editor-mobile-head #nameReviewPanel.name-review-required{grid-column:1/-1;grid-row:4}
-    #catalogHeaderStatus{padding:2px 3px;white-space:nowrap;background:#eef1f3;border:0;font:500 11px/1.35 inherit;color:#475463;font-family:inherit;font-size:11px;cursor:pointer}
+    #catalogHeaderStatus{padding:2px 3px;white-space:nowrap;background:#eef1f3;border:0;font-weight:500;line-height:1.35;color:#475463;font-family:inherit;font-size:11px;cursor:pointer}
     #catalogHeaderDetails{grid-column:1/-1;grid-row:5;min-width:0}#catalogHeaderDetails:empty,#catalogHeaderStatus[hidden],#catalogHeaderDetails[hidden]{display:none!important}
     html:root body #editorView#editorView #productionOrderFlow{gap:0;padding:0!important;margin:0;border:1px solid #ccd1d5;border-radius:0}
     html:root body #editorView#editorView #productionOrderFlow :is(#statusBar,.order-output-actions){display:grid!important;gap:0!important;padding:0;border:0;background:white}
@@ -226,10 +226,10 @@
     #factoryMainSheet .fm-left .fm-space{flex:1;min-height:72mm}
     #factoryMainSheet .fm-notes{white-space:pre-wrap;overflow-wrap:anywhere;padding:2mm 3mm 4mm;font-weight:600;font-size:12pt;line-height:1.36}
     #factoryMainSheet .fm-materials{border-top:.8pt solid #222}#factoryMainSheet .fm-materials th{width:18%;font-size:13pt}
-    #factoryMainSheet .fm-materials td{height:17mm;font-size:11pt}
-    #factoryMainSheet .fm-materials tr:last-child td,#factoryMainSheet .fm-materials tr:last-child th{border-bottom:0;height:24mm}
+    #factoryMainSheet .fm-materials td{height:22mm;font-size:11pt}
+    #factoryMainSheet .fm-materials tr:last-child td,#factoryMainSheet .fm-materials tr:last-child th{border-bottom:0;height:28mm}
     #factoryMainSheet .fm-ruler-spacer{height:8.5mm;flex:none;border-bottom:.6pt solid #333}
-    #factoryMainSheet .fm-measures td,#factoryMainSheet .fm-measures th{height:7.7mm;padding:1mm .5mm;text-align:center;font-size:11.5pt}
+    #factoryMainSheet .fm-measures td,#factoryMainSheet .fm-measures th{height:var(--fm-measure-row,9.8mm);padding:1mm .5mm;text-align:center;font-size:11.5pt}
     #factoryMainSheet .fm-measures tr>:first-child{width:30%;font-size:10pt;font-weight:600}
     #factoryMainSheet .fm-measures thead th{font-size:9pt}
     #factoryMainSheet .fm-grid.wide .fm-measures th{font-size:9pt}
@@ -392,7 +392,7 @@
       else notes.push(line);
     }
     const costLines=[...d.querySelectorAll('#costLines .line')].map(row=>({name:publicSpecLine(row.querySelector('.nm')?.value.trim()||''),perPiece:row.querySelector('.qty')?.value.trim()||''}));
-    if(!usage.length)for(const item of costLines.filter(x=>/^원단(?:\s|$)/.test(x.name)&&x.perPiece)){
+    if(!usage.length)for(const item of costLines.filter(x=>/^원단(?:\s|\(|$)/.test(x.name)&&x.perPiece)){
       usage.push((item.name==='원단'?'':item.name+' ')+item.perPiece);
     }
     if(!supplies.length)for(const item of costLines.filter(x=>/^(?:단추|고리|라벨|지퍼|밴드|고무밴드|심지|스냅|후크|안감)/.test(x.name)&&x.perPiece)){
@@ -417,6 +417,7 @@
       if(dest)dest.values=row.values;else additional.push(row);
     }
     const list=standard.concat(additional);
+    factoryPage.style.setProperty('--fm-measure-row',Math.min(9.8,157/(list.length+1))+'mm');
     const sizes=columns.length?columns:['1번 사이즈','2번 사이즈'];
     const unit=(byId('unitLabel')?.textContent||'CM').toLowerCase();
     factoryPage.replaceChildren();
@@ -443,7 +444,7 @@
       right.append(table);
     }
     const label=make('div','스와치'),swatch=make('div');label.className='fm-swatch-title';swatch.className='fm-swatches';
-    for(const color of facts.swatches.split('\n').filter(Boolean))swatch.append(make('div',color));
+    for(const color of facts.swatches.split(/[\n,·;]+/).map(name=>name.trim()).filter(Boolean))swatch.append(make('div',color));
     right.append(label,swatch);
   }
 
