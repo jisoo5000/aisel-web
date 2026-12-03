@@ -211,7 +211,7 @@
       receipt.after(printPrompt);printPrompt.onclick=()=>{printPrompt.remove();printPrompt=null;invoke();};printPrompt.focus();
     }else invoke();
   }
-  root.AiselProductionFlow={openQuantity,closeQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
+  root.AiselProductionFlow={paint,openQuantity,closeQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
     finishReorder(code,record){if(adapter.state().code!==code||!record)return;adapter.rememberOrders?.(code,record);closeQuantity();paint();},print:systemPrint};
   function titleSave(){if(save.textContent==='발주 확정')save.textContent='저장';}
   function paint(){
