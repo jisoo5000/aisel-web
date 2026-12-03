@@ -174,9 +174,9 @@
     #catalogHeaderStatus{padding:2px 3px;white-space:nowrap;background:#eef1f3;border:0;font-weight:500;line-height:1.35;color:#475463;font-family:inherit;font-size:11px;cursor:pointer}
     #catalogHeaderDetails{grid-column:1/-1;grid-row:5;min-width:0}#catalogHeaderDetails:empty,#catalogHeaderStatus[hidden],#catalogHeaderDetails[hidden]{display:none!important}
     html:root body #editorView#editorView #productionOrderFlow{gap:0;padding:0!important;margin:0;border:1px solid #ccd1d5;border-radius:0}
-    html:root body #editorView#editorView #productionOrderFlow :is(#statusBar,.order-output-actions){display:grid!important;gap:0!important;padding:0;border:0;background:white}
+    html:root body #editorView#editorView #productionOrderFlow :where(#statusBar,.order-output-actions){display:grid!important;gap:0!important;padding:0;border:0;background:white}
     html:root body #editorView#editorView #productionOrderFlow #workorderOutput{gap:0}
-    html:root body #editorView#editorView #productionOrderFlow :is(#statusBar,.order-output-actions) button{
+    html:root body #editorView#editorView #productionOrderFlow :where(#statusBar,.order-output-actions) button{
       font-family:inherit!important;font-size:13px!important;font-weight:600!important;line-height:18px!important;letter-spacing:0!important;
       color:#253444!important;height:40px!important;min-height:40px!important;max-height:40px!important;min-width:0!important;border:0!important;border-radius:0!important;
       border-bottom:1px solid #ccd1d5!important;background:#fff!important;box-shadow:none!important;padding:0 3px!important;margin:0!important
