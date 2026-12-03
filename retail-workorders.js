@@ -8,6 +8,7 @@
   root.setAttribute('aria-label','작업지시서 조회');
   const style=document.createElement('style');
   style.textContent="#retailWorkorders{box-sizing:border-box;max-width:860px;margin:16px auto;padding:0 16px;color:var(--ink,#283241)}\n#retailWorkorders[hidden]{display:none!important}#retailWorkorders input{box-sizing:border-box;width:100%;padding:10px;margin-bottom:12px}#retailWorkorders .retail-list{display:grid;gap:5px}#retailWorkorders .retail-list button{text-align:left;height:auto;padding:9px 12px;white-space:normal}#retailWorkorders small{display:block;color:var(--muted,#596572);margin-top:3px}#retailWorkorders dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}#retailWorkorders dd{margin:0;white-space:pre-wrap}#retailWorkorders table{width:100%;border-collapse:collapse}#retailWorkorders :is(th,td){border:1px solid #cbd0d5;padding:5px}#retailWorkorders img{max-width:100%;max-height:560px;object-fit:contain}\n";
+  style.textContent += '@media print{html[data-staff-print] body>:not(#retailWorkorders):not(#aiselStaffPrintRoot),html[data-staff-print] body>*::before,html[data-staff-print] body>*::after{display:none!important}html[data-staff-print] body>#retailWorkorders[data-detail]:not([hidden]){display:block!important}html[data-staff-print] #retailWorkorders button{display:none!important}}';
   document.head.append(style);
   document.getElementById('appBrandHeader').after(root);
   function el(tag, value) {
@@ -21,15 +22,19 @@
   }
   const names={planned:'샘플중',samplemgmt:'샘플중',sampling:'샘플중',resampling:'재샘플',order:'발주',pdp:'PDP',sale:'판매',drop:'드롭'};
   let generation=0, identity='', cache=null, search='';
+  function resetPrint(){delete root.dataset.detail;}
   function clear() {
+    resetPrint();
     ++generation; identity=''; cache=null; search=''; root.hidden=true; root.replaceChildren();
   }
-  function hide() { ++generation; root.hidden=true; root.replaceChildren(); }
+  function hide() { resetPrint(); ++generation; root.hidden=true; root.replaceChildren(); }
   function valid(id,uid) {
     return generation===id && identity===uid && window.AiselAccess?.session?.uid===uid &&
       window.AiselAccess.allowed('retailOrders') && window.AiselAuth?.currentUser()?.uid===uid;
   }
   window.addEventListener('aisel-access-change',()=>{
+    const retail=window.AiselAccess?.allowed('retailOrders');
+    document.documentElement.toggleAttribute('data-staff-print', !!retail);
     const access=window.AiselAccess;
     if (!access?.allowed('retailOrders') || identity && identity!==access.session?.uid) clear();
   });
@@ -56,12 +61,13 @@
     const meta=el('p',[item.code,names[item.status]||item.status].filter(Boolean).join(' · '));
     const fields=el('dl');
     for(const [label,value] of [
-      ['판매가',item.salePrice===null?'미확정':item.salePrice.toLocaleString('ko-KR')+'원'],
+      ['판매가',!Number.isSafeInteger(item.salePrice)?'판매가 미정':item.salePrice.toLocaleString('ko-KR')+'원'],
       ['담당자',item.designer],['공장',item.factory],['원단명',item.fabric],['혼용률',item.blend],
-      ['컬러',item.colors.join(' · ')],['봉제·재단 주의사항',item.instructions]]) {
+      ['컬러',item.colors.join(' · ')]]) {
       if(value) fields.append(el('dt',label),el('dd',value));
     }
-    root.replaceChildren(back,heading,meta,fields);
+    root.dataset.detail='';
+    root.replaceChildren(back,button('인쇄 · PDF 저장',()=>window.print()),heading,meta,fields);
     if(item.image){const img=el('img');img.src=item.image;img.alt='작업지시서 도식화';root.append(img);}
     const sizes=item.measurements;
     if(sizes.rows.length){
@@ -74,16 +80,13 @@
       }
       root.append(el('h3','사이즈'),table);
     }
-    if(item.revisions.length){
-      root.append(el('h3','수정사항'));
-      for(const change of item.revisions)root.append(el('p',[change.date,change.note].filter(Boolean).join(' · ')));
-    }
+
   }
   async function show(code) {
     const access=window.AiselAccess, uid=access?.session?.uid;
     if (!uid || !access.allowed('retailOrders')) {clear();return;}
     if(identity!==uid)clear();
-    identity=uid;const id=++generation;
+    identity=uid;resetPrint();document.documentElement.setAttribute('data-staff-print','');const id=++generation;
     root.hidden=false;const message=el('p','작업지시서를 불러오는 중입니다.');message.setAttribute('role','status');root.replaceChildren(message);
     try {
       if(code){
@@ -91,7 +94,7 @@
         if(valid(id,uid))detail(result.item);
         return;
       }
-      if(!cache||Date.now()-cache.at>60000){
+      {
         const items=[],seen=new Set();let after;
         do {
           const result=await access.request('retailList',after?{after}:{});
