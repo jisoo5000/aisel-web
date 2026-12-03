@@ -5508,7 +5508,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=272"></script>
+<script src="aisel-editor-values.js?v=shared-editor-261204"></script>
 <script src="aisel-fabric-variants.js?v=production-261203c"></script>
 <script src="aisel-size-costs.js?v=295-harness"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
@@ -6218,19 +6218,17 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   }
 
   const productionSpec_ = ["staff","owner"].includes(document.documentElement.dataset.appEdition);
-  const SIZESPEC_DEFAULT_VERSION = productionSpec_ ? 5 : 4; // ⚠ 기본 항목 목록을 바꿀 때마다 이 숫자를 +1 하면, 저장된 옛날 목록이 있어도 자동으로 새 목록으로 갱신됩니다
+  const SIZESPEC_DEFAULT_VERSION = productionSpec_ ? 6 : 4;
   const SIZESPEC_DEFAULT = {
     cols: ["1(SM)","2(LXL)"],
     parts: ["총장","어깨단면","앞품","뒤품","가슴단면","목넓이","앞목깊이","뒷목깊이","밑단단면","사선 A.H","소매기장","소매단면","소매부리",
             "허리단면","허리밴드","엉덩이단면","앞밑위","뒷밑위","바지부리","허벅지단면","무릎단면","벨트넓이","트임"]
   };
   const legacySpecParts_=SIZESPEC_DEFAULT.parts;
-  if(productionSpec_)SIZESPEC_DEFAULT.parts=["어깨","가슴","허리","엉덩이","목둘레","밑단둘레","암홀","소매길이","소매밑단","앞밑위","뒷밑위","총기장","목넓이","목깊이","끈길이"];
+  if(productionSpec_)SIZESPEC_DEFAULT.parts=window.AiselEditorValues.defaultMeasureParts;
   function sizeSpecRowsFor_(st){
-    const rows=st.sizeSpec;
-    const blankLegacy=productionSpec_ && Number(st.sizeSpecVersion||0)<5 && Array.isArray(rows) &&
-      rows.length===legacySpecParts_.length && rows.every((r,i)=>r?.part===legacySpecParts_[i] && !(r.values||[]).some(v=>String(v??"").trim()));
-    if(Array.isArray(rows)&&!blankLegacy)return rows.map(r=>({part:r?.part||"",values:r?.values||[]}));
+    if(productionSpec_)return window.AiselEditorValues.orderedMeasureRows(st,legacySpecParts_);
+    if(Array.isArray(st.sizeSpec))return st.sizeSpec.map(r=>({part:r?.part||"",values:r?.values||[]}));
     return SIZESPEC_DEFAULT.parts.map(part=>({part,values:[]}));
   }
   function applySizeSpecDefault(){
@@ -7712,7 +7710,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   }
   function draftSnapshot_(value){
     const result=AiselDraftStorage.clone(value||{});
-    if(document.getElementById('ownerRetailRow')?.hidden!==false){
+    if(document.getElementById('ownerRetailRow')?.hidden!==false||document.getElementById('targetThreshold')?.disabled){
       for(const key of ['targetThreshold','priceConfirmed','priceSource','priceException'])delete result[key];
     }
     return result;
@@ -17570,8 +17568,16 @@ AiselSheetSalesView.start();
   calculated.textContent='원가 × 4: '+money(review.target)+' · '+(review.autoPrice?'추천 판매가 '+money(review.autoPrice):'직접 입력 필요');
   use.disabled=!review.autoPrice;
  }
+ function refreshRetailVisibility(){
+  const edition=document.documentElement.dataset.appEdition,session=root.AiselAccess?.session;
+  const editorSession=['staff','owner'].includes(edition)&&session?.active&&['designer','owner'].includes(session.role)&&session.permissions?.views?.includes('orders');
+  row.hidden=!(owner||editorSession);
+  input.disabled=!owner;
+  tools.hidden=!owner;
+ }
+ root.addEventListener('aisel-access-change',refreshRetailVisibility);
  function applyOwner(user){
-  owner=verifiedOwner(user);row.hidden=!owner;input.disabled=!owner;
+  owner=verifiedOwner(user);refreshRetailVisibility();
   if(!owner)tools.open=false;
   account.textContent=owner?'대표자 보기 · 로그아웃':'대표자 로그인';
   account.setAttribute('aria-expanded',String(owner));updateCalculation();
@@ -18513,7 +18519,7 @@ window.AiselDesignMeetingAdapter={
 <link rel="stylesheet" href="aisel-designers.css?v=230">
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
-<script src="aisel-editor-enhancements.js?v=spec-print-261203"></script>
+<script src="aisel-editor-enhancements.js?v=shared-editor-261204"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
