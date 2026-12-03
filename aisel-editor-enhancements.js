@@ -179,7 +179,7 @@
     html:root body #editorView#editorView #productionOrderFlow #workorderOutput{gap:0}
     html:root body #editorView#editorView #productionOrderFlow :where(#statusBar,.order-output-actions) button{
       font-family:inherit!important;font-size:13px!important;font-weight:600!important;line-height:18px!important;letter-spacing:0!important;
-      color:#253444!important;height:40px!important;min-height:40px!important;max-height:40px!important;min-width:0!important;border:0!important;border-radius:0!important;
+      color:#253444!important;height:38px!important;min-height:38px!important;max-height:38px!important;min-width:0!important;border:0!important;border-radius:0!important;
       border-bottom:1px solid #ccd1d5!important;background:#fff!important;box-shadow:none!important;padding:0 3px!important;margin:0!important
     }
     html:root body #editorView#editorView #productionOrderFlow #statusBar button:not([hidden])+button:not([hidden]),
@@ -189,7 +189,6 @@
       gap:6px!important;padding:6px 7px!important;
     }
     html:root body #editorView#editorView #productionOrderFlow .order-output-actions button{
-      height:36px!important;min-height:36px!important;max-height:36px!important;
       border:1px solid #a9b3bd!important;border-radius:4px!important;background:#fff!important
     }
     html:root body #editorView#editorView #productionOrderFlow .order-output-actions button:hover{background:#f4f6f8!important}
