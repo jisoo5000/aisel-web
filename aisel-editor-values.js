@@ -49,5 +49,16 @@
     standard.push(strap||{part:"끈길이",values:[]});
     return standard.sort((a,b)=>rank(a)-rank(b)).concat(custom.filter(row=>row!==strap));
   }
- const api={categoryIndex,blend,color,stripeColors,validCode,orderedMeasureRows,defaultMeasureParts,navy:'#2F3B52'};root.AiselEditorValues=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ // Displayed measurements and the saved Cafe24 option use the same spelling.
+ function catalogSizeLabel(value){
+  if(typeof value!=='string')return value;
+  const key=value.trim().replace(/\s/g,'').toUpperCase();
+  return ({'1':'1(S M)','1번':'1(S M)','1(SM)':'1(S M)','2':'2(L XL)','2번':'2(L XL)','2(LXL)':'2(L XL)'}[key]||value);
+ }
+ function catalogSizePatch(cols){
+  if(!Array.isArray(cols))return null;
+  const labels=cols.map(catalogSizeLabel);
+  return labels.some((name,i)=>name!==cols[i])?labels:null;
+ }
+ const api={catalogSizeLabel,catalogSizePatch,categoryIndex,blend,color,stripeColors,validCode,orderedMeasureRows,defaultMeasureParts,navy:'#2F3B52'};root.AiselEditorValues=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);

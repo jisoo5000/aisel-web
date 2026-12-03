@@ -5508,7 +5508,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=shared-editor-261204"></script>
+<script src="aisel-editor-values.js?v=order-options-261204"></script>
 <script src="aisel-fabric-variants.js?v=production-261203c"></script>
 <script src="aisel-size-costs.js?v=295-harness"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
@@ -6151,7 +6151,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     const th = document.createElement("th");
     th.className = "colhead noprint-border";
     th.innerHTML = '<input class="ss-colname" placeholder="사이즈명"><button type="button" class="ss-col-del noprint">×</button>';
-    th.firstElementChild.value=colName??"";
+    th.firstElementChild.value=(productionSpec_?window.AiselEditorValues.catalogSizeLabel(colName):colName)??"";
     sizeSpecHead.insertBefore(th, lastTh);
     const colInput = th.querySelector("input");
     const SS_NUM_MAP = { "1": "1(SM)", "2": "2(LXL)", "3": "3(2XL3XL)" };
@@ -6163,7 +6163,8 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     });
     colInput.addEventListener("blur", ()=>{
       const v = colInput.value.trim();
-      if(SS_NUM_MAP[v]){ colInput.value = SS_NUM_MAP[v]; save(); }
+      const label=productionSpec_?window.AiselEditorValues.catalogSizeLabel(SS_NUM_MAP[v]||v):SS_NUM_MAP[v];
+      if(label&&colInput.value!==label){colInput.value=label;save();}
     });
     th.querySelector(".ss-col-del").addEventListener("click", ()=> removeSizeSpecColumn(th));
     sizeSpecRows.querySelectorAll("tr").forEach(row=>{
@@ -6225,7 +6226,10 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
             "허리단면","허리밴드","엉덩이단면","앞밑위","뒷밑위","바지부리","허벅지단면","무릎단면","벨트넓이","트임"]
   };
   const legacySpecParts_=SIZESPEC_DEFAULT.parts;
-  if(productionSpec_)SIZESPEC_DEFAULT.parts=window.AiselEditorValues.defaultMeasureParts;
+  if(productionSpec_){
+    SIZESPEC_DEFAULT.parts=window.AiselEditorValues.defaultMeasureParts;
+    SIZESPEC_DEFAULT.cols=SIZESPEC_DEFAULT.cols.map(window.AiselEditorValues.catalogSizeLabel);
+  }
   function sizeSpecRowsFor_(st){
     if(productionSpec_)return window.AiselEditorValues.orderedMeasureRows(st,legacySpecParts_);
     if(Array.isArray(st.sizeSpec))return st.sizeSpec.map(r=>({part:r?.part||"",values:r?.values||[]}));
@@ -6761,11 +6765,15 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       document.getElementById('newBtn').setAttribute('aria-expanded','true');
     }
   }
-  async function registerOrderedWorkorder_(code){
+  async function registerOrderedWorkorder_(code,source){
     // The server reads only the stored allowlisted fields, locks by product code,
     // and looks up an existing product before any create. Never publish a page.
     const user=window.AiselAuth?.currentUser?.()||workorderFirebaseApp_.auth().currentUser;
     if(!user?.emailVerified)throw Error('대표자 계정으로 로그인한 뒤 등록을 확인해주세요.');
+    if(window.AiselProductionFlow&&source&&!source.cafe24Done&&window.AiselEditorValues.catalogSizePatch(source.sizeSpecCols)){
+      // A queued pre-upgrade record may never have been reopened. Only normalize the current labels.
+      await woRoot.child(code).child('sizeSpecCols').transaction(cols=>window.AiselEditorValues.catalogSizePatch(cols)??cols??null,undefined,false);
+    }
     const token=await user.getIdToken();
     const marker=await fetch('https://aisel-workorder-default-rtdb.asia-southeast1.firebasedatabase.app/workorderRegistrationRequests/'+encodeURIComponent(code)+'.json?auth='+encodeURIComponent(token),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestedAt:{'.sv':'timestamp'}}),signal:AbortSignal.timeout(15000)});
     if(!marker.ok)throw Error('카페24 등록 요청 권한을 확인하지 못했습니다.');
@@ -6804,7 +6812,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
           const source=(await woRoot.child(code).once("value")).val();
           if(!source||source.cafe24Done||!source.catalogRequestAt||source.status!=="order"||!source.priceConfirmed||
              !["auto","manual"].includes(source.priceSource)||!num(source.targetThreshold)||!isOwner())continue;
-          const result=await registerOrderedWorkorder_(code);
+          const result=await registerOrderedWorkorder_(code,source);
           if(result.code!==code||!Number.isSafeInteger(result.productNo)||result.productNo<1)continue;
           await workorderDatabase_.ref().update({["workorders/"+code+"/cafe24Done"]:true,["workorders/"+code+"/cafe24ProductNo"]:result.productNo,["workorderIndex/"+code+"/cafe24Done"]:true});
         }catch(error){console.warn("카페24 등록 확인 대기",code,error.message);}
@@ -6861,7 +6869,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
           return false;
         }
         registrationNotice_('카페24 기본 상품 등록 중…',true,null,noticeOptions);
-        const result=await registerOrderedWorkorder_(code);
+        const result=await registerOrderedWorkorder_(code,source);
         // Commit only to the originating workorder, even when navigation occurred.
         const productNo=result.productNo;
         if(result.code!==code||!Number.isSafeInteger(productNo)||productNo<1)
@@ -7591,7 +7599,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     // (원본 저장을 끄고 싶으면 SAVE_ORIGINAL_PHOTO를 false로 바꾸면 됨 — 아래 상수 참고)
     st.p1 = SAVE_ORIGINAL_PHOTO ? (document.querySelector("#ph1").dataset.photoSource || "") : "";
     st.p1Thumb = document.querySelector("#ph1").dataset.thumb || "";
-    st.sizeSpecCols = [...sizeSpecHead.querySelectorAll(".ss-colname")].map(inp=> inp.value);
+    st.sizeSpecCols = [...sizeSpecHead.querySelectorAll(".ss-colname")].map(inp=>productionSpec_?window.AiselEditorValues.catalogSizeLabel(inp.value):inp.value);
     st.sizeSpec = [...sizeSpecRows.querySelectorAll("tr")].map(r=>({
       part: r.querySelector(".ss-part").value,
       values: [...r.querySelectorAll(".ss-val")].map(inp=> inp.value)
@@ -18519,7 +18527,7 @@ window.AiselDesignMeetingAdapter={
 <link rel="stylesheet" href="aisel-designers.css?v=230">
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
-<script src="aisel-editor-enhancements.js?v=shared-editor-261204"></script>
+<script src="aisel-editor-enhancements.js?v=order-controls-261204"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
@@ -18568,7 +18576,7 @@ window.AiselUnifiedAdapter={
 
 
 
-<script src="retail-workorders.js?v=staff-scope-261203b"></script>
+<script src="retail-workorders.js?v=retail-drawing-261204"></script>
 <script src="staff-personal-work.js?v=personal-work-261203"></script>
 <script src="unified-app.js?v=brand-aisel-261204"></script>
 

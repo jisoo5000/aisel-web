@@ -73,6 +73,9 @@
   factory.textContent='공장 인쇄 (원가 X)';final.textContent='최종 작업지시서';
   for(const el of [factory,final]){el.title=el.textContent;el.setAttribute('aria-label',el.textContent);actions.append(el);}
   receipt.append(actions,heading,details);
+  const orderName=byId('orderSubmitName'),orderIdentity=make('div'),orderCode=make('span');
+  orderIdentity.className='order-identity';orderName.before(orderIdentity);
+  orderIdentity.append(make('span','품명'),orderName,make('span','품번'),orderCode);
   const bar=byId('statusBar'),flowBox=make('section');
   flowBox.id='productionOrderFlow';flowBox.className='noprint';
   (editor.querySelector('.editor-mobile-head')||bar).after(flowBox);
@@ -273,6 +276,90 @@
     #productionOrderFlow #orderSizeOptions [data-order-preset]{min-width:0;margin:0;border-radius:0}
     #productionOrderFlow #orderSizeOptions [data-order-preset]+[data-order-preset]{border-left:0}
   }
+  @media screen {
+    html:root body #editorView#editorView #productionOrderFlow #statusBar#statusBar{
+      width:calc(100% - 14px);margin:6px 7px 0;padding:2px;gap:2px!important;
+      border:1px solid #dedbd6;border-radius:6px;background:#f3f2ef
+    }
+    html:root body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[data-status]{
+      border:1px solid transparent!important;border-radius:4px!important;background:transparent!important;
+      color:#60605d!important;box-shadow:none!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[aria-pressed=true]{
+      border-color:#c9c7c2!important;background:#fff!important;color:#31322f!important;box-shadow:0 1px 2px #342f2410!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow #statusBar button:focus-visible{outline:2px solid #8d8980;outline-offset:-3px}
+    html:root body #editorView#editorView #productionOrderFlow #orderQuantityRows .order-quantity-grid{
+      display:grid!important;grid-template-columns:repeat(auto-fill,minmax(94px,108px))!important;justify-content:start;gap:6px 12px
+    }
+    html:root body #editorView#editorView #productionOrderFlow #orderQuantityRows .order-quantity-grid label{
+      display:grid;grid-template-columns:max-content minmax(40px,54px);justify-content:start;align-items:center;gap:5px;margin:0
+    }
+    html:root body #editorView#editorView #productionOrderFlow #orderQuantityRows .order-quantity-grid input{width:100%;max-width:54px;min-width:0}
+    html:root body #editorView#editorView[data-quantity-open] #productionOrderFlow #orderSubmitBar:not([hidden]){
+      display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+      gap:6px 8px;padding:8px!important;border:0;border-top:1px solid #dcdad5;border-radius:0;background:#fff
+    }
+    html:root body #editorView#editorView #productionOrderFlow #orderSubmitBar .order-submit-summary{display:contents}
+    #orderSubmitBar .order-identity{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:2.6em minmax(0,1fr);align-items:baseline;gap:2px 8px}
+    #orderSubmitBar .order-identity>span:nth-child(odd){color:#666963;font-size:11px;font-weight:600}
+    #orderSubmitBar .order-identity>span:last-child{font-size:12px;font-variant-numeric:tabular-nums;color:#5b6063}
+    html:root body #editorView#editorView #productionOrderFlow #orderSubmitQuantities{grid-column:1;grid-row:2;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+    html:root body #editorView#editorView #productionOrderFlow #orderQuantityTotal{grid-column:2;grid-row:2;justify-self:end;white-space:nowrap;font-size:12px;font-weight:600}
+    html:root body #editorView#editorView #productionOrderFlow #orderQuantityConfirm{
+      grid-column:3;grid-row:2;width:auto;min-width:48px;min-height:34px;padding:0 10px;border:1px solid #474841;
+      border-radius:4px;background:#494b44;color:white;font:inherit;font-size:12px;font-weight:600;line-height:1.25
+    }
+    html:root body #editorView#editorView #productionOrderFlow #orderQuantityConfirm:disabled{border-color:#d1d0ca;background:#e9e8e4;color:#767770}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-topline{
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:5px;row-gap:4px
+    }
+    html:root body #editorView#editorView #productionOrderFlow .fabric-topline>#selectedColors{grid-column:1/-1;grid-row:1}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-topline>#selectedColors:empty{display:none}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-topline>#productColors{grid-column:1;grid-row:2}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-topline>.fabric-actions-bottom{
+      grid-column:2;grid-row:2;display:flex!important;gap:3px;height:29px;align-items:center;justify-self:end
+    }
+    html:root body #editorView#editorView #productionOrderFlow #productColors,
+    html:root body #editorView#editorView #productionOrderFlow #productColors > .copygen-card,
+    html:root body #editorView#editorView #productionOrderFlow #productColors .color-heading{
+      display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+      min-width:0!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;
+      border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow #productColors .color-heading:empty{display:none!important}
+    html:root body #editorView#editorView #productionOrderFlow #productColors :is(.color-heading,.copygen-card)::before,
+    html:root body #editorView#editorView #productionOrderFlow #productColors :is(.color-heading,.copygen-card)::after{content:none!important}
+    html:root body #editorView#editorView #productionOrderFlow #productColors .color-heading h2{display:none!important}
+    html:root body #editorView#editorView #productionOrderFlow #productColors #colorSwatches{
+      display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;align-items:center;
+      gap:0!important;min-width:0;width:100%;height:29px;margin:0!important;overflow:visible!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow #productColors #colorSwatches .copygen-swatch-btn{
+      display:flex;align-items:center;justify-content:center;width:100%!important;min-width:0!important;max-width:none;
+      padding:0!important;margin:0!important;grid-column:auto;justify-self:stretch;height:29px;line-height:1
+    }
+    html:root body #editorView#editorView #productionOrderFlow #productColors #colorSwatches .color-dot{
+      width:min(100%,22px);height:auto;aspect-ratio:1;max-width:22px;flex:none;box-sizing:border-box
+    }
+    html:root body #editorView#editorView #productionOrderFlow #colorSwatches .copygen-add-color{
+      border:0;border-radius:3px;font-size:17px!important;color:#575b55;background:transparent
+    }
+    html:root body #editorView#editorView #productionOrderFlow #colorSwatches .copygen-add-color::after,
+    html:root body #editorView#editorView #productionOrderFlow .fabric-actions-bottom .fabric-variant-add::after{content:none!important}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-actions-bottom .fabric-variant-add{
+      width:58px!important;min-width:58px!important;flex:0 0 58px!important;height:28px!important;min-height:28px!important;line-height:1;padding:0 2px!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow .fabric-actions-bottom .fabric-variant-remove{
+      width:28px!important;min-width:28px!important;flex:0 0 28px!important;height:28px!important;min-height:28px!important;padding:0!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(input[type=text],input:not([type])){
+      font-family:inherit!important;font-weight:400!important;color:#555a5d!important;-webkit-text-fill-color:#555a5d!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition input::placeholder{
+      color:#92989d!important;-webkit-text-fill-color:#92989d!important;opacity:1
+    }
+  }
   @media print {
     #factoryMainSheet .fm-meta th:nth-child(3){width:19mm}
     #factoryMainSheet .fm-measures td{white-space:normal;word-break:keep-all;overflow-wrap:normal}
@@ -294,7 +381,7 @@
   const selected=byId('selectedColors');
   if(selected)topline.prepend(selected);
   for(const {button} of fabricActions){
-    if(button.classList.contains('fabric-variant-add'))button.textContent='+ 원단 추가';
+    if(button.classList.contains('fabric-variant-add')){button.textContent='원단 추가';button.setAttribute('aria-label','원단 추가');}
     else {button.title='원단 삭제';button.setAttribute('aria-label','원단 삭제');}
   }
   const narrow=(root.workOrderLayoutMedia_||root.matchMedia.bind(root))('(max-width:600px)');
@@ -474,7 +561,7 @@
     const spacer=make('div');spacer.className='fm-ruler-spacer';right.append(spacer);
     for(let start=0;start<sizes.length;start+=6){
       const numbered=sizes.length>=5?['1번','2번']:['1번 사이즈','2번 사이즈'];
-      const names=sizes.slice(start,start+6).map((name,i)=>({'1(SM)':numbered[0],'2(LXL)':numbered[1]}[name]||name||String(start+i+1)+'번'));
+      const names=sizes.slice(start,start+6).map((name,i)=>({'1(S M)':numbered[0],'2(L XL)':numbered[1]}[root.AiselEditorValues.catalogSizeLabel(name)]||name||String(start+i+1)+'번'));
       const table=factoryTable('fm-measures'),thead=make('thead'),tbody=make('tbody');table.append(thead,tbody);
       factoryRow(thead,['부위 ('+unit+')',...names],true);
       for(const row of list)factoryRow(tbody,[row.part,...names.map((_,i)=>row.values[start+i]||'')]);
@@ -505,6 +592,7 @@
   function titleSave(){if(save.textContent==='발주 확정')save.textContent='저장';}
   function paint(){
     const {code,record}=adapter.state(), order=latest(record);
+    if(orderCode.textContent!==(code||''))orderCode.textContent=code||'';
     if(code!==shownCode){editor.removeAttribute('data-spec-folded');noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');closeQuantity();printPrompt?.remove();printPrompt=null;requestedCode=null;shownCode=code;}
     statusNote.textContent=record?.status==="drop"?"제작 중단":"";
     const recorded=!!order||!!record?.orderCompleted;
