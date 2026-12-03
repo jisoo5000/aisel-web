@@ -134,6 +134,17 @@
     html:root body #editorView #productionOrderFlow .fabric-variant-fields label:last-child{grid-column:1/-1}
     html:root body #editorView #productionOrderFlow .fabric-variant-base>.fabric-variant-color.fabric-single{display:none!important}
     html:root body #editorView #productionOrderFlow .fabric-variant-list:empty{display:none}
+    html:root body #editorView #productionOrderFlow .fabric-variant-base>.designer:has(#fabricSampleColor)>:is(input,label){position:static!important;float:none;align-self:start;box-sizing:border-box}
+    html:root body #editorView #productionOrderFlow .fabric-variant-base>.designer:has(#fabricSampleColor)>.k{display:none!important}
+    html:root body #editorView #productionOrderFlow :is(#fabricSupplierField,#fabricNameField,#fabricSampleColor,#blend){display:block!important;height:36px!important;min-height:36px!important;max-height:36px!important;line-height:normal!important;border:1px solid #d4dcdf;border-radius:4px}
+    html:root body #editorView #productionOrderFlow .designer:has(#fabricSampleColor)>input{grid-row:2}
+    html:root body #editorView #productionOrderFlow .designer:has(#fabricSampleColor)>label{grid-row:1}
+    #productionOrderFlow :is(#fabricSupplierField,label[for="fabricSupplierField"]){grid-column:1}
+    #productionOrderFlow :is(#fabricNameField,label[for="fabricNameField"]){grid-column:2}
+    #productionOrderFlow :is(#fabricSampleColor,label[for="fabricSampleColor"]){grid-column:3}
+    #productionOrderFlow #productColors .color-heading{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px}
+    #productionOrderFlow #productColors .color-heading #selectedColors{order:-1;width:100%;margin:0}
+    #productionOrderFlow #productColors .color-heading #selectedColors:empty{display:none!important}
     #productionOrderFlow .order-quantity-grid{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));max-width:100%}
     #productionOrderFlow .order-quantity-grid input{min-width:0;max-width:100%}
     html:root body #editorView #productionOrderFlow~#mobileMeetingSummary{display:none!important}
@@ -152,9 +163,11 @@
   });
   const color=byId('productColors'),topline=make('div');topline.className='fabric-topline noprint';
   fabric.prepend(topline);if(color)topline.append(color);topline.append(fabricTools);
+  const selected=byId('selectedColors'),paletteHeading=color?.querySelector('.color-heading');
+  if(selected&&paletteHeading)paletteHeading.prepend(selected);
   for(const {button} of fabricActions){
     if(button.classList.contains('fabric-variant-add'))button.textContent='+ 원단 추가';
-    else {button.title='원단 삭제';button.setAttribute('aria-label','원단 삭제');}
+    else {button.append(d.createTextNode('삭제'));button.title='원단 삭제';button.setAttribute('aria-label','원단 삭제');}
   }
   const narrow=(root.workOrderLayoutMedia_||root.matchMedia.bind(root))('(max-width:600px)');
   function placeFabric(printing=false){
