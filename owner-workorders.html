@@ -5410,6 +5410,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       const v = s[k];
       e[k] = (v === undefined || v === null) ? "" : v;
     });
+    if(s.catalogRequestAt)e.catalogRequestAt=s.catalogRequestAt;
     e.nameFinal=!!String(s.pumMyeong||"").trim();
     e.nameAliases=window.AiselNames.aliases(s);
     e.nameRequested=!!s.nameReview?.requestedName;
@@ -5506,7 +5507,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
 <script src="aisel-editor-values.js?v=272"></script>
-<script src="aisel-fabric-variants.js?v=260"></script>
+<script src="aisel-fabric-variants.js?v=production-261203c"></script>
 <script src="aisel-size-costs.js?v=295-harness"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
@@ -6764,6 +6765,33 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     if(currentCode!==code||woRef!==ref||loading)return false;
     return requestOrderRegistration_(code,ref,{force:true,manual});
   }
+  const queuedCatalogAttempts_=new Map();
+  let catalogDrainRunning_=false,catalogDrainAgain_=false;
+  async function processCatalogRequests_(records){
+    const isOwner=()=>window.AiselAccess?.isOwner===true && document.documentElement.dataset.appEdition==="owner";
+    if(!isOwner())return;
+    if(catalogDrainRunning_){catalogDrainAgain_=true;return;}
+    catalogDrainRunning_=true;
+    try{
+      for(const [code,row] of Object.entries(records||{})){
+        if(!isOwner())break;
+        if(code===currentCode||!row.catalogRequestAt||row.cafe24Done||row.status!=="order"||!row.priceConfirmed)continue;
+        const key=JSON.stringify([row.catalogRequestAt,row.targetThreshold,row.pumMyeong]);
+        if(queuedCatalogAttempts_.get(code)===key||orderRegistrationFlights_.has(code))continue;
+        queuedCatalogAttempts_.set(code,key);
+        try{
+          const source=(await woRoot.child(code).once("value")).val();
+          if(!source||source.cafe24Done||!source.catalogRequestAt||source.status!=="order"||!source.priceConfirmed||
+             !["auto","manual"].includes(source.priceSource)||!num(source.targetThreshold)||!isOwner())continue;
+          const result=await registerOrderedWorkorder_(code);
+          if(result.code!==code||!Number.isSafeInteger(result.productNo)||result.productNo<1)continue;
+          await workorderDatabase_.ref().update({["workorders/"+code+"/cafe24Done"]:true,["workorders/"+code+"/cafe24ProductNo"]:result.productNo,["workorderIndex/"+code+"/cafe24Done"]:true});
+        }catch(error){console.warn("카페24 등록 확인 대기",code,error.message);}
+      }
+    }finally{
+      catalogDrainRunning_=false;if(catalogDrainAgain_){catalogDrainAgain_=false;void processCatalogRequests_(allWorkOrders);}
+    }
+  }
   function requestOrderRegistration_(code,ref,options={}){
     if(orderRegistrationFlights_.has(code))return orderRegistrationFlights_.get(code);
     const authEpoch=orderRegistrationAuthEpoch_;
@@ -6787,7 +6815,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
         // Registration has its own product-code deduplication and never resends the factory order.
         const savedPdpOrder=stage==='pdp' && source.initialOrder?.flow==='confirm' &&
           source.initialOrder.transport==='unconfirmed' && source.initialOrder.totalQty>0;
-        if(!options.manual && !savedPdpOrder && registrationNeedsOrderReceipt_(source)){
+        if(!options.manual && !savedPdpOrder && !(window.AiselProductionFlow && source.catalogRequestAt && stage==="order") && registrationNeedsOrderReceipt_(source)){
           const message=source.initialOrder?'공장 발주 결과 확인 후 카페24에 등록됩니다.':'카페24 등록 대기 · 공장 발주를 먼저 확정해주세요.';
           registrationNotice_(message,false,null,noticeOptions);return false;
         }
@@ -6797,7 +6825,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
         }
         const isOwner=window.AiselUnifiedAdapter?.isOwner?.()??window.AiselAccess?.isOwner;
         if(isOwner!==true){
-          registrationNotice_('카페24 등록 대기 · 대표 계정에서 확인해주세요.',false,null,noticeOptions);return false;
+          registrationNotice_(source.catalogRequestAt?'카페24 등록 요청 저장 · 대표 앱에서 자동 처리됩니다.':'카페24 등록 대기 · 대표 계정에서 확인해주세요.',!!source.catalogRequestAt,null,noticeOptions);return false;
         }
         // One attempt per unchanged input in this session. Explicit retry remains available.
         if(!options.force&&orderRegistrationAttempts_.get(code)===fingerprint)return false;
@@ -6912,7 +6940,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       // Export the acknowledged content and fold the history on screen.
       window.AiselEditorEnhancements?.collapseChanges?.();
       document.body.classList.remove("factory-print-mode");
-      window.print();
+      if(window.AiselProductionFlow)window.AiselProductionFlow.print(false,printCode);else window.print();
     }catch(err){
       registrationNotice_(err.message || "저장 상태를 확인한 뒤 다시 눌러주세요.", false);
     }finally{
@@ -7140,13 +7168,13 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
   function updateStatusButtons(){
     document.querySelectorAll(".status-btn").forEach(btn=>{
       const isSample = btn.dataset.status === "sampling";
-      const active = btn.dataset.status === currentStatus || isSample && currentStatus === "resampling";
+      const active = btn.dataset.status === currentStatus || isSample && currentStatus === "resampling" || !!window.AiselProductionFlow && btn.dataset.status==="order" && ["pdp","sale"].includes(currentStatus);
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", String(active));
       if(isSample){
-        const label = currentStatus === "resampling" ? "재샘플" : "샘플중";
+        const label = !window.AiselProductionFlow && currentStatus === "resampling" ? "재샘플" : "샘플중";
         if(btn.textContent !== label) btn.textContent = label;
-        btn.title = currentStatus === "sampling" ? "재샘플로 변경" : "샘플중으로 변경";
+        btn.title = window.AiselProductionFlow ? "샘플중" : currentStatus === "sampling" ? "재샘플로 변경" : "샘플중으로 변경";
       }
     });
     renderOrderCompletedButton_();
@@ -7159,9 +7187,22 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
   let statusChanging_ = false;
   document.querySelectorAll(".status-btn").forEach(btn=>{
     btn.addEventListener("click", async ()=>{
-      const next = btn.dataset.status === "sampling" && currentStatus === "sampling" ? "resampling" : btn.dataset.status;
+      const flow=window.AiselProductionFlow;
+      const next = !flow && btn.dataset.status === "sampling" && currentStatus === "sampling" ? "resampling" : btn.dataset.status;
       if(statusChanging_)return;
-      if(next==="order" && ["sampling","resampling","order"].includes(currentStatus) && !initialOrderLocked_()){
+      if(flow && next==="order" && ["order","pdp","sale"].includes(currentStatus)){
+        if(!loading && woRef && currentCode && !codeConflictNow_()){
+          flow.openQuantity();
+          if(currentStatus==="order" && !lastSavedState_?.cafe24Done && !lastSavedState_?.catalogRequestAt){
+            const code=currentCode,ref=woRef,stamp=Date.now();
+            try{await workorderDatabase_.ref().update({["workorders/"+code+"/catalogRequestAt"]:stamp,["workorderIndex/"+code+"/catalogRequestAt"]:stamp});
+              if(currentCode===code&&woRef===ref){if(lastSavedState_)lastSavedState_.catalogRequestAt=stamp;void requestOrderRegistration_(code,ref,{stage:"order"});}
+            }catch(error){if(currentCode===code)registrationNotice_("카페24 등록 요청 저장을 다시 확인해주세요.",false,null,{order:true,code});}
+          }
+        }
+        return;
+      }
+      if(!flow && next==="order" && ["sampling","resampling","order"].includes(currentStatus) && !initialOrderLocked_()){
         if(!loading && woRef && currentCode && !codeConflictNow_()){
           const confirm=document.getElementById("orderQuantityConfirm");
           if(!document.getElementById("orderSubmitBar").hidden && !confirm.disabled)confirm.click();
@@ -7180,7 +7221,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
         alert("작지를 불러오는 중이거나 품번이 겹쳐 상태를 저장할 수 없습니다. 잠시 후 다시 시도해주세요.");
         return;
       }
-      if(next==="order" && !["order","pdp","sale"].includes(currentStatus) && !currentOrderCompleted_ && currentInitialOrder_?.transport!=="confirmed"){
+      if(!flow && next==="order" && !["order","pdp","sale"].includes(currentStatus) && !currentOrderCompleted_ && currentInitialOrder_?.transport!=="confirmed"){
         updateOrderQuantityTotal_();
         const confirm=document.getElementById("orderQuantityConfirm");
         if(!document.getElementById("orderSubmitBar").hidden && !confirm.disabled){confirm.focus();return;}
@@ -7208,6 +7249,10 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
           ["workorderIndex/" + code + "/status"]: next,
           ["workorderIndex/" + code + "/updatedAt"]: now
         };
+        if(flow && next==="order" && !lastSavedState_?.cafe24Done){
+          updates["workorders/"+code+"/catalogRequestAt"]=now;
+          updates["workorderIndex/"+code+"/catalogRequestAt"]=now;
+        }
         if(next==='pdp' && !['order','pdp','sale'].includes(currentStatus) && !currentInitialOrder_ && !currentOrderCompleted_){
           updates["workorders/"+code+"/initialOrderReceiptRequired"]=true;
         }
@@ -7220,6 +7265,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
         await workorderDatabase_.ref().update(updates);
         if(currentCode !== code) return;
         currentStatus = next;
+        if(flow&&next==="order"&&lastSavedState_&&!lastSavedState_.cafe24Done)lastSavedState_.catalogRequestAt=now;
         if(lastSavedState_)lastSavedState_={...lastSavedState_,status:next,updatedAt:now,...modifiedParts};
         if(editorContentBaseline_)editorContentBaseline_={...editorContentBaseline_,status:next,updatedAt:now,...modifiedParts};
         for(const [key,value] of Object.entries(modifiedParts))document.getElementById(key).value=value;
@@ -7234,7 +7280,10 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       }finally{
         statusChanging_ = false;
         document.querySelectorAll(".status-btn").forEach(b=> b.disabled = false);
-        if(currentCode === code) saveSoon();
+        if(currentCode === code){
+          if(flow && currentStatus===next){if(next==="order")flow.openQuantity();else flow.closeQuantity();}
+          saveSoon();
+        }
       }
     });
   });
@@ -7496,6 +7545,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       pumAuto:pumInput.dataset.auto||"1", status: currentStatus, orderCompleted: currentOrderCompleted_ };
     captureMaterialMap_();
     collectMemoCostBindings_();
+    if(lastSavedState_?.catalogRequestAt)st.catalogRequestAt=lastSavedState_.catalogRequestAt;
     st.fabricMemoSync = JSON.parse(JSON.stringify(fabricMemoSync_));
     TXT_IDS.forEach(id=> st[id] = document.getElementById(id).value);
     st.modifiedDate = manualModifiedDate_;
@@ -11249,6 +11299,9 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     return draft;
   }
   function initialOrderLocked_(){return !!currentInitialOrder_||currentOrderCompleted_===true;}
+  function orderEntryLocked_(){
+    return initialOrderLocked_()&&!window.AiselProductionFlow?.reorderFor(currentCode);
+  }
   function orderQuantityKey_(color,size){return JSON.stringify([color,size]);}
   function orderQuantityValue_(value){
     const text=String(value).trim(),number=Number(text);
@@ -11267,7 +11320,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
   function updateOrderQuantityTotal_(){
     const bar=document.getElementById("orderSubmitBar"),confirm=document.getElementById("orderQuantityConfirm");
     const colors=orderColors_();
-    bar.hidden=!currentCode||!woRef||loading||!editorContentBaseline_||initialOrderLocked_()||!colors.length;
+    bar.hidden=!currentCode||!woRef||loading||!editorContentBaseline_||orderEntryLocked_()||!colors.length;
     confirm.disabled=true;
     if(bar.hidden)return;
     bar.dataset.code=currentCode;
@@ -11283,8 +11336,8 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
   }
   function renderOrderQuantityEditor_(){
     const editor=document.getElementById("orderQuantityEditor"),draft=orderQuantityDraft_(),preset=ORDER_SIZE_PRESETS_[draft.preset],colors=orderColors_();
-    editor.hidden=initialOrderLocked_()||!colors.length;
-    document.querySelectorAll("[data-order-preset]").forEach(b=>b.setAttribute("aria-pressed",String((currentInitialOrder_?.preset||draft.preset)===b.dataset.orderPreset)));
+    editor.hidden=orderEntryLocked_()||!colors.length;
+    document.querySelectorAll("[data-order-preset]").forEach(b=>b.setAttribute("aria-pressed",String(((!window.AiselProductionFlow?.reorderFor(currentCode)&&currentInitialOrder_?.preset)||draft.preset)===b.dataset.orderPreset)));
     if(editor.hidden)return;
     document.getElementById("orderQuantityDefault").value=String(draft.defaultQty);
     const rows=document.getElementById("orderQuantityRows");
@@ -11310,7 +11363,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     return $("#pumMyeong").value.trim() ? "" : "작지의 품명을 먼저 입력해주세요.";
   }
   function selectOrderPreset_(presetKey){
-    if(statusChanging_||initialOrderLocked_()||!ORDER_SIZE_PRESETS_[presetKey]||!orderColors_().length)return;
+    if(statusChanging_||orderEntryLocked_()||!ORDER_SIZE_PRESETS_[presetKey]||!orderColors_().length)return;
     orderQuantityDraft_().preset=presetKey;
     const requirement=orderDraftRequirement_();setOrderSizeMessage_(requirement,!!requirement);renderOrderQuantityEditor_();
   }
@@ -11385,6 +11438,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     button.dataset.transport=order?.transport||"none";
     button.setAttribute("aria-pressed",String(!!complete));
     button.title=complete?colors.join(" · ")+" · "+(order?.sizes||[]).join(" / ")+" · 총 "+(order?.totalQty||0)+"장"+(order?.transport!=="confirmed"?" · 발주 시트에서 확인해주세요.":""):"발주 수량 입력";
+    if(window.AiselProductionFlow?.reorderFor(currentCode)){updateOrderQuantityTotal_();return;}
     if(!complete)syncDraftQuantityPanel_();
     else {
       delete document.getElementById("orderSizePanel").dataset.draftKey;
@@ -11412,20 +11466,20 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
   }
   function openOrderSizePanel_(){
     const panel=document.getElementById("orderSizePanel"),button=document.getElementById("newBtn");
-    if(initialOrderLocked_() && button.getAttribute("aria-expanded")==="true"){closeOrderSizePanel_();return;}
+    if(orderEntryLocked_() && button.getAttribute("aria-expanded")==="true"){closeOrderSizePanel_();return;}
     panel.dataset.code=currentCode;
-    const colors=orderColors_(),order=currentInitialOrder_;
+    const colors=orderColors_(),order=window.AiselProductionFlow?.reorderFor(currentCode)?null:currentInitialOrder_;
     renderOrderContext_(order);
     panel.querySelectorAll("[data-order-preset]").forEach(b=>{
-      b.disabled=initialOrderLocked_() || !colors.length;
+      b.disabled=orderEntryLocked_() || !colors.length;
       b.setAttribute("aria-pressed",String(order?.preset===b.dataset.orderPreset));
     });
-    document.getElementById("orderColorEntry").hidden=initialOrderLocked_() || !!colors.length;
-    const requirement=initialOrderLocked_()?"":orderDraftRequirement_();
+    document.getElementById("orderColorEntry").hidden=orderEntryLocked_() || !!colors.length;
+    const requirement=orderEntryLocked_()?"":orderDraftRequirement_();
     const confirmed=order?.transport==="confirmed";
-    const message=confirmed?"공장 발주가 완료됐습니다.":order?"발주 내역은 저장됐습니다. 발주 시트에서 확인해주세요.":initialOrderLocked_()?"이미 초두발주가 등록된 작지입니다. 발주 시트에서 기존 수량을 확인해주세요.":requirement;
+    const message=confirmed?"공장 발주가 완료됐습니다.":order?"발주 내역은 저장됐습니다. 발주 시트에서 확인해주세요.":orderEntryLocked_()?"이미 초두발주가 등록된 작지입니다. 발주 시트에서 기존 수량을 확인해주세요.":requirement;
     setOrderSizeMessage_(message,!!requirement,!!order&&!confirmed);
-    document.getElementById("orderSizeOptions").hidden=initialOrderLocked_();
+    document.getElementById("orderSizeOptions").hidden=orderEntryLocked_();
     renderOrderQuantityEditor_();
     panel.hidden=false;button.setAttribute("aria-expanded","true");
   }
@@ -11449,7 +11503,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       if(current.orderCompleted&&stored.transport==="confirmed")return;
       const stage=normalizeWorkOrderStatus_(current.status);
       return {...current,...modified,updatedAt:now,
-        status:["sampling","resampling","order"].includes(stage)?"pdp":current.status,
+        status:!window.AiselProductionFlow && ["sampling","resampling","order"].includes(stage)?"pdp":current.status,
         orderCompleted:true,initialOrder:{...stored,transport:"confirmed",confirmedAt:now}};
     },undefined,false);
     const saved=result.snapshot.val();
@@ -11483,7 +11537,8 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     }).finally(()=>initialReceiptRecoveries_.delete(code));
   }
   async function confirmOrderSize_(presetKey){
-    if(statusChanging_ || initialOrderLocked_() || !ORDER_SIZE_PRESETS_[presetKey])return;
+    const reorder=window.AiselProductionFlow?.reorderFor(currentCode);
+    if(statusChanging_ || (initialOrderLocked_()&&!reorder) || !ORDER_SIZE_PRESETS_[presetKey])return;
     if(loading || !woRef || !currentCode || codeConflictNow_())return;
     const colors=orderColors_();
     const requirement=orderDraftRequirement_();
@@ -11511,7 +11566,9 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       // Claim this initial order once across tabs. A live snapshot avoids a cold-null transaction.
       order=buildInitialOrder_(presetKey,colors,code,Date.now(),quantitySnapshot);
       order.flow="confirm";
-      const orderRef=ref.child("initialOrder"),keep=()=>{};
+      const ticket=reorder?"r"+(reorder.sequence+1):null;
+      if(reorder){order.id="reorder-"+code+"-"+ticket;for(const item of order.items)item.orderType="리오더";}
+      const orderRef=ref.child(reorder?"reorders/"+ticket:"initialOrder"),keep=()=>{};
       orderRef.on("value",keep);
       let result;
       try{
@@ -11519,7 +11576,13 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
         if(!same())return;
         // Claim against the entire latest record so a legacy completion flag also blocks a duplicate.
         result=await ref.transaction(current=>{
-          if(!current||current.initialOrder||current.orderCompleted)return;
+          if(!current)return;
+          if(reorder){
+            if(Number(current.reorderSequence||0)!==reorder.sequence || current.reorders?.[ticket] ||
+              (current.initialOrder && current.initialOrder.transport!=="confirmed") ||
+              (reorder.sequence && current.reorders?.["r"+reorder.sequence]?.transport!=="confirmed"))return;
+          }else if(current.initialOrder||current.orderCompleted||current.reorderSequence)return;
+          if(window.AiselProductionFlow&&!["order","pdp","sale"].includes(current.status))throw Error("발주 상태에서 수량을 저장해주세요.");
           if(!same()||actor.uid!==nameActor_().uid||actor.isOwner!==nameActor_().isOwner)
             throw Error("작지 또는 로그인 계정이 변경됐습니다.");
           if(!window.AiselNames.sameVersion(current,expectedName))
@@ -11532,12 +11595,13 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
             throw Error("공장 또는 컬러가 변경됐습니다. 최신 작지를 확인해주세요.");
           // The items record the displayed, saved name. A pending rename stays separate.
           if(!actor.uid)throw Error("로그인한 뒤 발주해주세요.");
-          return {...current,initialOrder:order};
+          return reorder?{...current,reorderSequence:reorder.sequence+1,reorders:{...current.reorders,[ticket]:order}}:{...current,initialOrder:order};
         },undefined,false);
       }finally{orderRef.off("value",keep);}
       if(!result.committed){
         if(same()){
           const existing=result.snapshot.val()||{};
+          if(reorder){window.AiselProductionFlow.finishReorder(code,existing);setOrderSizeMessage_("이미 저장된 발주 내역을 확인해주세요.");return;}
           currentInitialOrder_=existing.initialOrder||null;
           currentOrderCompleted_=existing.orderCompleted===true||currentInitialOrder_?.transport==="confirmed";
           if(lastSavedState_)lastSavedState_.initialOrder=currentInitialOrder_;
@@ -11549,13 +11613,14 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       claimed=true;
       if(same()){
         const claimedRecord=result.snapshot.val();
+        if(reorder)window.AiselProductionFlow.finishReorder(code,claimedRecord);
         nameReviewState_=claimedRecord.nameReview||null;
         for(const baseline of [lastSavedState_,editorContentBaseline_])if(baseline)
           Object.assign(baseline,{pumMyeong:claimedRecord.pumMyeong,nameReview:nameReviewState_,pumAuto:claimedRecord.pumAuto});
         renderNameReview_();
-        currentInitialOrder_=order;
+        if(!reorder){currentInitialOrder_=order;
         if(lastSavedState_)lastSavedState_.initialOrder=JSON.parse(JSON.stringify(order));
-        if(editorContentBaseline_)editorContentBaseline_.initialOrder=JSON.parse(JSON.stringify(order));
+        if(editorContentBaseline_)editorContentBaseline_.initialOrder=JSON.parse(JSON.stringify(order));}
       }
       // The deliberate confirmation belongs to the claimed record even if the operator navigates away.
       await orderRef.update({transport:"sending"});
@@ -11573,19 +11638,23 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       const receipt=await response.json();
       if(receipt.result!=="success" && receipt.ok!==true)throw Error(receipt.message||"발주 시트 반영을 확인하지 못했습니다.");
       receiptAt=Date.now();
-      await finishInitialOrderReceipt_(code,ref,order,receiptAt);
+      if(reorder){
+        await orderRef.update({transport:"confirmed",confirmedAt:receiptAt});
+        if(same())window.AiselProductionFlow.finishReorder(code,(await ref.once("value")).val());
+      }else await finishInitialOrderReceipt_(code,ref,order,receiptAt);
     }catch(error){
       if(claimed){
         // An acknowledged sheet delivery must never be downgraded or sent twice.
         const transport=receiptAt?"acknowledged":"unconfirmed";
         try{
-          const marked=await ref.child("initialOrder").transaction(saved=>{
+          const marked=await ref.child(reorder?"reorders/r"+(reorder.sequence+1):"initialOrder").transaction(saved=>{
             if(!saved||saved.id!==order.id||saved.createdAt!==order.createdAt||
                 saved.transport==="confirmed"||saved.transport==="acknowledged")return;
             return {...saved,transport,...(receiptAt?{confirmedAt:receiptAt}:{})};
           },undefined,false);
           const stored=marked.snapshot.val();
-          if(stored?.id===order.id&&stored.createdAt===order.createdAt){
+          if(reorder){if(same())window.AiselProductionFlow.finishReorder(code,(await ref.once("value")).val());}
+          else if(stored?.id===order.id&&stored.createdAt===order.createdAt){
             if(same()){
               currentInitialOrder_=stored;currentOrderCompleted_=stored.transport==="confirmed";
               for(const baseline of [lastSavedState_,editorContentBaseline_])if(baseline)
@@ -11608,7 +11677,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       if(same()){
         document.querySelectorAll("[data-order-preset]").forEach(b=>b.disabled=initialOrderLocked_());
         document.querySelectorAll("#orderQuantityEditor input,#orderQuantityEditor button").forEach(el=>el.disabled=initialOrderLocked_());
-        if(!currentInitialOrder_)updateOrderQuantityTotal_();
+        if(!currentInitialOrder_||reorder)updateOrderQuantityTotal_();
       }
     }
   }
@@ -11616,7 +11685,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     button.addEventListener("click",()=>selectOrderPreset_(button.dataset.orderPreset));
   });
   function applyOrderDefaultQuantity_(){
-    if(statusChanging_||initialOrderLocked_())return;
+    if(statusChanging_||orderEntryLocked_())return;
     try{
       const draft=orderQuantityDraft_(),qty=orderQuantityValue_(document.getElementById("orderQuantityDefault").value);
       draft.defaultQty=qty;
@@ -12243,6 +12312,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
       },0);
     }
     if(!window.AiselAccess?.ownOnly)queueLegacySampleStatuses_(allWorkOrders);
+    if(window.AiselProductionFlow)void processCatalogRequests_(allWorkOrders);
     if(!window.AiselAccess?.ownOnly)backfillShare_();   // 2026-08-25: 공유 칸이 비어 있으면 색인에서 가볍게 채웁니다
     updateCodeConflictUI_(); // 2026-08-13 추가: 목록이 늦게 도착한 경우에도 품번 중복 경고가 정확히 뜨게
     clearTimeout(renderListsTimer_);
@@ -12781,14 +12851,16 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
 
   // ---------- 공장 저장/인쇄 (원가계산서는 빈 박스로 두고 시트기록 + 인쇄까지) ----------
   $("#factorySaveBtn").addEventListener("click", async ()=>{
+    const printCode=currentCode,printRef=woRef;
     if(!await waitForEditorComposition_()){
       alert("한글 입력을 마친 뒤 다시 인쇄해주세요."); return;
     }
     if(await save() === false){
       alert("저장하지 못해 인쇄를 멈췄습니다. 연결을 확인한 뒤 다시 눌러주세요."); return;
     }
-    document.body.classList.add("factory-print-mode");
-    window.print();
+    if(printCode!==currentCode||printRef!==woRef||loading)return;
+    if(window.AiselProductionFlow)window.AiselProductionFlow.print(true,printCode);
+    else{document.body.classList.add("factory-print-mode");window.print();}
   });
   window.addEventListener("afterprint", ()=>{
     document.body.classList.remove("factory-print-mode");
@@ -13522,7 +13594,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     if(desktop){
       if(desktopSheet.parentElement!==desktopWorkspace)desktopWorkspace.prepend(desktopSheet);
       for(const {node} of outerSections)if(node.parentElement!==desktopPanel)desktopPanel.insertBefore(node,desktopPhotoActions);
-      if(colorSection.parentElement!==desktopPanel)desktopPanel.insertBefore(colorSection,desktopPhotoActions);
+      if(!window.AiselProductionFlow && colorSection.parentElement!==desktopPanel)desktopPanel.insertBefore(colorSection,desktopPhotoActions);
       if(mobileRecords.parentElement!==desktopPanel)desktopPanel.append(mobileRecords);
     }else{
       if(desktopSheet.parentElement===desktopWorkspace)sheetHome.after(desktopSheet);
@@ -13540,8 +13612,8 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     // Keep the existing picker, values and listeners inside the fabric section on screen.
     if(screen){
       const fabric=document.getElementById('fabricSupplierField').closest('.cell');
-      if(colorSection.parentElement!==fabric)fabric.append(colorSection);
-    }else{colorHome.after(colorSection);}
+      if(!window.AiselProductionFlow && colorSection.parentElement!==fabric)fabric.append(colorSection);
+    }else if(!window.AiselProductionFlow){colorHome.after(colorSection);}
     finalSpec.placeholder=screen?'회의·재샘플 수정을 반영한 최종 제작 사양\n예) 총장 58cm / 소매통 22cm / 단추 3개 / 안감 없음':desktopSpecHint;
     finalTitle.textContent=screen?'봉제 재단 주의사항 / swatch / 라벨 (최종)':desktopFinalTitle;
     finalTip.textContent=screen?'회의·재샘플 수정을 반영한 최종 제작 사양':desktopFinalTip;
@@ -13554,7 +13626,7 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     else{renderMeetingHistory_();renderResampleHistory_();}
     renderHeaderNames_();renderMobileSampleDate_();
   }
-  window.AiselEditorAdapter={state:()=>({code:currentCode,record:lastSavedState_}),setDesigner:name=>{document.getElementById('designer').value=name;fillDesignerPhoneForExactName_();renderHeaderNames_();saveSoon();},save,ready:()=>!loading};
+  window.AiselEditorAdapter={resetQuantity:()=>orderQuantityDrafts_.delete(currentCode),rememberOrders:(code,record)=>{if(currentCode===code)for(const st of [lastSavedState_,editorContentBaseline_])if(st)Object.assign(st,{reorders:record.reorders||null,reorderSequence:record.reorderSequence||0});},state:()=>({code:currentCode,record:lastSavedState_}),setDesigner:name=>{document.getElementById('designer').value=name;fillDesignerPhoneForExactName_();renderHeaderNames_();saveSoon();},save,ready:()=>!loading};
   mobileUnifiedReady_=true;
   window.addEventListener('beforeprint',()=>placeMobileRecords_(true));
   window.addEventListener('afterprint',()=>placeMobileRecords_());
@@ -18412,7 +18484,7 @@ window.AiselDesignMeetingAdapter={
 <link rel="stylesheet" href="aisel-designers.css?v=230">
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
-<script src="aisel-editor-enhancements.js?v=order-output-261203"></script>
+<script src="aisel-editor-enhancements.js?v=production-261203c"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
