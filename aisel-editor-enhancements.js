@@ -152,6 +152,99 @@
   }
   @media print{body.factory-print-mode #sheet #costCell,body.factory-print-mode #sheet #costCell *{visibility:hidden!important}}
   `;
+  style.textContent+=`
+  @media screen {
+    html:root body #editorView#editorView .editor-mobile-head{
+      display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:3px 4px!important;position:relative;
+      box-sizing:border-box;width:100%;min-height:0!important;padding:6px 7px!important;border:1px solid #ccd1d5;border-bottom:0;border-radius:0!important;margin:0!important
+    }
+    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title{grid-column:1/-1;grid-row:1}
+    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-caption{
+      display:flex;align-items:center;grid-column:1!important;grid-row:2!important;gap:3px!important;min-width:0;flex-wrap:nowrap;margin:0!important;padding:0!important
+    }
+    html:root body #editorView#editorView .editor-mobile-head :is(.code-edit-button,#mobileProductCode){font-size:12px!important;white-space:nowrap;padding-inline:1px!important;margin:0!important}
+    html:root body #editorView#editorView .editor-mobile-head #refPanel{
+      grid-column:2!important;grid-row:2!important;align-self:center;position:static!important;display:grid!important;grid-template-columns:30px auto 30px!important;gap:3px!important;
+      width:auto!important;max-width:100%;min-width:0!important;border:0!important;padding:0!important;margin:0!important
+    }
+    html:root body #editorView#editorView .editor-mobile-head #refPanel :is(.ref-short-link,.ref-icon-btn,#refAddBtn){width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;flex:0 0 30px!important;box-sizing:border-box;padding:0!important}
+    html:root body #editorView#editorView .editor-mobile-head #refPanel .ref-short-link{display:flex!important;align-items:center;justify-content:center;font-size:0!important;gap:0!important}
+    html:root body #editorView#editorView .editor-mobile-head:has(.ref-link-row.is-editing) #refPanel{grid-column:1/-1!important;grid-row:3!important;grid-template-columns:minmax(8em,1fr) auto 30px!important;width:100%!important}
+    html:root body #editorView#editorView .editor-mobile-head #nameReviewPanel.name-review-required{grid-column:1/-1;grid-row:4}
+    #catalogHeaderStatus{padding:2px 3px;white-space:nowrap;background:#eef1f3;border:0;font:500 11px/1.35 inherit;color:#475463;font-family:inherit;font-size:11px;cursor:pointer}
+    #catalogHeaderDetails{grid-column:1/-1;grid-row:5;min-width:0}#catalogHeaderDetails:empty,#catalogHeaderStatus[hidden],#catalogHeaderDetails[hidden]{display:none!important}
+    html:root body #editorView#editorView #productionOrderFlow{gap:0;padding:0!important;margin:0;border:1px solid #ccd1d5;border-radius:0}
+    html:root body #editorView#editorView #productionOrderFlow :is(#statusBar,.order-output-actions){display:grid!important;gap:0!important;padding:0;border:0;background:white}
+    html:root body #editorView#editorView #productionOrderFlow #workorderOutput{gap:0}
+    html:root body #editorView#editorView #productionOrderFlow :is(#statusBar,.order-output-actions) button{
+      font-family:inherit!important;font-size:13px!important;font-weight:600!important;line-height:18px!important;letter-spacing:0!important;
+      color:#253444!important;height:40px!important;min-height:40px!important;max-height:40px!important;min-width:0!important;border:0!important;border-radius:0!important;
+      border-bottom:1px solid #ccd1d5!important;background:#fff!important;box-shadow:none!important;padding:0 3px!important;margin:0!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow #statusBar button:not([hidden])+button:not([hidden]),
+    html:root body #editorView#editorView #productionOrderFlow #statusBar button[data-status=drop],
+    html:root body #editorView#editorView #productionOrderFlow .order-output-actions button+button{border-left:1px solid #ccd1d5!important}
+    html:root body #editorView#editorView #productionOrderFlow #statusBar button[aria-pressed=true]{background:#e6ebef!important}
+    #workorderOutput strong:not(:empty),#workorderOutput .order-output-lines:not(:empty),#productionStatusNote:not(:empty){padding:3px 8px}
+    html:root body #editorView#editorView #orderFabricPosition .fabric-variant-base{gap:4px;padding:6px 7px!important;margin:0!important;border:0!important;border-radius:0!important}
+    html:root body #editorView#editorView #productionOrderFlow #productColors :is(.color-heading,.copygen-card,#colorPicker,#colorSwatches,#selectedColors){border:0!important;box-shadow:none!important;border-radius:0!important;outline:0}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-actions-bottom .fabric-variant-add{width:85px!important;min-width:85px!important;flex:0 0 85px!important;padding:0 4px!important}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-variant-remove{width:30px!important;min-width:30px!important;padding:0!important}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-variant-base>.designer:has(#fabricSampleColor),
+    html:root body #editorView#editorView #productionOrderFlow .fabric-variant-fields{grid-template-columns:minmax(0,72fr) minmax(0,114fr) minmax(0,150fr)!important;gap:0 4px!important}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-field-label{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%);padding:0;white-space:nowrap}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-variant-fields label:has(input){position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+    html:root body #editorView#editorView #productionOrderFlow .designer:has(#fabricSampleColor)>input{grid-row:1!important}
+    html:root body #editorView#editorView #productionOrderFlow .fabric-variant-base :is(input,.fabric-variant-fields input){font:400 12px/1.3 inherit;font-family:inherit!important;font-size:12px!important;letter-spacing:0!important;border-radius:2px!important;padding:4px!important}
+    html:root body #editorView#editorView .toolbar:has(.tb-row):not(:has(.toolbar-fields:not([hidden]) :focus,#saveBtn[data-save-state="error"],#saveBtn[data-save-state="pending-code"],#saveBtn[data-save-state="index-error"],#saveBtn[data-save-state="sheet-error"])){min-height:0!important;padding-block:0!important;margin-block:0!important;border-block:0!important}
+    html:root body #editorView#editorView .toolbar .tb-row:not(:has(#saveBtn[data-save-state="error"],#saveBtn[data-save-state="pending-code"],#saveBtn[data-save-state="index-error"],#saveBtn[data-save-state="sheet-error"])){min-height:0!important;height:auto;padding:0!important;margin:0!important;border:0!important}
+    html:root body #editorView#editorView #sheet .sizespec .ss-addrow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;padding:0!important;border:1px solid #ccd1d5;border-radius:0!important}
+    html:root body #editorView#editorView #sheet .sizespec .ss-addrow button{width:100%;padding:0 2px!important;border:0!important;border-radius:0!important;white-space:nowrap;min-height:32px!important;font-size:12px!important}
+    html:root body #editorView#editorView #sheet .sizespec .ss-addrow button+button{border-left:1px solid #ccd1d5!important}
+    html:root body #editorView#editorView #sheet .sizespec :is(table,th,td){border-radius:0!important;border-collapse:collapse}
+    html:root body #editorView#editorView #sheet .sizespec table input{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+    #editorView[data-spec-folded] #sheet .sizespec [data-empty-spec]{display:none!important}
+  }
+  #factoryMainSheet{display:none}
+  @media print{
+    #sheet .sizespec [data-empty-spec]{display:none!important}
+    #sheet .sizespec[data-no-measurements] .ss-table-wrap{display:none!important}
+    body.factory-print-mode:not(.meeting-print-mode) #sheet#sheet{width:190mm!important;max-width:190mm!important;padding:0!important;border:0!important;overflow:visible!important;box-shadow:none!important;background:white!important}
+    body.factory-print-mode:not(.meeting-print-mode) #sheet#sheet:has(>#factoryMainSheet)>:not(#factoryMainSheet){display:none!important}
+    body.factory-print-mode:not(.meeting-print-mode) #sheet #factoryMainSheet{display:block!important;box-sizing:border-box;width:100%;font:11pt/1.3 var(--kfont),sans-serif;color:#000}
+    #factoryMainSheet *{box-sizing:border-box;letter-spacing:normal}
+    #factoryMainSheet h1{font-size:21pt!important;text-align:center;margin:0 0 1.5mm;padding:0;text-decoration:underline;text-underline-offset:2mm;color:#000}
+    #factoryMainSheet .fm-date{font-weight:700;margin:2.3mm 0 1mm}
+    #factoryMainSheet .fm-grid{display:grid;grid-template-columns:minmax(0,70fr) minmax(0,30fr);border:1.2pt solid #111;min-height:247mm}
+    #factoryMainSheet .fm-grid.wide{grid-template-columns:minmax(0,55fr) minmax(0,45fr)}
+    #factoryMainSheet .fm-left,#factoryMainSheet .fm-right{display:flex;flex-direction:column;min-width:0}
+    #factoryMainSheet .fm-right{border-left:1pt solid #222}
+    #factoryMainSheet table{width:100%;border-collapse:collapse;table-layout:fixed;font:inherit}
+    #factoryMainSheet th,#factoryMainSheet td{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.18;padding:1.2mm;border:0;border-right:.6pt solid #333;border-bottom:.6pt solid #333;font-size:10.5pt}
+    #factoryMainSheet tr>:last-child{border-right:0}
+    #factoryMainSheet .fm-meta{min-height:17mm}#factoryMainSheet .fm-meta th{width:16%;font-size:10pt;white-space:nowrap}
+    #factoryMainSheet .fm-left .fm-space{flex:1;min-height:72mm}
+    #factoryMainSheet .fm-notes{white-space:pre-wrap;overflow-wrap:anywhere;padding:2mm 3mm 4mm;font-weight:600;font-size:12pt;line-height:1.36}
+    #factoryMainSheet .fm-materials{border-top:.8pt solid #222}#factoryMainSheet .fm-materials th{width:18%;font-size:13pt}
+    #factoryMainSheet .fm-materials td{height:17mm;font-size:11pt}
+    #factoryMainSheet .fm-materials tr:last-child td,#factoryMainSheet .fm-materials tr:last-child th{border-bottom:0;height:24mm}
+    #factoryMainSheet .fm-ruler-spacer{height:8.5mm;flex:none;border-bottom:.6pt solid #333}
+    #factoryMainSheet .fm-measures td,#factoryMainSheet .fm-measures th{height:7.7mm;padding:1mm .5mm;text-align:center;font-size:11.5pt}
+    #factoryMainSheet .fm-measures tr>:first-child{width:30%;font-size:10pt;font-weight:600}
+    #factoryMainSheet .fm-measures thead th{font-size:9pt}
+    #factoryMainSheet .fm-grid.wide .fm-measures th{font-size:9pt}
+    #factoryMainSheet .fm-grid.wide .fm-measures tr>:first-child{width:22%}
+    #factoryMainSheet .fm-swatch-title{text-align:center;font-weight:700;font-size:15pt;border-bottom:.8pt solid #222;padding:.8mm}
+    #factoryMainSheet .fm-swatches{flex:1;min-height:68mm;padding:2mm;display:flex;flex-direction:column;justify-content:space-around;gap:1mm;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13pt;font-weight:600}
+  }
+
+  @media screen {
+    #productionOrderFlow #orderSizeOptions:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+    #productionOrderFlow #orderSizeOptions [data-order-preset]{min-width:0;margin:0;border-radius:0}
+    #productionOrderFlow #orderSizeOptions [data-order-preset]+[data-order-preset]{border-left:0}
+  }
+  @media print {#factoryMainSheet .fm-meta th:nth-child(3){width:19mm}}
+`;
   d.head.append(style);
   const fabric=byId('fabricSupplierField').closest('.cell'),home=d.createComment('A4 fabric position'),slot=make('div');
   slot.id='orderFabricPosition';slot.className='noprint';fabric.before(home);
@@ -167,7 +260,7 @@
   if(selected&&paletteHeading)paletteHeading.prepend(selected);
   for(const {button} of fabricActions){
     if(button.classList.contains('fabric-variant-add'))button.textContent='+ 원단 추가';
-    else {button.append(d.createTextNode('삭제'));button.title='원단 삭제';button.setAttribute('aria-label','원단 삭제');}
+    else {button.title='원단 삭제';button.setAttribute('aria-label','원단 삭제');}
   }
   const narrow=(root.workOrderLayoutMedia_||root.matchMedia.bind(root))('(max-width:600px)');
   function placeFabric(printing=false){
@@ -210,9 +303,154 @@
     editor.setAttribute('data-quantity-open','');
     root.openOrderSizePanel_();paint();
   }
+
+  // Printing reads a snapshot. Collapsing a row never removes an editable field.
+  const sizeBody=byId('sizeSpecRows'),sizeHead=byId('sizeSpecHead');
+  function measurements(){
+    const columns=[...sizeHead.querySelectorAll('.ss-colname')].map(input=>input.value.trim());
+    const rows=[...sizeBody.rows].map(tr=>({
+      tr,part:tr.querySelector('.ss-part')?.value.trim()||'',
+      values:[...tr.querySelectorAll('.ss-val')].map(input=>input.value.trim())
+    }));
+    const used=columns.map((_,index)=>rows.some(row=>row.values[index]));
+    for(const row of rows){
+      row.tr.toggleAttribute('data-empty-spec',!row.values.some(Boolean));
+      used.forEach((value,i)=>row.tr.cells[i+1]?.toggleAttribute('data-empty-spec',!value));
+    }
+    [...sizeHead.querySelectorAll('.colhead')].forEach((th,i)=>th.toggleAttribute('data-empty-spec',!used[i]));
+    sizeBody.closest('.sizespec')?.toggleAttribute('data-no-measurements',!used.some(Boolean));
+    return {columns,rows};
+  }
+  for(const [id,selector] of [['addSizeSpecRow','#sizeSpecRows tr:last-child .ss-part'],['addSizeSpecCol','#sizeSpecHead .colhead:last-of-type input']]){
+    byId(id)?.addEventListener('click',()=>{
+      editor.removeAttribute('data-spec-folded');
+      const target=id==='addSizeSpecCol'?[...sizeHead.querySelectorAll('.ss-colname')].pop():d.querySelector(selector);
+      target?.focus();
+    });
+  }
+  const caption=editor.querySelector('.editor-mobile-caption'),identity=editor.querySelector('.editor-mobile-head');
+  const badge=make('button'),noticeArea=make('div');
+  badge.id='catalogHeaderStatus';badge.type='button';badge.hidden=true;
+  noticeArea.id='catalogHeaderDetails';noticeArea.hidden=true;
+  badge.setAttribute('aria-controls',noticeArea.id);badge.setAttribute('aria-expanded','false');
+  caption?.append(badge);identity?.append(noticeArea);
+  function updateNotice(){
+    const node=byId('cafe24RegistrationNotice');
+    const {record,code}=adapter.state();
+    if(node&&node.dataset.code&&node.dataset.code!==code){badge.hidden=true;noticeArea.hidden=true;return;}
+    const linked=!!record?.cafe24Done;
+    badge.hidden=!node&&!linked;
+    const message=node?.firstChild?.textContent||'';
+    badge.textContent=linked?'카페24 등록 완료':/판매가/.test(message)?'판매가 확인':/등록 중/.test(message)?'카페24 등록 중':'카페24 등록 대기';
+    badge.title=message||badge.textContent;
+    if(!node){noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');}
+  }
+  function positionNotice(node){
+    if(!caption)return;
+    if(node.parentNode!==noticeArea)noticeArea.append(node);
+    updateNotice();
+  }
+  badge.onclick=()=>{
+    const node=byId('cafe24RegistrationNotice');
+    if(!node){if(adapter.state().record?.cafe24Done)byId('cafe24RegisterBtn')?.click();return;}
+    if(node.querySelector('button')?.textContent==='등록 확인'){node.querySelector('button').click();return;}
+    noticeArea.hidden=!noticeArea.hidden;badge.setAttribute('aria-expanded',String(!noticeArea.hidden));
+  };
+  function pinReferences(){
+    const refPanel=byId('refPanel');
+    if(identity&&refPanel&&refPanel.parentNode!==identity)identity.append(refPanel);
+    if(typeof root.updateRefLinkMode_==='function')root.updateRefLinkMode_();
+  }
+  // Factory stationery follows the supplied main instruction sheet. Photo and swatch space is physical.
+  const factoryPage=make('article');factoryPage.id='factoryMainSheet';byId('sheet').append(factoryPage);
+  const val=id=>String(byId(id)?.value??'').trim();
+  function factoryTable(cls){const node=make('table');node.className=cls;return node;}
+  function factoryRow(parent,fields,head=false){
+    const row=make('tr');fields.forEach((field,index)=>row.append(make(head||index===0?'th':'td',field)));parent.append(row);return row;
+  }
+  function publicSpecLine(line){
+    // A purchasing price is sometimes typed after the fabric name or consumption in the same memo.
+    if(/^(?:발주\s*(?:수량|내역)|총\s*\d+\s*장)/.test(line)||/(?:[1-9]번|사이즈|\b(?:S|M|L|XL|2XL|3XL)\b)[^\n]{0,15}\d+\s*장/.test(line))return '';
+    if(/(?:원가|공임|판매가|매입가|원단가|단가|네고가|견적|합계\s*금액|시야[게계]|로스\s*금액)/.test(line))return '';
+    return line.replace(/(?:@\s*[\d,.]+(?:\s*원)?(?:\s*(?:→|->|~)\s*@?\s*[\d,.]+(?:\s*원)?)?|\d[\d,]*(?:\.\d+)?\s*원(?!단)|[×xX*]\s*[\d,]+\s*=\s*[\d,]+)/g,'').trim();
+  }
+  function factoryMaterials(){
+    const data=root.AiselFabricVariants?.parse?.(val('fabricVariantsData'))||{};
+    const fabrics=[{supplier:val('fabricSupplierField'),name:val('fabricNameField'),blend:val('blend'),sampleColor:val('fabricSampleColor')||data.sampleColor},...(data.rows||[])];
+    const supplies=[],swatches=[],usage=[],notes=[];
+    const fabricNames=fabrics.map(row=>[row.name,row.blend].map(x=>publicSpecLine(String(x||''))).filter(Boolean).join(' · ')).filter(Boolean);
+    for(const row of fabrics)if(row.sampleColor)swatches.push(publicSpecLine(row.sampleColor));
+    for(const raw of val('materials').split(/\r?\n/)){
+      const line=publicSpecLine(raw);if(!line)continue;
+      if(/^(?:발주\s*(?:수량|내역)|총\s*\d+\s*장)/.test(line))continue;
+      const tagged=line.match(/^(원단|요척|부자재|스와치|스와치번호|스와치\s*컬러|샘플\s*컬러)\s*[:：]\s*(.*)$/);
+      if(tagged){
+        const [,label,value]=tagged;
+        if(value)(label==='요척'?usage:label==='부자재'?supplies:label==='원단'?fabricNames:swatches).push(value);
+      }else if(/^(?:요척)\s+/.test(line))usage.push(line.replace(/^요척\s+/,''));
+      else if(/^(?:단추|라벨|지퍼|고무밴드|부자재)(?:\s|[0-9])/.test(line))supplies.push(line);
+      else notes.push(line);
+    }
+    const costLines=[...d.querySelectorAll('#costLines .line')].map(row=>({name:publicSpecLine(row.querySelector('.nm')?.value.trim()||''),perPiece:row.querySelector('.qty')?.value.trim()||''}));
+    if(!usage.length)for(const item of costLines.filter(x=>/^원단(?:\s|$)/.test(x.name)&&x.perPiece)){
+      usage.push((item.name==='원단'?'':item.name+' ')+item.perPiece);
+    }
+    if(!supplies.length)for(const item of costLines.filter(x=>/^(?:단추|고리|라벨|지퍼|밴드|고무밴드|심지|스냅|후크|안감)/.test(x.name)&&x.perPiece)){
+      supplies.push(item.name+' '+item.perPiece);
+    }
+    const revisions=[...d.querySelectorAll('#mobileSampleRecords .mobile-change-text')].map(n=>n.value.trim()).filter(Boolean);
+    const last=revisions[revisions.length-1]||'';
+    const correction=last.split(/\r?\n/).map(publicSpecLine).filter(Boolean).join('\n');
+    if(correction&&!notes.includes(correction))notes.unshift(correction);
+    const unique=items=>[...new Set(items.filter(Boolean))].join('\n');
+    return {supplier:unique(fabrics.map(row=>row.supplier)),fabrics:unique(fabricNames),usage:unique(usage),supplies:unique(supplies),swatches:unique(swatches),notes:unique(notes)};
+  }
+  function renderFactorySheet(){
+    const {columns,rows}=measurements(),facts=factoryMaterials();
+    const nativeParts=['어깨','가슴','허리','엉덩이','목둘레','밑단둘레','암홀','소매길이','소매밑단','앞밑위','뒷밑위','총기장','목넓이','목깊이','끈길이'];
+    const aliases={'어깨단면':'어깨','가슴단면':'가슴','허리단면':'허리','엉덩이단면':'엉덩이','소매기장':'소매길이','총장':'총기장'};
+    const standard=nativeParts.map(part=>({part,values:[]})),additional=[];
+    for(const row of rows){
+      if(!row.values.some(Boolean))continue;
+      const key=row.part.replace(/\s/g,'');
+      const dest=standard.find(item=>item.part===(aliases[key]||key)&&!item.values.length);
+      if(dest)dest.values=row.values;else additional.push(row);
+    }
+    const list=standard.concat(additional);
+    const sizes=columns.length?columns:['1번 사이즈','2번 사이즈'];
+    const unit=(byId('unitLabel')?.textContent||'CM').toLowerCase();
+    factoryPage.replaceChildren();
+    const title=make('h1','에이슬 메인 지시서'),date=make('div');date.className='fm-date';
+    date.textContent=[val('yy'),val('mm'),val('dd')].filter(Boolean).join('.');
+    factoryPage.append(title,date);
+    const grid=make('section');grid.className='fm-grid'+(sizes.length>=4?' wide':'');factoryPage.append(grid);
+    const left=make('div'),right=make('div');left.className='fm-left';right.className='fm-right';grid.append(left,right);
+    const meta=factoryTable('fm-meta');
+    for(const [label,v,label2,v2] of [['스타일명',val('pumMyeong'),'공장',val('factory')],['원단처',facts.supplier,'디자이너',val('designer')]]){
+      const tr=make('tr');tr.append(make('th',label),make('td',v),make('th',label2),make('td',v2));meta.append(tr);
+    }
+    const space=make('div');space.className='fm-space';space.setAttribute('aria-hidden','true');left.append(meta,space);
+    if(facts.notes){const note=make('div',facts.notes);note.className='fm-notes';left.append(note);}
+    const materials=factoryTable('fm-materials');
+    for(const pair of [['원단',facts.fabrics],['요척',facts.usage],['부자재',facts.supplies]])factoryRow(materials,pair);
+    left.append(materials);
+    const spacer=make('div');spacer.className='fm-ruler-spacer';right.append(spacer);
+    for(let start=0;start<sizes.length;start+=6){
+      const names=sizes.slice(start,start+6).map((name,i)=>({'1(SM)':'1번 사이즈','2(LXL)':'2번 사이즈'}[name]||name||String(start+i+1)+'번'));
+      const table=factoryTable('fm-measures'),thead=make('thead'),tbody=make('tbody');table.append(thead,tbody);
+      factoryRow(thead,['부위 ('+unit+')',...names],true);
+      for(const row of list)factoryRow(tbody,[row.part,...names.map((_,i)=>row.values[start+i]||'')]);
+      right.append(table);
+    }
+    const label=make('div','스와치'),swatch=make('div');label.className='fm-swatch-title';swatch.className='fm-swatches';
+    for(const color of facts.swatches.split('\n').filter(Boolean))swatch.append(make('div',color));
+    right.append(label,swatch);
+  }
+
   function systemPrint(factoryMode,code){
     const invoke=()=>{
       if(adapter.state().code!==code)return;
+      if(!factoryMode&&sizeBody){measurements();editor.setAttribute('data-spec-folded','');}
       d.body.classList.toggle('factory-print-mode',factoryMode);
       try{root.print();}catch(error){d.body.classList.remove('factory-print-mode');throw error;}
     };
@@ -224,12 +462,12 @@
       receipt.after(printPrompt);printPrompt.onclick=()=>{printPrompt.remove();printPrompt=null;invoke();};printPrompt.focus();
     }else invoke();
   }
-  root.AiselProductionFlow={paint,openQuantity,closeQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
+  root.AiselProductionFlow={paint,positionNotice,updateNotice,openQuantity,closeQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
     finishReorder(code,record){if(adapter.state().code!==code||!record)return;adapter.rememberOrders?.(code,record);closeQuantity();paint();},print:systemPrint};
   function titleSave(){if(save.textContent==='발주 확정')save.textContent='저장';}
   function paint(){
     const {code,record}=adapter.state(), order=latest(record);
-    if(code!==shownCode){closeQuantity();printPrompt?.remove();printPrompt=null;requestedCode=null;shownCode=code;}
+    if(code!==shownCode){editor.removeAttribute('data-spec-folded');noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');closeQuantity();printPrompt?.remove();printPrompt=null;requestedCode=null;shownCode=code;}
     statusNote.textContent=record?.status==="drop"?"제작 중단":"";
     const recorded=!!order||!!record?.orderCompleted;
     editor.toggleAttribute('data-order-recorded',recorded);
@@ -242,7 +480,7 @@
     if(recorded&&!order)rows.push('수량은 기존 발주 시트에서 확인할 수 있습니다.');
     const value=rows.join('\n');if(details.textContent!==value)details.textContent=value;
     if(recorded&&requestedCode===code){requestedCode=null;heading.focus({preventScroll:true});receipt.scrollIntoView?.({block:'nearest'});}
-    titleSave();
+    updateNotice();titleSave();
   }
   save.addEventListener('click',()=>{requestedCode=adapter.state().code;},true);
   new MutationObserver(paint).observe(quantity,{attributes:true,attributeFilter:['data-transport','aria-pressed']});
@@ -253,11 +491,14 @@
   root.addEventListener('beforeprint',()=>placeFabric(true),true);
   root.addEventListener('beforeprint',()=>{
     if(d.body.classList.contains('meeting-print-mode')||!d.body.classList.contains('aisel-print-ready'))return;
+    if(sizeBody)measurements();
+    if(d.body.classList.contains('factory-print-mode')){renderFactorySheet();return;}
     const {record}=adapter.state(), order=latest(record);
     const memo=byId('sheet').querySelector('.print-materials-value');
     if(memo&&order){const line=['발주 수량 · 총 '+order.totalQty+'장',...compactRows(order)].join('\n');memo.textContent=[memo.textContent,line].filter(Boolean).join('\n\n');}
   });
   root.addEventListener('afterprint',()=>placeFabric());
   root.matchMedia('print').addEventListener('change',event=>placeFabric(event.matches));
+  pinReferences();const currentNotice=byId('cafe24RegistrationNotice');if(currentNotice)positionNotice(currentNotice);
   paint();
 })(window);
