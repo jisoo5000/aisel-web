@@ -6150,7 +6150,8 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     const lastTh = sizeSpecHead.lastElementChild; // 오른쪽 끝 빈 th(삭제버튼 자리)
     const th = document.createElement("th");
     th.className = "colhead noprint-border";
-    th.innerHTML = `<input class="ss-colname" value="${colName||''}" placeholder="사이즈명"><button type="button" class="ss-col-del noprint">×</button>`;
+    th.innerHTML = '<input class="ss-colname" placeholder="사이즈명"><button type="button" class="ss-col-del noprint">×</button>';
+    th.firstElementChild.value=colName??"";
     sizeSpecHead.insertBefore(th, lastTh);
     const colInput = th.querySelector("input");
     const SS_NUM_MAP = { "1": "1(SM)", "2": "2(LXL)", "3": "3(2XL3XL)" };
@@ -6191,12 +6192,14 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     const row = document.createElement("tr");
     const partTd = document.createElement("td");
     partTd.className = "part-cell";
-    partTd.innerHTML = `<input class="ss-part" value="${part||''}" placeholder="부위">`;
+    partTd.innerHTML = '<input class="ss-part" placeholder="부위">';
+    partTd.firstElementChild.value=part??"";
     row.appendChild(partTd);
     const n = colCount();
     for(let i=0;i<n;i++){
       const td = document.createElement("td");
-      td.innerHTML = `<input class="ss-val tnum" value="${values[i]||''}" placeholder="-">`;
+      td.innerHTML = '<input class="ss-val tnum" placeholder="-">';
+      td.firstElementChild.value=values[i]??"";
       row.appendChild(td);
     }
     const delTd = document.createElement("td");
@@ -6214,12 +6217,22 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     sizeSpecRows.innerHTML = "";
   }
 
-  const SIZESPEC_DEFAULT_VERSION = 4; // ⚠ 기본 항목 목록을 바꿀 때마다 이 숫자를 +1 하면, 저장된 옛날 목록이 있어도 자동으로 새 목록으로 갱신됩니다
+  const productionSpec_ = ["staff","owner"].includes(document.documentElement.dataset.appEdition);
+  const SIZESPEC_DEFAULT_VERSION = productionSpec_ ? 5 : 4; // ⚠ 기본 항목 목록을 바꿀 때마다 이 숫자를 +1 하면, 저장된 옛날 목록이 있어도 자동으로 새 목록으로 갱신됩니다
   const SIZESPEC_DEFAULT = {
     cols: ["1(SM)","2(LXL)"],
     parts: ["총장","어깨단면","앞품","뒤품","가슴단면","목넓이","앞목깊이","뒷목깊이","밑단단면","사선 A.H","소매기장","소매단면","소매부리",
             "허리단면","허리밴드","엉덩이단면","앞밑위","뒷밑위","바지부리","허벅지단면","무릎단면","벨트넓이","트임"]
   };
+  const legacySpecParts_=SIZESPEC_DEFAULT.parts;
+  if(productionSpec_)SIZESPEC_DEFAULT.parts=["어깨","가슴","허리","엉덩이","목둘레","밑단둘레","암홀","소매길이","소매밑단","앞밑위","뒷밑위","총기장","목넓이","목깊이","끈길이"];
+  function sizeSpecRowsFor_(st){
+    const rows=st.sizeSpec;
+    const blankLegacy=productionSpec_ && Number(st.sizeSpecVersion||0)<5 && Array.isArray(rows) &&
+      rows.length===legacySpecParts_.length && rows.every((r,i)=>r?.part===legacySpecParts_[i] && !(r.values||[]).some(v=>String(v??"").trim()));
+    if(Array.isArray(rows)&&!blankLegacy)return rows.map(r=>({part:r?.part||"",values:r?.values||[]}));
+    return SIZESPEC_DEFAULT.parts.map(part=>({part,values:[]}));
+  }
   function applySizeSpecDefault(){
     clearSizeSpecTable();
     SIZESPEC_DEFAULT.cols.forEach(c=> addSizeSpecColumn(c));
@@ -6235,9 +6248,15 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 
   // ---------- SIZE SPEC cm/인치 변환 ----------
   let ssUnit = "cm";
+  function showSizeUnit_(unit){
+    ssUnit=unit;
+    const name=unit==="inch"?"INCH":"CM";
+    $("#unitLabel").textContent=name;$("#partHeaderLabel").textContent="부위 ("+name+")";
+  }
   $("#toggleUnitBtn").addEventListener("click", ()=>{
     const toInch = ssUnit === "cm";
     sizeSpecRows.querySelectorAll(".ss-val").forEach(inp=>{
+      if(productionSpec_&&!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(inp.value.trim()))return;
       const v = parseFloat(inp.value);
       if(isNaN(v)) return;
       inp.value = toInch ? (v / 2.54).toFixed(1) : (v * 2.54).toFixed(1);
@@ -6682,6 +6701,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   }
   function clearRegistrationNotice_(id='cafe24RegistrationNotice'){
     document.getElementById(id)?.remove();
+    window.AiselProductionFlow?.updateNotice?.();
   }
   function registrationOrderMatches_(code, source){
     const items = source.initialOrder?.items;
@@ -6736,6 +6756,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       button.onclick=async()=>{button.disabled=true;try{await retry();}finally{if(button.isConnected)button.disabled=false;}};
       notice.append(' ',button);
     }
+    if(id==='cafe24RegistrationNotice'&&window.AiselProductionFlow?.positionNotice){window.AiselProductionFlow.positionNotice(notice);return;}
     if(options.order){
       const panel=document.getElementById('orderSizePanel');
       panel.dataset.code=options.code;panel.hidden=false;
@@ -7578,6 +7599,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       values: [...r.querySelectorAll(".ss-val")].map(inp=> inp.value)
     }));
     st.sizeSpecVersion = SIZESPEC_DEFAULT_VERSION;
+    if(productionSpec_)st.sizeSpecUnit=ssUnit;
     st.photoStage = photoStage_;
     st.sampleRecoveryStatus = sampleRecoveryStatus;
     st.sampleFactorySentDate = sampleFactorySentDate;
@@ -8406,7 +8428,8 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       }));
       // Stored measurements remain authoritative across schema versions.
       const wantCols=Array.isArray(st.sizeSpecCols)&&st.sizeSpecCols.length?st.sizeSpecCols:SIZESPEC_DEFAULT.cols;
-      const wantRows=Array.isArray(st.sizeSpec)&&st.sizeSpec.length?st.sizeSpec.map(r=>({part:r.part||'',values:r.values||[]})):SIZESPEC_DEFAULT.parts.map(part=>({part,values:[]}));
+      const wantRows=sizeSpecRowsFor_(st);
+      if(productionSpec_)showSizeUnit_(st.sizeSpecUnit==="inch"?"inch":"cm");
       if(JSON.stringify(currentCols)!==JSON.stringify(wantCols)||JSON.stringify(currentRows)!==JSON.stringify(wantRows)){
         clearSizeSpecTable();wantCols.forEach(c=>addSizeSpecColumn(c));wantRows.forEach(r=>makeSizeSpecRow(r.part,r.values));
       }
@@ -8547,14 +8570,17 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       const shortLink = refRow.querySelector(".ref-short-link");
       const index = Number(refRow.dataset.refIndex || 0);
       if(shortLink){
-        const mobileHeaderLink=workOrderLayoutMedia_('(max-width:600px)').matches && !!refRow.closest('.editor-mobile-head');
+        const compactHeader=!!window.AiselProductionFlow && !!refRow.closest('.editor-mobile-head');
+        const mobileHeaderLink=compactHeader || workOrderLayoutMedia_('(max-width:600px)').matches && !!refRow.closest('.editor-mobile-head');
         if(mobileHeaderLink){
           const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
           icon.setAttribute('class','ref-action-icon');icon.setAttribute('viewBox','0 0 24 24');
           icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');
           const path=document.createElementNS('http://www.w3.org/2000/svg','path');
           path.setAttribute('d','M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2');
-          icon.append(path);shortLink.replaceChildren(icon,document.createTextNode('링크'+(index?' '+(index+1):'')));
+          icon.append(path);shortLink.replaceChildren(icon);
+          if(!compactHeader)shortLink.append(document.createTextNode('링크'+(index?' '+(index+1):'')));
+          shortLink.setAttribute('aria-label','레퍼런스 링크 '+(index+1));
         }else shortLink.textContent=val || "링크 입력";
         shortLink.title = val || "레퍼런스 링크 입력";
         if(val){ shortLink.href = /^https?:\/\//i.test(val) ? val : "https://" + val; shortLink.removeAttribute("role"); shortLink.removeAttribute("tabindex"); }
@@ -11270,7 +11296,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     currentStatus = "sampling"; updateStatusButtons();
     // 2026-08-13 추가: 새 작지의 시야게 기본값을 0으로 둠 (인쇄영역 HTML은 그대로 두고 값만 지정)
     $("#siyage").value = "0";
-    setToday(); setModifiedToday(); calc(); applySizeSpecDefault(); refreshAllDelays_();
+    setToday(); setModifiedToday(); calc(); if(productionSpec_)showSizeUnit_("cm");applySizeSpecDefault(); refreshAllDelays_();
     // 2026-08-13 수정: 새 작지는 품번을 바로 매기지 않고 "미정"으로 둡니다.
     // 사진을 넣어 카테고리가 판별되거나, 카테고리를 직접 고르는 순간 번호가 매겨집니다.
     $("#seq").value = "";
@@ -13596,7 +13622,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   function placeDesktopWorkspace_(desktop){
     if(desktop){
       if(desktopSheet.parentElement!==desktopWorkspace)desktopWorkspace.prepend(desktopSheet);
-      for(const {node} of outerSections)if(node.parentElement!==desktopPanel)desktopPanel.insertBefore(node,desktopPhotoActions);
+      for(const {node} of outerSections)if(!(window.AiselProductionFlow&&node.id==='refPanel')&&node.parentElement!==desktopPanel)desktopPanel.insertBefore(node,desktopPhotoActions);
       if(!window.AiselProductionFlow && colorSection.parentElement!==desktopPanel)desktopPanel.insertBefore(colorSection,desktopPhotoActions);
       if(mobileRecords.parentElement!==desktopPanel)desktopPanel.append(mobileRecords);
     }else{
@@ -13643,7 +13669,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     newHome.after(newAction);
     const deleteHost=mobileLayout.matches ? document.querySelector('.editor-mobile-title') : nameHome.parentElement;
     deleteHost.append(deleteAction);
-    if(mobileLayout.matches)document.querySelector('.editor-mobile-head').appendChild(headerReference);
+    if(mobileLayout.matches||window.AiselProductionFlow)document.querySelector('.editor-mobile-head').appendChild(headerReference);
     else{if(!headerReference.closest('#desktopEditPanel'))referenceHome.after(headerReference);if(codeSettings.open)codeSettings.close();}
     updateRefLinkMode_();
   }
@@ -18487,7 +18513,7 @@ window.AiselDesignMeetingAdapter={
 <link rel="stylesheet" href="aisel-designers.css?v=230">
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
-<script src="aisel-editor-enhancements.js?v=production-261203c"></script>
+<script src="aisel-editor-enhancements.js?v=spec-print-261203"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
