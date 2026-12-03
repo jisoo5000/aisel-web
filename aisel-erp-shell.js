@@ -26,13 +26,15 @@
   const heading = document.createElement('div'); heading.className = 'erp-nav-heading';
   const brand = document.createElement('button'); brand.type = 'button'; brand.textContent = 'AISEL'; brand.className = 'erp-brand';
   const headerBrand = header.querySelector('.app-brand');
+  const appName = document.documentElement.dataset.appEdition ? document.title : '';
+  if (appName) brand.textContent = appName;
   const homeBrands = [brand];
   if (headerBrand) {
     const button = document.createElement('button'); button.type = 'button'; button.className = headerBrand.className; button.textContent = headerBrand.textContent;
     headerBrand.replaceWith(button); homeBrands.push(button);
   }
   for (const button of homeBrands) {
-    button.classList.add('aisel-home-link'); button.title = '로그인 · 시작 화면'; button.setAttribute('aria-label', '에이슬 시작 화면');
+    button.classList.add('aisel-home-link'); button.title = '로그인 · 시작 화면'; button.setAttribute('aria-label', (appName || '에이슬') + ' 시작 화면');
     button.addEventListener('click', async () => {
       if (button.disabled) return;
       button.disabled = true;

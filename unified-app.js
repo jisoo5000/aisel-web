@@ -12,9 +12,10 @@
  let lastLocation={state:history.state,url:location.href},replayingPop=false;
  // Track the last committed location, including each collection's own detail routes.
  for(const method of ['pushState','replaceState']){const original=history[method];history[method]=function(...args){const value=original.apply(this,args);lastLocation={state:history.state,url:location.href};return value;};}
- const home=document.createElement('section');home.id='aiselHomeView';home.className='noprint';home.hidden=true;home.setAttribute('aria-label','에이슬 시작 화면');
+ const home=document.createElement('section');home.id='aiselHomeView';home.className='noprint';home.hidden=true;home.setAttribute('aria-label',restrictedEntry?document.title+' 시작 화면':'에이슬 시작 화면');
  const homeCard=document.createElement('div');homeCard.className='aisel-home-card';
  homeCard.innerHTML='<p class="aisel-home-brand">AISEL</p><h2>업무 관리</h2><p id="aiselHomeIdentity"></p><button type="button" id="aiselHomeStart">로그인</button><p id="aiselHomeStatus" role="status" aria-live="polite"></p>';
+ if(restrictedEntry)homeCard.querySelector('h2').textContent=document.title;
  home.append(homeCard);main.after(home);
  function renderHome(){
   const session=window.AiselAccess?.session,active=session?.active===true&&!session.legacy&&!session.passwordChangeRequired;
@@ -34,7 +35,7 @@
  const pane=document.createElement('section');pane.id='productProgressView';pane.className='noprint';pane.hidden=true;
  const notice=document.createElement('p');notice.id='unifiedNotice';notice.className='noprint';notice.setAttribute('role','status');
  main.after(notice,pane);
- document.title=edition==='owner'?'에이슬 대표 앱':staffEntry?'에이슬 직원 작업지시서':'에이슬 앱';
+ if(!restrictedEntry)document.title='에이슬 앱';
  const orders=main.querySelector('[data-main="orders"]');orders.textContent='작업지시서';
  const products=main.querySelector('[data-main="products"]')||document.createElement('button');products.type='button';products.className='maintab';products.dataset.main='products';products.textContent='출고현황';
  const samples=document.createElement('button');samples.type='button';samples.className='maintab';samples.dataset.main='samples';samples.textContent='샘플현황';
