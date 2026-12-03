@@ -6947,7 +6947,6 @@ html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#a
     if(loading || !woRef || !currentCode || statusChanging_ || currentCode === justDeletedCode_ || codeConflictNow_()){
       registrationNotice_("작업지시서를 모두 불러온 뒤 다시 눌러주세요.", false); return;
     }
-    if(productionSpec_)window.AiselEditorEnhancements?.collapseChanges?.();
     const printCode = currentCode, printRef = woRef;
     printRegistrationBusy_ = true; $("#printBtn").disabled = true;
     try{
