@@ -209,6 +209,10 @@
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline>.fabric-actions-bottom{grid-column:2;grid-row:1;justify-self:end}
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline>#productColors{grid-column:1/-1;grid-row:2;width:100%}
     html:root body #editorView#editorView #productionOrderFlow #colorSwatches{flex:1 1 auto;min-width:0;display:flex!important;flex-wrap:wrap!important;overflow:visible!important;max-width:100%}
+    html:root body #editorView#editorView #productionOrderFlow #colorSwatches .copygen-add-color{
+      flex:0 0 auto;width:auto!important;min-width:68px!important;padding-inline:5px!important;gap:2px;
+      border:1px solid #ccd3da;border-radius:4px;white-space:nowrap
+    }
     html:root body #editorView#editorView #mobileSampleRecords.changes-folded .mobile-change-text{display:none!important}
     html:root body #editorView#editorView #mobileSampleRecords.changes-folded .changes-toggle-icon{transform:rotate(-90deg)}
     #workorderOutput strong:not(:empty),#workorderOutput .order-output-lines:not(:empty),#productionStatusNote:not(:empty){padding:3px 8px}
