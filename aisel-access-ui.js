@@ -230,6 +230,7 @@
    const cellValue=text=>{const cell=el('td');cell.append(el('span',text,'audit-value'));return cell;};row.append(name,cellValue(!person.active?'사용 중지':person.loginReady?'사용 중':'로그인 준비 필요'));
    for(const [,view]of columns.slice(2,-1)){
     let text=view==='finance'?(person.loginReady&&person.permissions?.companyFinance?'대표 전용':'차단'):views.includes(view)?'열람 가능':'차단';
+    if(view==='orders'&&views.includes('retailOrders'))text='전체 열람 · 판매가만';
     if(view==='orders'&&views.includes(view)&&person.role==='designer')text='본인 '+person.assignedCount+'건'+(person.sharedCount?' · 공동 '+person.sharedCount+'건':'');
     if(view==='sales'&&views.includes(view)&&person.role==='designer')text='본인 신상품';
     row.append(cellValue(text));
