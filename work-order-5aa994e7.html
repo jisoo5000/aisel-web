@@ -131,7 +131,7 @@
 html[data-app-edition]:not([data-entry-ready]) body > :not(#appBrandHeader):not(#aiselStartupNotice):not(#unifiedNotice):not(#aiselHomeView):not(#aiselAccountDialog){display:none!important}
 html[data-app-edition]:not([data-entry-ready]) #aiselErpMenuToggle,
 html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#aiselSessionButton){display:none!important}
-html[data-app-edition="staff"] #mainBar [data-main]:not([data-main="orders"]):not([data-main="retailOrders"]):not([data-main="products"]):not([data-main="samples"]),
+html[data-app-edition="staff"] #mainBar [data-main]:not([data-main="orders"]):not([data-main="retailOrders"]):not([data-main="company-myLeave"]):not([data-main="products"]):not([data-main="samples"]),
 html[data-app-edition="staff"]:not([data-entry-editor]) :is(#editorView,#galleryView),
 html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceCollectionView,#quickOrderView,#aiselMeetingTools){display:none!important}
 </style>
@@ -18464,7 +18464,8 @@ window.AiselUnifiedAdapter={
 
 
 <script src="retail-workorders.js?v=staff-scope-261203b"></script>
-<script src="unified-app.js?v=staff-scope-261203b"></script>
+<script src="staff-personal-work.js?v=personal-work-261203"></script>
+<script src="unified-app.js?v=personal-work-261203"></script>
 
 <link rel="stylesheet" href="workorder-screen.css?v=cafe24-toolbar-20261126" media="screen">
 <link rel="stylesheet" href="unified-app.css?v=title-navigation-20261112">
@@ -18524,7 +18525,7 @@ window.AiselUnifiedAdapter={
 
 <!-- ERP navigation: existing router and permissions remain authoritative. -->
 <link rel="stylesheet" href="aisel-erp-shell.css?v=ipad-pane-20261116" media="screen">
-<script src="aisel-erp-shell.js?v=app-editions-261203"></script>
+<script src="aisel-erp-shell.js?v=personal-work-261203"></script>
 
 <!-- Company ERP: additive workspace; legacy menus and editor remain unchanged. -->
 

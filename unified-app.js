@@ -126,13 +126,14 @@
  }
  function role(){return window.AiselAccess?.session?.role||(A.isOwner()?'owner':knownRole||DM.getRole());}
  function allowedWorkorder(){return window.AiselAccess?.allowed('orders')===true;}
- function companyView(view){return window.AiselCompanyERP?.route(view);}
+ function companyView(view){if(staffEntry)return view==='company-myLeave'?window.AiselStaffPeople:undefined;return window.AiselCompanyERP?.route(view);}
  function allowedView(view){if(view==='home')return true;
   if(restrictedEntry){
    const s=window.AiselAccess?.session;
    if(s?.active!==true||!s.uid||s.legacy||s.passwordChangeRequired)return false;
    if(edition==='owner'&&s.role!=='owner')return false;
    if(staffEntry){
+    if(view==='company-myLeave')return window.AiselStaffPeople?.allowed()===true;
     if(view==='orders'||view==='editor')return (s.role==='owner'||s.role==='designer'&&s.permissions?.ownOnly===true)&&window.AiselAccess.allowed(view);
     if(['md','cs','logistics'].includes(s.role)&&s.permissions?.views?.includes('retailOrders'))return view==='retailOrders';
     if(view==='retailOrders')return false;
@@ -273,6 +274,7 @@
   if(view!=='moodboards')window.AiselMoodboards?.hide();
   if(view!=='meetingmaterials'&&!keepMaterials)window.AiselMeetingMaterials?.hide();
   if(view!=='retailOrders')window.AiselRetailOrders?.hide();
+  if(view!=='company-myLeave')window.AiselStaffPeople?.hide();
   if(view!=='staff')window.AiselStaffDirectory?.hide();
   if(view!=='permissionaudit')window.AiselPermissionAudit?.hide();
   if(view!=='operations')window.AiselOperations?.hide();
