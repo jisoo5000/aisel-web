@@ -1,6 +1,8 @@
 /* v267: workorder-first startup; nonblocking meeting materials; preserve confirmed save guards. */
 (function(){
  'use strict';
+ const edition=document.documentElement?.dataset?.appEdition;
+ const staffEntry=edition==='staff',restrictedEntry=staffEntry||edition==='owner';
  const A=window.AiselUnifiedAdapter,DM=window.AiselDesignMeeting,RC=window.AiselReferenceCollection;
  if(!A||!DM||!RC)return;
  const main=document.getElementById('mainBar'),$=id=>document.getElementById(id);
@@ -32,7 +34,7 @@
  const pane=document.createElement('section');pane.id='productProgressView';pane.className='noprint';pane.hidden=true;
  const notice=document.createElement('p');notice.id='unifiedNotice';notice.className='noprint';notice.setAttribute('role','status');
  main.after(notice,pane);
- document.title='에이슬 앱';
+ document.title=edition==='owner'?'에이슬 대표 앱':staffEntry?'에이슬 직원 작업지시서':'에이슬 앱';
  const orders=main.querySelector('[data-main="orders"]');orders.textContent='작업지시서';
  const products=main.querySelector('[data-main="products"]')||document.createElement('button');products.type='button';products.className='maintab';products.dataset.main='products';products.textContent='출고현황';
  const samples=document.createElement('button');samples.type='button';samples.className='maintab';samples.dataset.main='samples';samples.textContent='샘플현황';
@@ -40,10 +42,10 @@
  const boards=main.querySelector('[data-main="meetingmaterials"]')||document.createElement('button');boards.type='button';boards.className='maintab';boards.dataset.main='meetingmaterials';boards.textContent='회의자료 준비';
  const sales=main.querySelector('[data-main="sales"]');sales.textContent='신상품 판매 성과';
  main.append(sales,products,samples,refs,boards,main.querySelector('[data-main="designmeeting"]'),orders);
- const operationsTab=document.createElement('button');operationsTab.type='button';operationsTab.className='maintab';operationsTab.dataset.main='operations';operationsTab.textContent='업무 연결';operationsTab.hidden=true;main.append(operationsTab);
+ const operationsTab=document.createElement('button');operationsTab.type='button';operationsTab.className='maintab';operationsTab.dataset.main='operations';operationsTab.textContent='업무 연결';operationsTab.hidden=true;if(!staffEntry)main.append(operationsTab);
  const retailTab=document.createElement('button');retailTab.type='button';retailTab.className='maintab';retailTab.dataset.main='retailOrders';retailTab.textContent='작업지시서';retailTab.hidden=true;main.append(retailTab);
- const staffTab=document.createElement('button');staffTab.type='button';staffTab.className='maintab';staffTab.dataset.main='staff';staffTab.textContent='직원·권한 관리';staffTab.hidden=true;main.append(staffTab);
- const auditTab=document.createElement('button');auditTab.type='button';auditTab.className='maintab';auditTab.dataset.main='permissionaudit';auditTab.textContent='권한 점검';auditTab.hidden=true;main.append(auditTab);
+ const staffTab=document.createElement('button');staffTab.type='button';staffTab.className='maintab';staffTab.dataset.main='staff';staffTab.textContent='직원·권한 관리';staffTab.hidden=true;if(!staffEntry)main.append(staffTab);
+ const auditTab=document.createElement('button');auditTab.type='button';auditTab.className='maintab';auditTab.dataset.main='permissionaudit';auditTab.textContent='권한 점검';auditTab.hidden=true;if(!staffEntry)main.append(auditTab);
  // Workorder filters use only the authorized lightweight index already loaded.
  const galleryFilters=window.AiselWorkorderListFilters;
  if(galleryFilters&&window.AiselDateFilter){
@@ -74,6 +76,7 @@
  // Modules authorize their own requests; the landing-role hint is never an access grant.
  let galleryWarmKey='';
  function scheduleGalleryWarm(){
+  if(staffEntry)return;
   const session=window.AiselAuth,user=session?.currentUser();
   if(!user?.uid||!user.emailVerified||!session.normalized||document.hidden||!window.AiselAccess?.session||window.AiselAccess.ownOnly||window.AiselAccess.legacy)return;
   const key=user.uid+':'+session.generation;
@@ -124,12 +127,24 @@
  function role(){return window.AiselAccess?.session?.role||(A.isOwner()?'owner':knownRole||DM.getRole());}
  function allowedWorkorder(){return window.AiselAccess?.allowed('orders')===true;}
  function companyView(view){return window.AiselCompanyERP?.route(view);}
- function allowedView(view){if(view==='home')return true;if(view==='retailOrders'){const session=window.AiselAccess?.session;return session?.active===true&&session.role==='md'&&session.permissions?.menuAllowlist?.includes(view)===true;}if(view==='company-monthlyProduction')return companyView(view)?.allowed()===true;const allowedMenus=window.AiselAccess?.session?.permissions?.menuAllowlist;if(Array.isArray(allowedMenus))return allowedMenus.includes(view);if(role()==='designer'&&!['orders','editor','sales','references','designmeeting','company-myLeave'].includes(view))return false;if(String(view).startsWith('company-'))return companyView(view)?.allowed()===true;if(view==='operations'){const s=window.AiselAccess?.session;return s?.active===true&&!s.legacy&&!!s.uid&&['owner','md','logistics'].includes(s.role);}if(['staff','permissionaudit'].includes(view))return window.AiselAccess?.isOwner===true;return view==='products'||view==='samples'||window.AiselAccess?.allowed(view==='meetingmaterials'?'designmeeting':view)===true;}
+ function allowedView(view){if(view==='home')return true;
+  if(restrictedEntry){
+   const s=window.AiselAccess?.session;
+   if(s?.active!==true||!s.uid||s.legacy||s.passwordChangeRequired)return false;
+   if(edition==='owner'&&s.role!=='owner')return false;
+   if(staffEntry){
+    if(view==='orders'||view==='editor')return (s.role==='owner'||s.role==='designer'&&s.permissions?.ownOnly===true)&&window.AiselAccess.allowed(view);
+    if(view==='retailOrders')return s.role==='md'&&s.permissions?.menuAllowlist?.includes(view)===true;
+    return ['products','samples'].includes(view)&&['md','cs','logistics'].includes(s.role)&&!s.permissions?.menuAllowlist&&window.AiselAccess.allowed('products');
+   }
+  }
+  if(view==='retailOrders'){const session=window.AiselAccess?.session;return session?.active===true&&session.role==='md'&&session.permissions?.menuAllowlist?.includes(view)===true;}if(view==='company-monthlyProduction')return companyView(view)?.allowed()===true;const allowedMenus=window.AiselAccess?.session?.permissions?.menuAllowlist;if(Array.isArray(allowedMenus))return allowedMenus.includes(view);if(role()==='designer'&&!['orders','editor','sales','references','designmeeting','company-myLeave'].includes(view))return false;if(String(view).startsWith('company-'))return companyView(view)?.allowed()===true;if(view==='operations'){const s=window.AiselAccess?.session;return s?.active===true&&!s.legacy&&!!s.uid&&['owner','md','logistics'].includes(s.role);}if(['staff','permissionaudit'].includes(view))return window.AiselAccess?.isOwner===true;return view==='products'||view==='samples'||window.AiselAccess?.allowed(view==='meetingmaterials'?'designmeeting':view)===true;}
  function applyRole(){
   const awaitingAccess=!window.AiselAccess?.session;
   for(const button of main.querySelectorAll('[data-main]')){
    const preferred=role()==='designer'?['references','designmeeting','sales','orders']:role()==='logistics'?['products','samples','operations']:role()==='cs'?['products','samples']:null;
    button.hidden=button.dataset.main.startsWith('company-')?!allowedView(button.dataset.main):['retailOrders','staff','permissionaudit','operations'].includes(button.dataset.main)?!allowedView(button.dataset.main):!awaitingAccess&&(!allowedView(button.dataset.main)||preferred&&!preferred.includes(button.dataset.main));
+   if(restrictedEntry)button.hidden=!allowedView(button.dataset.main)||button.hidden;
    button.disabled=awaitingAccess&&!['products','samples'].includes(button.dataset.main);
   }
   post('aisel-status-config',{canOpenWorkorder:allowedWorkorder()});
@@ -145,7 +160,7 @@
    A.hide();window.AiselCompanyERP?.hide();$('referenceCollectionView').hidden=true;$('designMeetingView').hidden=true;window.AiselMoodboards?.hide();window.AiselMeetingMaterials?.hide();window.AiselStaffDirectory?.hide();window.AiselPermissionAudit?.hide();window.AiselOperations?.hide();unmount();current='home';home.hidden=false;renderHome();$('appPageTitle').textContent='로그인';
    document.getElementById('aiselStartupNotice')?.remove();$('appBrandHeader').hidden=false;
     info(event.detail?.error?.message||event.detail?.error||'로그인 후 작업지시서를 이용할 수 있습니다.');
-    if(['products','samples'].includes(requestedLocation(initialLocation)?.view))show(requestedLocation(initialLocation).view,{replace:true});
+    if(!restrictedEntry&&['products','samples'].includes(requestedLocation(initialLocation)?.view))show(requestedLocation(initialLocation).view,{replace:true});
     return;
   }
   const changedIdentity=accessIdentity&&accessIdentity!==session.uid,restore=accessRestore?.uid===session.uid?accessRestore:null;
@@ -169,6 +184,11 @@
  // Staff start with their primary task, including legacy-compatible sessions.
  const staffLandingViews=Object.freeze({designer:'orders',logistics:'products',cs:'products'});
  function landingView(){
+  if(staffEntry){
+   const s=window.AiselAccess?.session;
+   if(!s)return 'home';
+   return ['retailOrders','orders','products'].find(allowedView)||'home';
+  }
   const value=landingRole();
   if(value==='md'&&window.AiselAccess?.allowed?.('sales')===false)return 'products';
   if(Object.prototype.hasOwnProperty.call(staffLandingViews,value))return staffLandingViews[value];
@@ -662,7 +682,7 @@
     const access=await window.AiselAccess.refresh();
     if(expected!==generation||uid!==currentUser()?.uid)return;
     knownRole=access.role;rememberRole(knownRole);applyRole();restoreLanding();
-    if(!access.permissions?.ownOnly&&currentUser()?.emailVerified&&DM.verifyAccess)await DM.verifyAccess();
+    if(!staffEntry&&!access.permissions?.ownOnly&&currentUser()?.emailVerified&&DM.verifyAccess)await DM.verifyAccess();
    }catch(error){if(expected===generation&&uid===currentUser()?.uid)info(error.message||'메뉴 권한을 확인하지 못했습니다.');}
   }
   function requestLogin(){return login().then(async result=>{await verifySession();return result;});}

@@ -66,7 +66,9 @@
       :role==='logistics'?[['물류',['products','samples']],['기타',['references','meetingmaterials','designmeeting','orders','sales']]]
       :role==='md'?[['판매',['sales']],['상품',['references','meetingmaterials','designmeeting','orders']],['물류',['products','samples']]]
       :[['상품·제작',['references','meetingmaterials','designmeeting','orders']],['판매',['sales']],['물류',['products','samples']]];
-    groups.push(['업무',['operations']],['근무·휴가',[]],['관리',['staff','permissionaudit']]);
+    if(document.documentElement?.dataset?.appEdition==='staff'){
+      groups.splice(0,groups.length,['작업지시서',['orders','retailOrders']],['물류',['products','samples']]);
+    }else groups.push(['업무',['operations']],['근무·휴가',[]],['관리',['staff','permissionaudit']]);
     for(const item of window.AiselCompanyERP?.navigation()||[]){let group=groups.find(g=>g[0]===item.group);if(!group){group=[item.group,[]];groups.push(group);}group[1].push(item.view);}
     groups.forEach(([label,views])=>{
       const caption=document.createElement('button');caption.type='button';caption.className='erp-nav-group';
@@ -229,6 +231,7 @@
    This registry is navigation only: it never fetches or synchronizes Google data. */
 (function(root){
  'use strict';
+ if(document.documentElement?.dataset?.appEdition==='staff')return;
  const header=document.getElementById('appBrandHeader');
  if(!header||document.getElementById('aiselWorkspaceSheet'))return;
  const book='1zkd_VXxnqw27LArmZ7lNfOhwQnTDjDGqnYrJrvRs-Xg';
