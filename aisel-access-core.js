@@ -5,14 +5,23 @@
  const rolloutUrl='https://aisel-workorder-default-rtdb.asia-southeast1.firebasedatabase.app/aiselAccess/v1/config/enabled.json';
  const listeners=new Set(),controllers=new Set();
  let session=null,epoch=0,flight=null,started=false,timer=null,lastError='';
+ const edition=document.documentElement?.dataset?.appEdition;
+ const scopedEntry=edition==='staff'||edition==='owner';
  const auth=()=>root.AiselAuth,user=()=>auth()?.currentUser?.();
  const changed=()=>Object.assign(Error('로그인 계정이 변경되었습니다. 다시 확인해주세요.'),{code:'session_changed'});
- function emit(){for(const fn of listeners)try{fn(session,lastError);}catch(error){console.error(error);}root.dispatchEvent(new CustomEvent('aisel-access-change',{detail:{session,error:lastError}}));}
+ function emit(){
+  if(scopedEntry){
+   const html=document.documentElement;
+   html.toggleAttribute('data-entry-editor',!!session&&['owner','designer'].includes(session.role)&&session.permissions?.views?.includes('orders')===true);
+   html.toggleAttribute('data-entry-ready',!!session);
+  }
+  for(const fn of listeners)try{fn(session,lastError);}catch(error){console.error(error);}root.dispatchEvent(new CustomEvent('aisel-access-change',{detail:{session,error:lastError}}));}
  function clear(){epoch++;session=null;flight=null;lastError='';for(const controller of controllers)controller.abort();controllers.clear();emit();}
  async function request(action,payload={}){
   const expected=epoch,account=user(),generation=auth()?.generation;
   if(!account?.uid||account.isAnonymous)throw Object.assign(Error('로그인해주세요.'),{code:'unauthenticated'});
   if(session?.legacy&&action!=='session')throw Object.assign(Error('로그인 후 계정 권한을 확인해주세요.'),{code:'permission_denied'});
+  if(scopedEntry&&action!=='session'&&(!session||session.uid!==account.uid))throw Object.assign(Error('계정 권한을 먼저 확인해주세요.'),{code:'permission_denied'});
   await auth().ready();const token=await account.getIdToken();
   if(expected!==epoch||account.uid!==user()?.uid||generation!==auth()?.generation)throw changed();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);controllers.add(controller);
@@ -47,8 +56,14 @@
  function refresh(){
   if(flight)return flight;
   const expected=epoch,account=user();
-  const proof=!account||account.isAnonymous?guestSession(expected):request('session');
-  const next=proof.then(value=>{if(expected!==epoch)throw changed();const signature=JSON.stringify(value);lastError='';if(JSON.stringify(session)!==signature){session=value;emit();}return session;}).catch(error=>{if(expected===epoch){session=null;lastError=error.message;emit();}throw error;}).finally(()=>{if(flight===next)flight=null;});
+  const proof=!account||account.isAnonymous?(scopedEntry?Promise.resolve(null):guestSession(expected)):request('session');
+  const next=proof.then(value=>{if(expected!==epoch)throw changed();if(scopedEntry&&value){
+    const common=value.active===true&&value.uid===account?.uid&&!value.legacy&&!value.passwordChangeRequired;
+    const roleOk=edition==='owner'?value.role==='owner':['owner','designer','md','logistics','cs'].includes(value.role);
+    const assignmentOk=value.role!=='designer'||value.permissions?.ownOnly===true;
+    if(!common||!roleOk||!assignmentOk)throw Object.assign(Error(edition==='owner'?'대표 계정으로 로그인해주세요.':'이 계정의 작업 권한을 확인해주세요.'),{code:'permission_denied'});
+   }
+   const signature=JSON.stringify(value);lastError='';if(JSON.stringify(session)!==signature){session=value;emit();}return session;}).catch(error=>{if(expected===epoch){session=null;lastError=error.message;emit();}throw error;}).finally(()=>{if(flight===next)flight=null;});
   flight=next;return next;
  }
  function subscribe(fn){listeners.add(fn);fn(session,lastError);return ()=>listeners.delete(fn);}
@@ -58,7 +73,7 @@
  function watchLegacy(ref,event,callback,error){
   let attached=false,boundUid='',handler=null;
   return subscribe(value=>{
-   const allow=!!value?.active&&!value.permissions?.ownOnly,uid=value?.uid||'';
+   const allow=!!value?.active&&!value.permissions?.ownOnly&&(!scopedEntry||value.role==='owner'),uid=value?.uid||'';
    if(allow===attached&&(!allow||uid===boundUid))return;
    if(attached&&handler)ref.off(event,handler);attached=allow;boundUid=uid;
    if(!allow){handler=null;return;}
