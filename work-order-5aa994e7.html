@@ -126,7 +126,15 @@
 <!-- v117: screen-only width reference color border and mobile drawing order (2026-10-08) -->
 <!-- v116: compact mobile header/code settings and eight-color palette (2026-10-08) -->
 <!-- v115: aligned desktop toolbar and confirmed three-row mobile actions (2026-10-08) -->
-<html lang="ko" translate="no" class="notranslate">
+<html lang="ko" translate="no" class="notranslate" data-app-edition="staff">
+<style id="aisel-entry-privacy">
+html[data-app-edition]:not([data-entry-ready]) body > :not(#appBrandHeader):not(#aiselStartupNotice):not(#unifiedNotice):not(#aiselHomeView):not(#aiselAccountDialog){display:none!important}
+html[data-app-edition]:not([data-entry-ready]) #aiselErpMenuToggle,
+html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#aiselSessionButton){display:none!important}
+html[data-app-edition="staff"] #mainBar [data-main]:not([data-main="orders"]):not([data-main="retailOrders"]):not([data-main="products"]):not([data-main="samples"]),
+html[data-app-edition="staff"]:not([data-entry-editor]) :is(#editorView,#galleryView),
+html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceCollectionView,#quickOrderView,#aiselMeetingTools){display:none!important}
+</style>
 <script id="aisel-list-pagination-v283">/* Render 24 records at a time; search and aggregates keep their full input. */
 (function(root){
  'use strict';
@@ -250,7 +258,7 @@
 <script>window.addEventListener('popstate',function(event){window.AiselUnifiedNavigationPreflight?.(event);},true);</script>
 <meta charset="utf-8">
 <!-- v267: parallel downloads without changing script execution order -->
-<link rel="preload" as="script" href="unified-app.js?v=retail-workorders-261203">
+<link rel="preload" as="script" href="unified-app.js?v=app-editions-261203">
 <link rel="preload" as="script" href="design-meeting.js?v=app-speed-20261116">
 <link rel="preload" as="script" href="reference-collection.js?v=quick-save-mobile-261124">
 <link rel="preload" as="style" href="workorder-screen.css?v=cafe24-toolbar-20261126">
@@ -320,7 +328,7 @@
 <script>window.AiselSheetSalesMode=true;</script>
 <script src="aisel-protected-media.js?v=289"></script>
 <script src="aisel-workorder-images.js?v=289"></script>
-<script src="aisel-access-core.js?v=staff-menu-scope-20261118"></script>
+<script src="aisel-access-core.js?v=app-editions-261203"></script>
 <script src="aisel-sales-availability.js?v=288"></script>
 <script src="aisel-name-review.js?v=order-name-20261201"></script>
 <link rel="stylesheet" href="aisel-name-review.css?v=290">
@@ -18451,13 +18459,13 @@ window.AiselUnifiedAdapter={
 <script src="workorder-meeting-photos.js?v=201-load-feedback-20261108"></script>
 <link rel="stylesheet" href="aisel-moodboards.css?v=233" media="screen">
 <script src="aisel-moodboards.js?v=title-navigation-20261112"></script>
-<script src="aisel-access-ui.js?v=retail-workorders-261203"></script>
-<link rel="stylesheet" href="erp-operations.css?v=20261108-1">
-<script src="erp-operations-domain.js?v=20261108-1"></script>
-<script src="erp-operations.js?v=leave-navigation-20261112"></script>
+
+
+
+
 <script src="retail-workorders.js?v=261203"></script>
-<script src="unified-app.js?v=retail-workorders-261203"></script>
-<link rel="stylesheet" href="aisel-access-ui.css?v=staff-management-20261112" media="screen">
+<script src="unified-app.js?v=app-editions-261203"></script>
+
 <link rel="stylesheet" href="workorder-screen.css?v=cafe24-toolbar-20261126" media="screen">
 <link rel="stylesheet" href="unified-app.css?v=title-navigation-20261112">
 <link rel="stylesheet" href="aisel-list-controls.css?v=nav-lines-20261111b" media="screen">
@@ -18516,18 +18524,18 @@ window.AiselUnifiedAdapter={
 
 <!-- ERP navigation: existing router and permissions remain authoritative. -->
 <link rel="stylesheet" href="aisel-erp-shell.css?v=ipad-pane-20261116" media="screen">
-<script src="aisel-erp-shell.js?v=retail-workorders-261203"></script>
+<script src="aisel-erp-shell.js?v=app-editions-261203"></script>
 
 <!-- Company ERP: additive workspace; legacy menus and editor remain unchanged. -->
-<link rel="stylesheet" href="company-erp.css?v=pants-table-20261119" media="screen">
-<script src="management-session.js?v=20261110-7"></script>
-<script src="company-erp-domain.js?v=20261110-6"></script>
 
 
 
-<script src="company-workflow-domain.js?v=20261111-glowny1"></script>
 
-<script src="company-erp.js?v=production-weeks-20261123"></script>
+
+
+
+
+
 <link rel="stylesheet" href="aisel-select.css?v=20261113" media="screen">
 <style media="screen">
  html:root body #editorView .editor-mobile-head .editor-mobile-title:has(#deleteBtn) {grid-template-columns:var(--aisel-identity-label-width,24px) minmax(0,1fr) auto;align-items:center}
