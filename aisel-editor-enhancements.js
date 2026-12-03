@@ -66,6 +66,7 @@
   const stage=byId('statusBar').querySelector('[data-status="order"]');
   const panel=byId('orderSizePanel'), save=byId('orderQuantityConfirm'), quantity=byId('newBtn');
   const factory=byId('factorySaveBtn'), final=byId('printBtn');
+  final.addEventListener('click',()=>root.AiselEditorEnhancements?.collapseChanges?.(),true);
   const receipt=make('section'),heading=make('strong'),details=make('div'),actions=make('div');
   receipt.id='workorderOutput';receipt.className='noprint';heading.tabIndex=-1;heading.setAttribute('role','status');
   details.className='order-output-lines';actions.className='order-output-actions';
