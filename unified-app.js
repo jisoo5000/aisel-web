@@ -134,8 +134,9 @@
    if(edition==='owner'&&s.role!=='owner')return false;
    if(staffEntry){
     if(view==='orders'||view==='editor')return (s.role==='owner'||s.role==='designer'&&s.permissions?.ownOnly===true)&&window.AiselAccess.allowed(view);
-    if(view==='retailOrders')return s.role==='md'&&s.permissions?.menuAllowlist?.includes(view)===true;
-    return ['products','samples'].includes(view)&&['md','cs','logistics'].includes(s.role)&&!s.permissions?.menuAllowlist&&window.AiselAccess.allowed('products');
+    if(['md','cs','logistics'].includes(s.role)&&s.permissions?.views?.includes('retailOrders'))return view==='retailOrders';
+    if(view==='retailOrders')return false;
+    return false;
    }
   }
   if(view==='retailOrders'){const session=window.AiselAccess?.session;return session?.active===true&&session.role==='md'&&session.permissions?.menuAllowlist?.includes(view)===true;}if(view==='company-monthlyProduction')return companyView(view)?.allowed()===true;const allowedMenus=window.AiselAccess?.session?.permissions?.menuAllowlist;if(Array.isArray(allowedMenus))return allowedMenus.includes(view);if(role()==='designer'&&!['orders','editor','sales','references','designmeeting','company-myLeave'].includes(view))return false;if(String(view).startsWith('company-'))return companyView(view)?.allowed()===true;if(view==='operations'){const s=window.AiselAccess?.session;return s?.active===true&&!s.legacy&&!!s.uid&&['owner','md','logistics'].includes(s.role);}if(['staff','permissionaudit'].includes(view))return window.AiselAccess?.isOwner===true;return view==='products'||view==='samples'||window.AiselAccess?.allowed(view==='meetingmaterials'?'designmeeting':view)===true;}
