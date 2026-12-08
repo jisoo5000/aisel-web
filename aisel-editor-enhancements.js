@@ -66,11 +66,10 @@
   const stage=byId('statusBar').querySelector('[data-status="order"]');
   const panel=byId('orderSizePanel'), save=byId('orderQuantityConfirm'), quantity=byId('newBtn');
   const factory=byId('factorySaveBtn'), final=byId('printBtn');
-  final.addEventListener('click',()=>root.AiselEditorEnhancements?.collapseChanges?.(),true);
   const receipt=make('section'),heading=make('strong'),details=make('div'),actions=make('div');
   receipt.id='workorderOutput';receipt.className='noprint';heading.tabIndex=-1;heading.setAttribute('role','status');
   details.className='order-output-lines';actions.className='order-output-actions';
-  factory.textContent='공장 인쇄 (원가 X)';final.textContent='최종 작업지시서';
+  factory.textContent='공장 인쇄 (원가 X)';final.textContent='최종 작업지시서 확정';
   for(const el of [factory,final]){el.title=el.textContent;el.setAttribute('aria-label',el.textContent);actions.append(el);}
   receipt.append(actions,heading,details);
   const orderName=byId('orderSubmitName'),orderIdentity=make('div'),orderCode=make('span');
@@ -572,12 +571,14 @@
     right.append(label,swatch);
   }
 
+  let nextFactoryPrint=null;
   function systemPrint(factoryMode,code){
     const invoke=()=>{
       if(adapter.state().code!==code)return;
       if(!factoryMode&&sizeBody){measurements();editor.setAttribute('data-spec-folded','');}
+      nextFactoryPrint=factoryMode?code:null;
       d.body.classList.toggle('factory-print-mode',factoryMode);
-      try{root.print();}catch(error){d.body.classList.remove('factory-print-mode');throw error;}
+      try{root.print();}catch(error){nextFactoryPrint=null;d.body.classList.remove('factory-print-mode');throw error;}
     };
     printPrompt?.remove();printPrompt=null;
     const nav=root.navigator||{};
@@ -594,7 +595,10 @@
     const {code,record}=adapter.state(), order=latest(record);
     if(orderCode.textContent!==(code||''))orderCode.textContent=code||'';
     if(code!==shownCode){editor.removeAttribute('data-spec-folded');noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');closeQuantity();printPrompt?.remove();printPrompt=null;requestedCode=null;shownCode=code;}
-    statusNote.textContent=record?.status==="drop"?"제작 중단":"";
+    const confirmation=record?.finalConfirmation;
+    const confirmationText=confirmation?.confirmedAt?(confirmation.version===(record.updatedAt??0)?'최종 작업지시서 확정 완료':'수정 후 재확정 필요'):'';
+    const status=[record?.status==='drop'?'제작 중단':'',confirmationText].filter(Boolean).join(' · ');
+    if(statusNote.textContent!==status)statusNote.textContent=status;
     const recorded=!!order||!!record?.orderCompleted;
     editor.toggleAttribute('data-order-recorded',recorded);
     if(recorded&&!reorder)delete editor.dataset.quantityOpen;
@@ -613,8 +617,13 @@
   new MutationObserver(titleSave).observe(save,{childList:true});
   const enhancements=root.AiselEditorEnhancements;
   if(enhancements){const previous=enhancements.refresh;enhancements.refresh=function(...args){previous.apply(this,args);paint();};}
-  root.addEventListener('aisel-workorder-detached',()=>{shownCode=null;requestedCode=null;printPrompt?.remove();printPrompt=null;closeQuantity();delete editor.dataset.orderRecorded;heading.textContent='';details.textContent='';});
-  root.addEventListener('beforeprint',()=>placeFabric(true),true);
+  root.addEventListener('aisel-workorder-detached',()=>{shownCode=null;requestedCode=null;nextFactoryPrint=null;statusNote.textContent='';printPrompt?.remove();printPrompt=null;closeQuantity();delete editor.dataset.orderRecorded;heading.textContent='';details.textContent='';});
+  root.addEventListener('beforeprint',()=>{
+    // Safari can omit afterprint. A later Share > Print always starts a fresh job.
+    d.body.classList.toggle('factory-print-mode',nextFactoryPrint!==null&&nextFactoryPrint===adapter.state().code);
+    nextFactoryPrint=null;
+    placeFabric(true);
+  },true);
   root.addEventListener('beforeprint',()=>{
     if(d.body.classList.contains('meeting-print-mode')||!d.body.classList.contains('aisel-print-ready'))return;
     if(sizeBody)measurements();
