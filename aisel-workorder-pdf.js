@@ -81,10 +81,9 @@
   }
   function makeFrame(job,projection){
     const frame=el('iframe');frame.title='PDF 페이지 구성';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
-    frame.style.cssText='position:fixed;top:0;left:0;z-index:-1;width:794px;height:1123px;border:0;pointer-events:none';
+    frame.style.cssText='position:fixed;top:0;left:-10000px;width:794px;height:1123px;border:0;pointer-events:none';
     job.frame=frame;d.body.append(frame);
     const doc=frame.contentDocument,base=doc.createElement('base');base.href=d.baseURI;doc.head.append(base);
-    const viewport=doc.createElement('meta');viewport.name='viewport';viewport.content='width=794,initial-scale=1';doc.head.append(viewport);
     for(const attr of d.documentElement.attributes)if(attr.name==='class'||attr.name==='lang'||attr.name.startsWith('data-'))doc.documentElement.setAttribute(attr.name,attr.value);
     doc.body.className=projection.classes;
     const styles=doc.createElement('style');
@@ -95,14 +94,6 @@
     sheet.querySelectorAll('script,iframe,object,embed,.noprint').forEach(node=>node.remove());
     editor.append(sheet);doc.body.append(editor);
     return sheet;
-  }
-  async function frameRenderer(doc){
-    const tag=doc.createElement('script');
-    await new Promise((resolve,reject)=>{
-      tag.onload=resolve;tag.onerror=()=>reject(Error('PDF 렌더러를 열지 못했습니다.'));
-      tag.src=new URL('vendor/html2canvas-1.4.1.min.js',d.baseURI).href;doc.head.append(tag);
-    });
-    return doc.defaultView.html2canvas;
   }
   async function readyImages(sheet){
     for(const img of sheet.querySelectorAll('img')){
@@ -117,6 +108,29 @@
         img.style.setProperty('align-self','center');img.style.setProperty('margin','auto','important');
       }
     }
+  }
+  function factoryDrawings(sheet){
+    if(!sheet.ownerDocument.body.classList.contains('factory-print-mode'))return [];
+    const paper=sheet.getBoundingClientRect(),drawings=[];
+    for(const img of sheet.querySelectorAll('img')){
+      if(!img.getClientRects().length||!img.currentSrc.startsWith('data:image/'))continue;
+      const rect=img.getBoundingClientRect();
+      drawings.push({img,x:rect.left-paper.left,y:rect.top-paper.top,width:rect.width,height:rect.height});
+      // Keep the layout box. WebKit's cloned page can double a replaced image's
+      // paint coordinates on phones and cover the instructions below it.
+      img.style.setProperty('visibility','hidden','important');
+    }
+    return drawings;
+  }
+  function paintDrawings(canvas,slice,drawings){
+    if(!drawings.length)return;
+    const ctx=canvas.getContext('2d'),factor=canvas.width/width;
+    ctx.save();ctx.setTransform(factor,0,0,factor,0,-slice.y*factor);
+    for(const picture of drawings){
+      if(picture.y+picture.height>slice.y&&picture.y<slice.y+slice.height)
+        ctx.drawImage(picture.img,picture.x,picture.y,picture.width,picture.height);
+    }
+    ctx.restore();
   }
   function splitPages(sheet){
     const top=sheet.getBoundingClientRect().top,total=Math.ceil(sheet.getBoundingClientRect().height);
@@ -139,25 +153,26 @@
     const options=job.options;
     await Promise.all([
       options.prepare(),
+      script('vendor/html2canvas-1.4.1.min.js',()=>!!root.html2canvas),
       script('vendor/pdf-lib-1.17.1.min.js',()=>!!root.PDFLib)
     ]);
     if(!live(job))return;
     const sheet=makeFrame(job,options.snapshot());
-    const render=await frameRenderer(sheet.ownerDocument);
     await sheet.ownerDocument.fonts?.ready;
     await readyImages(sheet);
     if(!live(job))return;
     const pdf=await root.PDFLib.PDFDocument.create();
     pdf.setTitle(options.title);pdf.setCreator('AISEL');
-    const slices=splitPages(sheet),images=[];
+    const slices=splitPages(sheet),images=[],drawings=factoryDrawings(sheet);
     for(const [index,slice] of slices.entries()){
       if(!live(job))return;
       job.status.textContent='PDF 준비 중 · '+(index+1)+' / '+slices.length;
-      const canvas=await render(sheet,{backgroundColor:'#ffffff',logging:false,useCORS:true,scale,width,height:slice.height,y:slice.y,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0});
+      const canvas=await root.html2canvas(sheet,{backgroundColor:'#ffffff',logging:false,useCORS:true,scale,width,height:slice.height,y:slice.y,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0});
       if(!live(job)){canvas.width=canvas.height=0;return;}
+      paintDrawings(canvas,slice,drawings);
       const image=await jpeg(canvas);canvas.width=canvas.height=0;
       if(!live(job))return;
-      const embedded=await pdf.embedJpg(new Uint8Array(await image.arrayBuffer()));
+      const embedded=await pdf.embedJpg(await image.arrayBuffer());
       const page=pdf.addPage([595.2756,841.8898]),drawWidth=538.5827,drawHeight=drawWidth*embedded.height/embedded.width;
       page.drawImage(embedded,{x:28.3465,y:page.getHeight()-28.3465-drawHeight,width:drawWidth,height:drawHeight});
       images.push({image,height:slice.height});
