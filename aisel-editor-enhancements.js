@@ -1267,6 +1267,19 @@
       for(const node of copy.querySelectorAll('.print-materials-value,.print-field-value,.fabric-variant-print div')){
         node.textContent=node.textContent.split('\n').map(withoutPrices).join('\n').trim();
       }
+      copy.querySelector('.cell.mat .tip')?.remove();
+      const fabricCell=copy.querySelector('#fabricSupplierField')?.closest('.cell');
+      if(fabricCell){
+        const fabricName=[val('fabricSupplierField'),val('fabricNameField')].filter(Boolean).map(withoutPrices).join(' · ');
+        const width=val('workorderFabricWidth');
+        const fabricInfo=[fabricName,width?width+'인치':''].filter(Boolean).join(' · ');
+        fabricCell.replaceChildren(make('div','원단 · '+fabricInfo),make('div','혼용률 · '+withoutPrices(val('blend'))));
+      }
+      const emptySize=copy.querySelector('.sizespec[data-no-measurements]');
+      if(emptySize){
+        const names=measurements().columns.filter(Boolean);
+        if(names.length)emptySize.querySelector('.sec-title')?.after(make('div',names.join(' · ')));
+      }
       const memo=copy.querySelector('#materials');
       if(memo){memo.value=memo.value.split('\n').map(withoutPrices).join('\n').trim();memo.textContent=memo.value;}
       const notes=copy.querySelector('.print-materials-value');
