@@ -157,7 +157,7 @@
       if(!live(job)){canvas.width=canvas.height=0;return;}
       const image=await jpeg(canvas);canvas.width=canvas.height=0;
       if(!live(job))return;
-      const embedded=await pdf.embedJpg(await image.arrayBuffer());
+      const embedded=await pdf.embedJpg(new Uint8Array(await image.arrayBuffer()));
       const page=pdf.addPage([595.2756,841.8898]),drawWidth=538.5827,drawHeight=drawWidth*embedded.height/embedded.width;
       page.drawImage(embedded,{x:28.3465,y:page.getHeight()-28.3465-drawHeight,width:drawWidth,height:drawHeight});
       images.push({image,height:slice.height});
