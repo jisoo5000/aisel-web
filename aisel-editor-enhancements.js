@@ -323,6 +323,7 @@
   const history=make('section');
   history.className='order-history';history.setAttribute('aria-label','발주 내역');
   history.append(heading,details);panel.prepend(history);
+  const historyEditor=root.AiselOrderHistory.mount(history,heading,adapter);
   const orderName=byId('orderSubmitName'),orderIdentity=make('div'),orderCode=make('span');
   orderIdentity.className='order-identity';orderName.before(orderIdentity);
   orderIdentity.append(make('span','품명'),orderName,make('span','품번'),orderCode);
@@ -1021,6 +1022,17 @@
     html:root[data-app-edition] body #editorView#editorView[data-quantity-open] #productionOrderFlow #orderSizePanel:not([hidden]){display:grid!important}
     #productionOrderFlow .order-history{display:grid;gap:3px}
     #productionOrderFlow .order-history strong{font-size:13px}
+    #productionOrderFlow .order-history-tools,#productionOrderFlow .order-amend-actions{display:flex;align-items:center;gap:5px}
+    #productionOrderFlow .order-history-tools strong,#productionOrderFlow .order-amend-actions>button:first-child{margin-right:auto}
+    #productionOrderFlow .order-history a,#productionOrderFlow .order-history button{font:inherit;font-size:12px;color:inherit;background:white;border:1px solid #ddd;border-radius:4px;padding:3px 7px;text-decoration:none;cursor:pointer}
+    #productionOrderFlow .order-history [hidden]{display:none!important}
+    #productionOrderFlow .order-amend-form{display:grid;gap:5px;padding-block:4px}
+    #productionOrderFlow .order-amend-form table{width:100%;table-layout:fixed;border-collapse:collapse}
+    #productionOrderFlow .order-amend-form :is(th,td){padding:2px;text-align:center;font-size:12px}
+    #productionOrderFlow .order-amend-form :is(th,td):last-child{width:30px}
+    #productionOrderFlow .order-amend-form input{width:100%;min-width:0;padding:4px;border:1px solid #d9d7d2;border-radius:3px;background:#fbfaf8;color:#242424;font:inherit}
+    #productionOrderFlow .order-amend-form [role=status]{font-size:12px}
+    html:root[data-app-edition] body #editorView#editorView[data-amending-order] #productionOrderFlow :is(#orderSizeOptions,#orderQuantityEditor,#orderSizeMessage,#orderSubmitBar,#orderColorEntry){display:none!important}
     #productionOrderFlow .order-history .order-output-lines{white-space:pre-line;font-size:13px;line-height:1.5}
     #productionOrderFlow .order-history .order-output-lines:empty{display:none}
 
@@ -1071,8 +1083,9 @@
     });
   }
   let shownCode=null,requestedCode=null,reorder=null;
-  function latest(record){return record?.reorders?.['r'+record.reorderSequence]||record?.initialOrder;}
+  function latest(record){return root.AiselOrderHistory.effective(record?.reorders?.['r'+record.reorderSequence]||record?.initialOrder);}
   function closeQuantity(){
+    historyEditor.close();
     delete editor.dataset.quantityOpen;delete editor.dataset.receiptOnly;reorder=null;
     stage.setAttribute('aria-expanded','false');
     byId('orderSizePanel').hidden=true;
@@ -1447,19 +1460,19 @@
     if(order && editor.hasAttribute('data-quantity-open') && !reorder){
       editor.setAttribute('data-receipt-only','');
     }
-    const complete=order?.transport==='confirmed';
     const title=record?.reorderSequence?'발주 내역':order?'발주 내역 · 총 '+Number(order.totalQty||0).toLocaleString('ko-KR')+'장':recorded?'기존 발주 내역':'발주 수량';
     if(heading.textContent!==title)heading.textContent=title;
     const rows=[];
-    const priorOrders=[record?.initialOrder,...Object.entries(record?.reorders||{})
-      .filter(([key])=>/^r\d+$/.test(key)).sort(([a],[b])=>Number(a.slice(1))-Number(b.slice(1))).map(([,value])=>value)]
-      .filter(Boolean);
-    if(priorOrders.length>1){
-      for(const saved of priorOrders){
-        rows.push((saved===record.initialOrder?'최초 발주':'리오더')+' · 총 '+Number(saved.totalQty||0).toLocaleString('ko-KR')+'장',...compactRows(saved));
-      }
-    }else rows.push(...compactRows(order));
-    if(order&&!complete)rows.push(order.transport==='sending'?'발주 시트에 전송 중':'발주 시트 반영 확인 대기');
+    const priorOrders=root.AiselOrderHistory.entries(record);
+    for(const entry of priorOrders){
+      const saved=root.AiselOrderHistory.effective(entry.order);
+      if(priorOrders.length>1)rows.push(entry.name+' · 총 '+Number(saved.totalQty||0).toLocaleString('ko-KR')+'장');
+      rows.push(...compactRows(saved));
+      if(saved.amendment)rows.push('작지 수정 저장 · 발주 시트 수량 별도 확인');
+      else if(saved.transport==='confirmed')rows.push('발주 시트 반영 완료');
+      else rows.push(saved.transport==='sending'?'발주 시트에 전송 중':'발주 시트 반영 확인 대기');
+    }
+    historyEditor.refresh();
     if(recorded&&!order)rows.push('수량은 기존 발주 시트에서 확인할 수 있습니다.');
     const value=rows.join('\n');if(details.textContent!==value)details.textContent=value;
     if(recorded&&requestedCode===code){requestedCode=null;heading.focus({preventScroll:true});heading.scrollIntoView?.({block:'nearest'});}
