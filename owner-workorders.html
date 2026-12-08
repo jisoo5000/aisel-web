@@ -6857,9 +6857,12 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
           const message=source.initialOrder?'공장 발주 결과 확인 후 카페24에 등록됩니다.':'카페24 등록 대기 · 공장 발주를 먼저 확정해주세요.';
           registrationNotice_(message,false,null,noticeOptions);return false;
         }
-        if(source.initialOrder?.flow==='confirm' &&
-          !registrationOrderMatches_(code,source)){
-          registrationNotice_('최초 발주와 작업지시서의 품번·고유명을 확인해주세요.',false,null,noticeOptions);return false;
+        if(source.initialOrder?.flow==='confirm'){
+          const otherCode=source.initialOrder.items?.some(item=>item?.styleCode && item.styleCode!==code);
+          if(otherCode || (!options.manual && !registrationOrderMatches_(code,source))){
+            if(options.manual)registrationNotice_('이 품번과 연결된 발주 내역을 확인해주세요.',false,null,noticeOptions);
+            return false;
+          }
         }
         const isOwner=window.AiselUnifiedAdapter?.isOwner?.()??window.AiselAccess?.isOwner;
         if(isOwner!==true){
@@ -7319,6 +7322,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
       }
       const code = currentCode;
       statusChanging_ = true;
+      if(flow && next==="order")flow.openQuantity();
       document.querySelectorAll(".status-btn").forEach(b=> b.disabled = true);
       try{
         if(!await waitForEditorComposition_())throw Error('한글 입력을 마쳐주세요.');
@@ -7370,7 +7374,10 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         statusChanging_ = false;
         document.querySelectorAll(".status-btn").forEach(b=> b.disabled = false);
         if(currentCode === code){
-          if(flow && currentStatus===next){if(next==="order")flow.openQuantity();else{flow.closeQuantity();flow.paint();}}
+          if(flow && currentStatus===next){
+            if(next==="order"){flow.openQuantity();updateOrderQuantityTotal_();}
+            else{flow.closeQuantity();flow.paint();}
+          }else if(flow && next==="order")updateOrderQuantityTotal_();
           saveSoon();
         }
       }
@@ -18635,7 +18642,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
-<script src="aisel-editor-enhancements.js?v=order-matrix-261208b"></script>
+<script src="aisel-editor-enhancements.js?v=order-history-final-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

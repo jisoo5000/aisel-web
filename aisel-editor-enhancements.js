@@ -319,7 +319,10 @@
   finalPdf.id='finalPdfPrintBtn';finalPdf.type='button';finalPdf.className='btn ghost nav-btn';
   finalPdf.onclick=()=>openPdf(false);
   for(const el of [saveWorkorder,factory,finalPdf]){el.title=el.textContent;el.setAttribute('aria-label',el.textContent);actions.append(el);}
-  receipt.append(actions,heading,details);
+  receipt.append(actions);
+  const history=make('section');
+  history.className='order-history';history.setAttribute('aria-label','발주 내역');
+  history.append(heading,details);panel.prepend(history);
   const orderName=byId('orderSubmitName'),orderIdentity=make('div'),orderCode=make('span');
   orderIdentity.className='order-identity';orderName.before(orderIdentity);
   orderIdentity.append(make('span','품명'),orderName,make('span','품번'),orderCode);
@@ -546,7 +549,10 @@
   #factoryMainSheet{display:none}
   @media print{
     #sheet .sizespec [data-empty-spec]{display:none!important}
+    body.aisel-print-ready #sheet.final-workorder-sheet>.detail2>:is(.cell.mat,.sizespec){min-height:0!important;height:auto!important}
     #sheet .sizespec[data-no-measurements] .ss-table-wrap{display:none!important}
+    body.aisel-print-ready:not(.factory-print-mode):not(.meeting-print-mode) #sheet .sizespec[data-no-measurements]{display:none!important}
+    body.aisel-print-ready:not(.factory-print-mode):not(.meeting-print-mode) #sheet .detail2:not(:has(.sizespec:not([data-no-measurements])))>.cell.mat{grid-column:1/-1!important}
     body.factory-print-mode:not(.meeting-print-mode) #sheet#sheet{width:190mm!important;max-width:190mm!important;padding:0!important;border:0!important;overflow:visible!important;box-shadow:none!important;background:white!important}
     body.factory-print-mode:not(.meeting-print-mode) #sheet#sheet:has(>#factoryMainSheet)>:not(#factoryMainSheet){display:none!important}
     body.factory-print-mode:not(.meeting-print-mode) #sheet #factoryMainSheet{display:block!important;box-sizing:border-box;width:100%;font:11pt/1.3 "Noto Sans CJK KR","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#000}
@@ -1012,7 +1018,11 @@
     #orderQuantityRows .order-quantity-table td input {box-sizing:border-box;width:100%;min-width:40px;height:30px;border:1px solid #d9d7d2;border-radius:3px;background:#fff;text-align:center;font:inherit;appearance:textfield}
     #orderQuantityRows .order-quantity-table input::-webkit-inner-spin-button {appearance:none}
     html:root[data-app-edition] body #editorView#editorView[data-receipt-only] #productionOrderFlow :is(#orderSizeOptions,#orderQuantityEditor,#orderSubmitBar,#orderColorEntry){display:none!important}
-    html:root[data-app-edition] body #editorView#editorView[data-receipt-only] #productionOrderFlow #orderSizeContext:not([hidden]){display:block!important}
+    html:root[data-app-edition] body #editorView#editorView[data-quantity-open] #productionOrderFlow #orderSizePanel:not([hidden]){display:grid!important}
+    #productionOrderFlow .order-history{display:grid;gap:3px}
+    #productionOrderFlow .order-history strong{font-size:13px}
+    #productionOrderFlow .order-history .order-output-lines{white-space:pre-line;font-size:13px;line-height:1.5}
+    #productionOrderFlow .order-history .order-output-lines:empty{display:none}
 
     @media(prefers-reduced-motion:reduce){#measureUnitSwitch::before,#productionOrderFlow #statusBar::before{transition:none}}
 
@@ -1065,6 +1075,7 @@
   function closeQuantity(){
     delete editor.dataset.quantityOpen;delete editor.dataset.receiptOnly;reorder=null;
     stage.setAttribute('aria-expanded','false');
+    byId('orderSizePanel').hidden=true;
   }
   function toggleQuantity(){
     if(editor.hasAttribute('data-quantity-open')){closeQuantity();return false;}
@@ -1081,7 +1092,9 @@
       if(reorder)adapter.resetQuantity(reorder.sequence);
     }
     editor.setAttribute('data-quantity-open','');
-    stage.setAttribute('aria-expanded','true');adapter.openQuantities(editor.hasAttribute('data-receipt-only')?order:null);paint();
+    stage.setAttribute('aria-expanded','true');
+    noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');
+    adapter.openQuantities(editor.hasAttribute('data-receipt-only')?order:null);paint();
   }
 
   // Printing reads a snapshot. Collapsing a row never removes an editable field.
@@ -1154,9 +1167,10 @@
       values:[...tr.querySelectorAll('.ss-val')].map(input=>input.value.trim())
     }));
     sizeBody.closest('.sizespec')?.toggleAttribute('data-many-sizes',columns.length>=5);
-    const used=columns.map((_,index)=>rows.some(row=>row.values[index]));
+    const hasMeasurement=value=>!!value && !/^[-–—−]+$/.test(value);
+    const used=columns.map((_,index)=>rows.some(row=>hasMeasurement(row.values[index])));
     for(const row of rows){
-      row.tr.toggleAttribute('data-empty-spec',!row.values.some(Boolean));
+      row.tr.toggleAttribute('data-empty-spec',!row.values.some(hasMeasurement));
       used.forEach((value,i)=>row.tr.cells[i+1]?.toggleAttribute('data-empty-spec',!value));
     }
     [...sizeHead.querySelectorAll('.colhead')].forEach((th,i)=>th.toggleAttribute('data-empty-spec',!used[i]));
@@ -1186,15 +1200,14 @@
     if(node?.dataset.code && node.dataset.code!==code){noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');}
     const message=node?.firstChild?.textContent||'';
     badge.textContent=linked?'카페24 등록 완료':/등록 중/.test(message)?'카페24 등록 중':'카페24 등록';
-    if(node && node.dataset.code===code && !linked && node.dataset.ok!=='true'){
-      noticeArea.hidden=false;badge.setAttribute('aria-expanded','true');
-    }
     badge.title=message||badge.textContent;
     if(!node){noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');}
   }
   function positionNotice(node){
     if(!caption)return;
     if(node.parentNode!==noticeArea)noticeArea.append(node);
+    const expand=node.dataset.manual==='true' && node.dataset.ok!=='true';
+    noticeArea.hidden=!expand;badge.setAttribute('aria-expanded',String(expand));
     updateNotice();
   }
   badge.onclick=()=>{
@@ -1347,7 +1360,7 @@
       if(!current())return;
       renderFactorySheet(factoryPage,drawing);
     }
-    if(!factoryMode&&sizeBody){measurements();editor.setAttribute('data-spec-folded','');}
+    if(!factoryMode&&sizeBody)measurements();
     nextFactoryPrint=factoryMode?code:null;
     d.body.classList.toggle('factory-print-mode',factoryMode);
     try{root.print();}catch(error){nextFactoryPrint=null;d.body.classList.remove('factory-print-mode');throw error;}
@@ -1363,6 +1376,7 @@
     try{
       root.dispatchEvent(new root.Event('beforeprint'));
       const copy=sheet.cloneNode(true);
+      copy.classList.add('final-workorder-sheet');
       copy.querySelectorAll('#factoryMainSheet,#costCell,.size-cost-print,.size-cost-list,.size-cost-base-print,.owner-retail-row').forEach(node=>node.remove());
       // Print projections are disposable. Never rewrite the editable memo or its saved value.
       for(const node of copy.querySelectorAll('.print-materials-value,.print-field-value,.fabric-variant-print div')){
@@ -1376,17 +1390,11 @@
         const fabricInfo=[fabricName,width?width+'인치':''].filter(Boolean).join(' · ');
         fabricCell.replaceChildren(make('div','원단 · '+fabricInfo),make('div','혼용률 · '+withoutPrices(val('blend'))));
       }
-      // Keep every named size in the staff copy, including a size awaiting measurements.
-      for(const heading of copy.querySelectorAll('.sizespec .colhead[data-empty-spec]')){
-        if(!heading.querySelector('.ss-colname')?.value.trim())continue;
-        const index=heading.cellIndex;
-        heading.removeAttribute('data-empty-spec');
-        for(const row of copy.querySelectorAll('#sizeSpecRows tr'))row.cells[index]?.removeAttribute('data-empty-spec');
-      }
-      const emptySize=copy.querySelector('.sizespec[data-no-measurements]');
-      if(emptySize){
-        const names=measurements().columns.filter(Boolean);
-        if(names.length)emptySize.querySelector('.sec-title')?.after(make('div',names.join(' · ')));
+      const sizes=copy.querySelector('.sizespec');
+      if(sizes?.hasAttribute('data-no-measurements'))sizes.remove();
+      else if(sizes){
+        sizes.querySelectorAll('[data-empty-spec]').forEach(node=>node.remove());
+        sizes.toggleAttribute('data-many-sizes',sizes.querySelectorAll('.colhead').length>=5);
       }
       const memo=copy.querySelector('#materials');
       if(memo){memo.value=memo.value.split('\n').map(withoutPrices).join('\n').trim();memo.textContent=memo.value;}
@@ -1436,15 +1444,25 @@
     if(statusNote.textContent!==status)statusNote.textContent=status;
     const recorded=!!order||!!record?.orderCompleted;
     editor.toggleAttribute('data-order-recorded',recorded);
-    if(recorded&&!reorder&&!editor.hasAttribute('data-receipt-only'))closeQuantity();
+    if(order && editor.hasAttribute('data-quantity-open') && !reorder){
+      editor.setAttribute('data-receipt-only','');
+    }
     const complete=order?.transport==='confirmed';
-    const title=order?(record?.reorderSequence?'리오더 저장 완료 · 총 ':'발주 저장 완료 · 총 ')+Number(order.totalQty||0).toLocaleString('ko-KR')+'장':recorded?'기존 발주 내역':'';
+    const title=record?.reorderSequence?'발주 내역':order?'발주 내역 · 총 '+Number(order.totalQty||0).toLocaleString('ko-KR')+'장':recorded?'기존 발주 내역':'발주 수량';
     if(heading.textContent!==title)heading.textContent=title;
-    const rows=compactRows(order);
+    const rows=[];
+    const priorOrders=[record?.initialOrder,...Object.entries(record?.reorders||{})
+      .filter(([key])=>/^r\d+$/.test(key)).sort(([a],[b])=>Number(a.slice(1))-Number(b.slice(1))).map(([,value])=>value)]
+      .filter(Boolean);
+    if(priorOrders.length>1){
+      for(const saved of priorOrders){
+        rows.push((saved===record.initialOrder?'최초 발주':'리오더')+' · 총 '+Number(saved.totalQty||0).toLocaleString('ko-KR')+'장',...compactRows(saved));
+      }
+    }else rows.push(...compactRows(order));
     if(order&&!complete)rows.push(order.transport==='sending'?'발주 시트에 전송 중':'발주 시트 반영 확인 대기');
     if(recorded&&!order)rows.push('수량은 기존 발주 시트에서 확인할 수 있습니다.');
     const value=rows.join('\n');if(details.textContent!==value)details.textContent=value;
-    if(recorded&&requestedCode===code){requestedCode=null;heading.focus({preventScroll:true});receipt.scrollIntoView?.({block:'nearest'});}
+    if(recorded&&requestedCode===code){requestedCode=null;heading.focus({preventScroll:true});heading.scrollIntoView?.({block:'nearest'});}
     updateNotice();titleSave();
   }
   save.addEventListener('click',()=>{requestedCode=adapter.state().code;},true);
