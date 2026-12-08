@@ -848,9 +848,6 @@
 
     html:root[data-app-edition] body #editorView#editorView #sheet .sizespec .ss-addrow {
       display:flex!important;justify-content:flex-end;align-items:center;border:0!important;padding:0 4px 0 0!important}
-    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec #addSizeSpecRow {
-      flex:0 0 auto;width:auto!important;min-width:0!important;padding-inline:10px!important;
-      border:1px solid var(--workorder-editor-line)!important;border-radius:3px!important}
     html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-list {width:100%;min-width:0;padding:0!important}
     html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-card {padding:8px 0 4px!important}
     html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-card>.size-cost-heading {
@@ -999,6 +996,7 @@
     button.addEventListener('click',()=>selectMeasureUnit(unit));
     unitSwitch.append(button);
   }
+  byId('addSizeSpecRow').textContent='＋ 부위 추가';
   function syncMeasureUnit(){
     const selected=unitLabel.textContent.toLowerCase()==='inch'?'inch':'cm';
     unitSwitch.dataset.unit=selected;
