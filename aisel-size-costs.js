@@ -6,7 +6,16 @@
   head.classList.add('size-cost-heading');const label=make('span','','원가계산서');head.replaceChildren(label);
   function sizeNote(cls,label,value,oninput){const e=make('textarea',cls);e.rows=1;e.wrap='off';e.value=value??'';e.placeholder='2번 사이즈 (L XL)로 원가 계산';e.title='2번 사이즈 (L XL)로 원가 계산';e.setAttribute('aria-label',label);e.maxLength=60;if(oninput)e.oninput=()=>oninput(e.value);return e;}
   const size=sizeNote('size-cost-note noprint','기본 원가계산서 사이즈와 계산 기준','');size.id='costSizeNote';size.wrap='soft';size.placeholder='2번 사이즈 (L XL)로 원가 계산';size.title='2번 사이즈 (L XL)로 원가 계산';
-  const printSize=make('span','size-cost-base-print');const plus=make('button','size-cost-add noprint','+');plus.type='button';plus.setAttribute('aria-label','사이즈별 원가계산서 추가');head.append(size,printSize,plus);
+  const printSize=make('span','size-cost-base-print');const plus=make('button','size-cost-add noprint','+');plus.type='button';plus.setAttribute('aria-label','사이즈별 원가계산서 추가');const editionEditor=['owner','staff'].includes(d.documentElement.dataset.appEdition);
+  if(editionEditor){
+   const actions=make('div','size-cost-actions noprint');
+   size.placeholder=size.title='2번 (L·XL) 기준 원가';
+   plus.textContent='＋ 다른 사이즈 원가 추가';
+   plus.setAttribute('aria-label','다른 사이즈 원가 추가');
+   plus.title='현재 원가표를 복사해 다른 사이즈의 원가를 계산합니다';
+   actions.append(size,plus);
+   head.append(printSize,actions);
+  }else head.append(size,printSize,plus);
   const field=make('input');field.id='costVariantsData';field.type='hidden';d.getElementById('editorView').append(field);
   const list=make('div','size-cost-list noprint');base.after(list);
   const sizes=d.querySelector('#sheet .sizespec'),sizeAdd=d.getElementById('addSizeSpecCol');sizeAdd.textContent='+';sizeAdd.setAttribute('aria-label','사이즈 추가');sizeAdd.title='사이즈 추가';d.querySelector('#sizeSpecHead th:last-child').append(sizeAdd);function paintSizes(){const count=d.querySelectorAll('#sizeSpecHead .colhead').length;sizes.dataset.wide=String(count>6);sizes.style.setProperty('--size-table-min',(92+count*38)+'px');sizes.querySelectorAll('.ss-val').forEach(e=>{e.dataset.filled=String(e.value.trim()!==''&&e.value.trim()!=='-');});}
@@ -22,7 +31,8 @@
   function draw(){for(const editor of editors)editor.remove();editors=[];list.replaceChildren();for(const row of data.rows){
    const card=make('section','size-cost-card'),heading=make('div','size-cost-heading');card.dataset.costVariant=row.id;
    const note=sizeNote('size-cost-note','추가 원가계산서 사이즈와 계산 기준',row.size,v=>{row.size=v;commit();});
-   const remove=button('size-cost-remove','×',()=>{if(!root.confirm('이 사이즈의 원가계산서를 삭제할까요?'))return;data.rows=data.rows.filter(r=>r!==row);commit();draw();});remove.setAttribute('aria-label','추가 원가계산서 삭제');const copy=button('size-cost-add','+',()=>addCost(row));copy.setAttribute('aria-label','이 원가계산서 복사 추가');heading.append(make('strong','','원가계산서'),note,copy);card.append(heading);
+   if(editionEditor){note.placeholder='사이즈 입력 (예: 1번 S·M)';note.title='추가할 사이즈 입력';}
+   const remove=button('size-cost-remove','×',()=>{if(!root.confirm('이 사이즈의 원가계산서를 삭제할까요?'))return;data.rows=data.rows.filter(r=>r!==row);commit();draw();});remove.setAttribute('aria-label','추가 원가계산서 삭제');const copy=button('size-cost-add','+',()=>addCost(row));if(editionEditor)copy.textContent='＋ 이 원가표 복사';copy.setAttribute('aria-label','이 원가계산서 복사 추가');heading.append(make('strong','','원가계산서'),note,copy);card.append(heading);
    const table=make('table','size-cost-table'),thead=make('thead'),tr=make('tr');for(const text of ['항목','단가','수량','금액',''])tr.append(make('th','',text));thead.append(tr);const body=make('tbody');table.append(thead,body);card.append(table);
    const totalNode=make('strong','size-cost-total');const update=()=>{totalNode.textContent=money(total(row));printText();};
    for(const line of row.lines){if(n.isFixedLossLine(line))continue;const tr=make('tr'),nm=make('td'),unit=make('td'),qty=make('td'),amt=make('td','size-cost-amount'),del=make('td');

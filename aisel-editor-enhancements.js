@@ -717,8 +717,16 @@
     html:root[data-app-edition] body #editorView #sheet #costCell .fixed-row:not(.fixed-loss-row) {grid-template-columns:minmax(4ch,1fr) minmax(0,68%)!important}
     html:root[data-app-edition] body #editorView #sheet .cost-fixed>.total-row {order:-2}
     html:root[data-app-edition] body #editorView #sheet .cost-fixed>#ownerRetailRow {order:-1}
-    html:root[data-app-edition] body #editorView #sheet #costCell #costSizeNote {grid-area:3/1/4/3;align-self:center;margin:0!important}
-    html:root[data-app-edition] body #editorView #sheet #costCell>.size-cost-heading>.size-cost-add {grid-area:3/3/4/4;justify-self:end}
+    html:root[data-app-edition] body #editorView #sheet #costCell .size-cost-actions {
+      grid-area:3/1/4/-1;display:flex;align-items:center;gap:8px;min-width:0}
+    html:root[data-app-edition] body #editorView #sheet #costCell #costSizeNote {
+      flex:0 1 auto!important;min-width:0!important;width:122px!important;max-width:100%!important;margin:0!important;align-self:center}
+    html:root[data-app-edition] body #editorView #sheet #costCell #costSizeNote:not(:placeholder-shown) {flex:1 1 150px!important;max-width:260px!important}
+    html:root[data-app-edition] body #editorView #sheet :is(.size-cost-actions,.size-cost-card .size-cost-heading)>.size-cost-add {
+      display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;width:auto!important;min-width:0!important;
+      height:28px!important;min-height:28px!important;margin:0!important;padding:0 8px!important;border:1px solid #d5d7d8!important;border-radius:3px;
+      color:var(--editor-text)!important;background:#f2f2f1!important;font-family:inherit;font-size:11px!important;
+      line-height:16px!important;font-weight:600;white-space:nowrap;cursor:pointer}
     html:root[data-app-edition] body #editorView #sheet #costCell>.lines-scroll {grid-area:4/1/5/-1;min-width:0;width:100%;margin:0!important}
     html:root[data-app-edition] body #editorView #sheet :is(#negotiationOrphans,.size-cost-list) {grid-column:1/-1}
     html:root[data-app-edition] body #editorView #sheet #costCell .cost-col-name {width:28%!important}
