@@ -5512,7 +5512,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=factory-form-261208"></script>
+<script src="aisel-editor-values.js?v=catalog-blend-261209"></script>
 <script src="aisel-fabric-variants.js?v=entry-fields-261208"></script>
 <script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
@@ -6786,6 +6786,14 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     if(window.AiselProductionFlow&&source&&!source.cafe24Done&&window.AiselEditorValues.catalogSizePatch(source.sizeSpecCols)){
       // A queued pre-upgrade record may never have been reopened. Only normalize the current labels.
       await woRoot.child(code).child('sizeSpecCols').transaction(cols=>window.AiselEditorValues.catalogSizePatch(cols)??cols??null,undefined,false);
+    }
+    // Registration reads saved workorder fields, including queued orders never reopened in the editor.
+    if(source && !source.cafe24Done && typeof source.blend==='string' &&
+       window.AiselEditorValues.catalogBlend(source.blend,code)!==source.blend){
+      const blendRef=woRoot.child(code).child('blend');
+      await blendRef.transaction(current=>
+        typeof current==='string' ? window.AiselEditorValues.catalogBlend(current,code) : current??null,
+        undefined,false);
     }
     const token=await user.getIdToken();
     const marker=await fetch('https://aisel-workorder-default-rtdb.asia-southeast1.firebasedatabase.app/workorderRegistrationRequests/'+encodeURIComponent(code)+'.json?auth='+encodeURIComponent(token),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestedAt:{'.sv':'timestamp'}}),signal:AbortSignal.timeout(15000)});
