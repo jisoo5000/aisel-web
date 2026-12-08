@@ -408,7 +408,7 @@
       return color+' · '+(complete&&items.every(item=>item.qty===first.qty)?sizes+' 각 '+first.qty+'장':items.map(item=>item.size+' '+item.qty+'장').join(' / '));
     });
   }
-  let shownCode=null,requestedCode=null,reorder=null,printPrompt=null;
+  let shownCode=null,requestedCode=null,reorder=null;
   function latest(record){return record?.reorders?.['r'+record.reorderSequence]||record?.initialOrder;}
   function closeQuantity(){delete editor.dataset.quantityOpen;reorder=null;}
   function openQuantity(){
@@ -573,28 +573,54 @@
 
   let nextFactoryPrint=null;
   function systemPrint(factoryMode,code){
-    const invoke=()=>{
-      if(adapter.state().code!==code)return;
-      if(!factoryMode&&sizeBody){measurements();editor.setAttribute('data-spec-folded','');}
-      nextFactoryPrint=factoryMode?code:null;
-      d.body.classList.toggle('factory-print-mode',factoryMode);
-      try{root.print();}catch(error){nextFactoryPrint=null;d.body.classList.remove('factory-print-mode');throw error;}
-    };
-    printPrompt?.remove();printPrompt=null;
-    const nav=root.navigator||{};
-    const ipad=/iPad|iPhone|iPod/.test(nav.userAgent||'')||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1);
-    if(ipad&&nav.userActivation?.isActive!==true){
-      printPrompt=make('button',(factoryMode?'공장용':'최종본')+' 준비 완료 · 인쇄하기');printPrompt.type='button';
-      receipt.after(printPrompt);printPrompt.onclick=()=>{printPrompt.remove();printPrompt=null;invoke();};printPrompt.focus();
-    }else invoke();
+    if(adapter.state().code!==code)return;
+    if(!factoryMode&&sizeBody){measurements();editor.setAttribute('data-spec-folded','');}
+    nextFactoryPrint=factoryMode?code:null;
+    d.body.classList.toggle('factory-print-mode',factoryMode);
+    try{root.print();}catch(error){nextFactoryPrint=null;d.body.classList.remove('factory-print-mode');throw error;}
   }
-  root.AiselProductionFlow={paint,positionNotice,updateNotice,openQuantity,closeQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
+  function pdfSnapshot(factoryMode){
+    const sheet=byId('sheet');
+    if(factoryMode){
+      renderFactorySheet();
+      const copy=sheet.cloneNode(false);
+      copy.append(factoryPage.cloneNode(true));
+      return {sheet:copy,classes:'aisel-print-ready factory-print-mode'};
+    }
+    nextFactoryPrint=null;
+    try{
+      root.dispatchEvent(new root.Event('beforeprint'));
+      const copy=sheet.cloneNode(true);
+      copy.querySelector('#factoryMainSheet')?.remove();
+      return {sheet:copy,classes:d.body.className};
+    }finally{root.dispatchEvent(new root.Event('afterprint'));}
+  }
+  const mobilePdf=()=>!!root.AiselWorkorderPdf?.mobile();
+  function openPdf(factoryMode){
+    const {code}=adapter.state();
+    if(!code||!adapter.ready())return;
+    const title=factoryMode?'공장용 PDF · 원가 제외':'최종본 PDF · 원가 포함';
+    const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+    const date=(val('manualCreatedDate')||today).replace(/-/g,'').slice(2);
+    root.AiselWorkorderPdf.open({
+      title,filename:code+'_'+(factoryMode?'공장작업지시서':'최종작업지시서')+'_'+date+'.pdf',
+      isCurrent:()=>adapter.ready()&&adapter.state().code===code&&root.AiselAccess?.session?.active!==false,
+      prepare:()=>adapter.preparePdf(code,factoryMode),snapshot:()=>pdfSnapshot(factoryMode),
+      print:()=>systemPrint(factoryMode,code)
+    });
+  }
+  if(mobilePdf()){
+    const viewFinal=make('button','최종본 PDF 보기');
+    viewFinal.type='button';viewFinal.className='mobile-final-pdf noprint';viewFinal.onclick=()=>openPdf(false);
+    byId('sheet').after(viewFinal);
+  }
+  root.AiselProductionFlow={paint,mobilePdf,openPdf,positionNotice,updateNotice,openQuantity,closeQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
     finishReorder(code,record){if(adapter.state().code!==code||!record)return;adapter.rememberOrders?.(code,record);closeQuantity();paint();},print:systemPrint};
   function titleSave(){if(save.textContent==='발주 확정')save.textContent='저장';}
   function paint(){
     const {code,record}=adapter.state(), order=latest(record);
     if(orderCode.textContent!==(code||''))orderCode.textContent=code||'';
-    if(code!==shownCode){editor.removeAttribute('data-spec-folded');noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');closeQuantity();printPrompt?.remove();printPrompt=null;requestedCode=null;shownCode=code;}
+    if(code!==shownCode){editor.removeAttribute('data-spec-folded');noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');closeQuantity();requestedCode=null;shownCode=code;}
     const confirmation=record?.finalConfirmation;
     const confirmationText=confirmation?.confirmedAt?(confirmation.version===(record.updatedAt??0)?'최종 작업지시서 확정 완료':'수정 후 재확정 필요'):'';
     const status=[record?.status==='drop'?'제작 중단':'',confirmationText].filter(Boolean).join(' · ');
@@ -617,7 +643,7 @@
   new MutationObserver(titleSave).observe(save,{childList:true});
   const enhancements=root.AiselEditorEnhancements;
   if(enhancements){const previous=enhancements.refresh;enhancements.refresh=function(...args){previous.apply(this,args);paint();};}
-  root.addEventListener('aisel-workorder-detached',()=>{shownCode=null;requestedCode=null;nextFactoryPrint=null;statusNote.textContent='';printPrompt?.remove();printPrompt=null;closeQuantity();delete editor.dataset.orderRecorded;heading.textContent='';details.textContent='';});
+  root.addEventListener('aisel-workorder-detached',()=>{shownCode=null;requestedCode=null;nextFactoryPrint=null;statusNote.textContent='';closeQuantity();delete editor.dataset.orderRecorded;heading.textContent='';details.textContent='';});
   root.addEventListener('beforeprint',()=>{
     // Safari can omit afterprint. A later Share > Print always starts a fresh job.
     d.body.classList.toggle('factory-print-mode',nextFactoryPrint!==null&&nextFactoryPrint===adapter.state().code);

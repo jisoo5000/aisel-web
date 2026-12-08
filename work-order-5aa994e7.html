@@ -12906,6 +12906,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 
   // ---------- 공장 저장/인쇄 (원가계산서는 빈 박스로 두고 시트기록 + 인쇄까지) ----------
   $("#factorySaveBtn").addEventListener("click", async ()=>{
+    if(window.AiselProductionFlow?.mobilePdf())return window.AiselProductionFlow.openPdf(true);
     const printCode=currentCode,printRef=woRef;
     if(!await waitForEditorComposition_()){
       alert("한글 입력을 마친 뒤 다시 인쇄해주세요."); return;
@@ -13681,7 +13682,15 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     else{renderMeetingHistory_();renderResampleHistory_();}
     renderHeaderNames_();renderMobileSampleDate_();
   }
-  window.AiselEditorAdapter={resetQuantity:()=>orderQuantityDrafts_.delete(currentCode),rememberOrders:(code,record)=>{if(currentCode===code)for(const st of [lastSavedState_,editorContentBaseline_])if(st)Object.assign(st,{reorders:record.reorders||null,reorderSequence:record.reorderSequence||0});},state:()=>({code:currentCode,record:lastSavedState_}),setDesigner:name=>{document.getElementById('designer').value=name;fillDesignerPhoneForExactName_();renderHeaderNames_();saveSoon();},save,ready:()=>!loading};
+  async function prepareWorkorderPdf_(code,factory){
+    const ref=woRef,state=editorSaveState_();
+    const current=()=>ref&&ref===woRef&&code===currentCode&&isCurrentSaveState_(state)&&!loading&&!codeConflictNow_()&&!statusChanging_&&isViewVisible_('editorView');
+    if(!current())throw Error('작업지시서를 모두 불러온 뒤 다시 열어주세요.');
+    if(!await waitForEditorComposition_()||!current())throw Error('입력을 마친 뒤 다시 열어주세요.');
+    if(!factory&&window.validateCostPrint_&&!window.validateCostPrint_('출력'))throw Error('수량을 확인해주세요.');
+    if(!await confirmLatestPrintSave_()||!current())throw Error('저장 상태를 확인한 뒤 다시 열어주세요.');
+  }
+  window.AiselEditorAdapter={preparePdf:prepareWorkorderPdf_,resetQuantity:()=>orderQuantityDrafts_.delete(currentCode),rememberOrders:(code,record)=>{if(currentCode===code)for(const st of [lastSavedState_,editorContentBaseline_])if(st)Object.assign(st,{reorders:record.reorders||null,reorderSequence:record.reorderSequence||0});},state:()=>({code:currentCode,record:lastSavedState_}),setDesigner:name=>{document.getElementById('designer').value=name;fillDesignerPhoneForExactName_();renderHeaderNames_();saveSoon();},save,ready:()=>!loading};
   mobileUnifiedReady_=true;
   window.addEventListener('beforeprint',()=>placeMobileRecords_(true));
   window.addEventListener('afterprint',()=>placeMobileRecords_());
@@ -18547,7 +18556,8 @@ window.AiselDesignMeetingAdapter={
 <link rel="stylesheet" href="aisel-designers.css?v=230">
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
-<script src="aisel-editor-enhancements.js?v=final-confirm-261208"></script>
+<script src="aisel-workorder-pdf.js?v=mobile-pdf-261208"></script>
+<script src="aisel-editor-enhancements.js?v=mobile-pdf-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
