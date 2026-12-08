@@ -4039,7 +4039,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
         <div class="sec-title sheet-section-title">사이즈</div>
         <div class="unit-note noprint">단위: <span id="unitLabel">CM</span></div>
         <div class="ss-addrow noprint">
-          <button type="button" class="add" id="addSizeSpecRow">+ 부위 추가</button>
+          <button type="button" class="add" id="addSizeSpecRow">＋ 부위 추가</button>
           <button type="button" class="add" id="addSizeSpecCol">+ 사이즈 추가</button>
           <button type="button" class="add" id="toggleUnitBtn">CM ↔ inch</button>
         </div>
@@ -5510,7 +5510,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
 <script src="aisel-editor-values.js?v=factory-form-261208"></script>
 <script src="aisel-fabric-variants.js?v=editor-compact-261208"></script>
-<script src="aisel-size-costs.js?v=cost-grid-261208"></script>
+<script src="aisel-size-costs.js?v=editor-controls-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
   // ---------- 카테고리 · 품명 · 타겟판가 체계 ----------
@@ -5894,7 +5894,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     row.innerHTML=`<td class="nm-cell"><input type="text" class="nm" placeholder="항목"></td>
       <td><input type="text" class="unit won tnum" inputmode="numeric" placeholder="기존 단가" aria-label="기존 단가 (보존)"><span class="applied-unit" title="적용 단가"></span><div class="nego-material noprint"></div></td>
       <td><input type="text" class="qty tnum" inputmode="decimal" placeholder="비우면 1" aria-label="완제품 1장당 소요량"></td>
-      <td><span class="amt">0</span></td><td class="noprint"><button class="del" title="삭제">✕</button></td>`;
+      <td><span class="amt">0</span></td><td class="noprint"><button type="button" class="del" title="삭제" aria-label="원가 항목 삭제">×</button></td>`;
     row.querySelector(".nm").value=name;row.querySelector(".unit").value=unit;row.querySelector(".qty").value=qty;
     negotiation_.displayInput(row.querySelector('.qty'),qty);
     row.negotiationEditor_=negotiation_.attachEditor(row.querySelector(".nego-material"),{
@@ -18593,7 +18593,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=factory-frame-261208"></script>
-<script src="aisel-editor-enhancements.js?v=cost-grid-261208"></script>
+<script src="aisel-editor-enhancements.js?v=editor-controls-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

@@ -36,8 +36,10 @@
    const card=make('section','size-cost-card'),heading=make('div','size-cost-heading');card.dataset.costVariant=row.id;
    const note=sizeNote('size-cost-note','추가 원가계산서 사이즈와 계산 기준',row.size,v=>{row.size=v;commit();});
    if(editionEditor){note.placeholder='사이즈 입력 (예: 1번 S·M)';note.title='추가할 사이즈 입력';}
-   const remove=button('size-cost-remove','×',()=>{if(!root.confirm('이 사이즈의 원가계산서를 삭제할까요?'))return;data.rows=data.rows.filter(r=>r!==row);commit();draw();});remove.setAttribute('aria-label','추가 원가계산서 삭제');const copy=button('size-cost-add','+',()=>addCost(row));if(editionEditor)copy.textContent='＋ 이 원가표 복사';copy.setAttribute('aria-label','이 원가계산서 복사 추가');heading.append(make('strong','','원가계산서'),note);
-   if(!editionEditor)heading.append(copy);
+   const remove=button('size-cost-remove','×',()=>{if(!root.confirm('이 사이즈의 원가계산서를 삭제할까요?'))return;data.rows=data.rows.filter(r=>r!==row);commit();draw();});remove.setAttribute('aria-label','추가 원가계산서 삭제');heading.append(make('strong','','원가계산서'),note);
+   if(!editionEditor){
+    const copy=button('size-cost-add','+',()=>addCost(row));copy.setAttribute('aria-label','이 원가계산서 복사 추가');heading.append(copy);
+   }
    card.append(heading);
    const table=make('table','size-cost-table'),thead=make('thead'),tr=make('tr');for(const text of ['항목','단가','수량','금액',''])tr.append(make('th','',text));thead.append(tr);
    const addLine=button('size-cost-add-line','+ 항목 추가',()=>{row.lines.push({nm:'',unit:'',qty:''});commit();draw();});
@@ -60,7 +62,7 @@
    if(!editionEditor)card.append(addLine);
    for(const [prop,label]of [['gongim','공임'],['siyage','시야게']]){const line=make('div','size-cost-fixed'),host=make('div');line.append(make('span','',label),host);summary.append(line);const editor=n.attachEditor(host,{fixed:true,title:()=>label,legacy:()=>row[prop],quantity:()=>1,worker:()=>d.getElementById('designer').value,get:()=>row.fixedNegotiations?.[prop],set:value=>{row.fixedNegotiations={...row.fixedNegotiations,[prop]:value};},change:()=>{update();commit();}});editors.push(editor);}
    const loss=make('div','size-cost-fixed');loss.append(make('span','','로스'),make('span','','1,000원'));const sum=make('div','size-cost-sum');sum.append(make('span','','원가'),totalNode);const footer=make('div','size-cost-footer');remove.textContent='원가표 삭제';summary.append(loss);
-   if(editionEditor){summary.prepend(sum);footer.append(copy);}else summary.append(sum);
+   if(editionEditor)summary.prepend(sum);else summary.append(sum);
    footer.append(remove);card.append(footer);list.append(card);update();
   }printText();}
   function addCost(source){if(plus.disabled)return;const copied=n.clone(source);data.rows.push({...copied,id:crypto.randomUUID(),size:''});commit();draw();list.lastElementChild.querySelector('.size-cost-note').focus();}plus.onclick=()=>addCost(getBase());
