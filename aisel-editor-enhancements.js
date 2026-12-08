@@ -257,7 +257,8 @@
     #factoryMainSheet th,#factoryMainSheet td{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.18;padding:1.2mm;border:0;border-right:.6pt solid #333;border-bottom:.6pt solid #333;font-size:10.5pt}
     #factoryMainSheet tr>:last-child{border-right:0}
     #factoryMainSheet .fm-meta{min-height:17mm}#factoryMainSheet .fm-meta th{width:16%;font-size:10pt;white-space:nowrap}
-    #factoryMainSheet .fm-left .fm-space{flex:1;min-height:72mm}
+    #factoryMainSheet .fm-left .fm-space{position:relative;flex:1;min-height:72mm}
+    #factoryMainSheet .fm-space img{display:block;position:absolute;inset:0;margin:auto;width:calc(100% - 4mm);height:calc(100% - 4mm);object-fit:contain}
     #factoryMainSheet .fm-notes{white-space:pre-wrap;overflow-wrap:anywhere;padding:2mm 3mm 4mm;font-weight:600;font-size:12pt;line-height:1.36}
     #factoryMainSheet .fm-materials{border-top:.8pt solid #222}#factoryMainSheet .fm-materials th{width:18%;font-size:13pt}
     #factoryMainSheet .fm-materials td{height:22mm;font-size:11pt}
@@ -489,7 +490,7 @@
     if(identity&&refPanel&&refPanel.parentNode!==identity)identity.append(refPanel);
     if(typeof root.updateRefLinkMode_==='function')root.updateRefLinkMode_();
   }
-  // Factory stationery follows the supplied main instruction sheet. Photo and swatch space is physical.
+  // Factory stationery follows the supplied main instruction sheet. The drawing is optional; the swatch space stays available for fabric.
   const factoryPage=make('article');factoryPage.id='factoryMainSheet';byId('sheet').append(factoryPage);
   const val=id=>String(byId(id)?.value??'').trim();
   function factoryTable(cls){const node=make('table');node.className=cls;return node;}
@@ -533,7 +534,31 @@
     const unique=items=>[...new Set(items.filter(Boolean))].join('\n');
     return {supplier:unique(fabrics.map(row=>row.supplier)),fabrics:unique(fabricNames),usage:unique(usage),supplies:unique(supplies),swatches:unique(swatches),notes:unique(notes)};
   }
-  function renderFactorySheet(){
+  async function loadFactoryDrawing(forPdf){
+    const box=byId('ph1'),image=box.querySelector('img');
+    const original=box.dataset.photoSource||image.getAttribute('src');
+    const sources=[...new Set([original,box.dataset.thumb].filter(Boolean))];
+    for(const source of sources){
+      try{
+        const protectedPath=root.AiselMedia?.pathOf(source);
+        const url=protectedPath?await root.AiselMedia.imageURL(source,image.dataset.mediaVersion||''):source;
+        const drawing=make('img');drawing.alt='도식화';
+        // An exported PDF must carry the pixels even after an authenticated blob URL expires.
+        if((forPdf||protectedPath)&&!url.startsWith('data:')){
+          const response=await root.fetch(url);
+          if(!response.ok)throw Object.assign(Error('도식화 읽기 실패'),{status:response.status});
+          drawing.src=await root.AiselPhoto.dataURL(await response.blob());
+        }else drawing.src=url;
+        await drawing.decode();
+        return drawing;
+      }catch(error){
+        if(error.status===401||error.status===403)throw Error('도식화를 볼 수 있는 계정으로 다시 열어주세요.');
+      }
+    }
+    if(sources.length)throw Error('등록된 도식화를 불러오지 못했습니다. 연결을 확인한 뒤 다시 인쇄해주세요.');
+    return null;
+  }
+  function renderFactorySheet(page,drawing){
     const {columns,rows}=measurements(),facts=factoryMaterials();
     const nativeParts=['어깨','가슴','허리','엉덩이','목둘레','밑단둘레','암홀','소매길이','소매밑단','앞밑위','뒷밑위','총기장','목넓이','목깊이','끈길이'];
     const aliases={'어깨단면':'어깨','가슴단면':'가슴','허리단면':'허리','엉덩이단면':'엉덩이','소매기장':'소매길이','총장':'총기장'};
@@ -545,20 +570,22 @@
       if(dest)dest.values=row.values;else additional.push(row);
     }
     const list=standard.concat(additional);
-    factoryPage.style.setProperty('--fm-measure-row',Math.min(9.8,157/(list.length+1))+'mm');
+    page.style.setProperty('--fm-measure-row',Math.min(9.8,157/(list.length+1))+'mm');
     const sizes=columns.length?columns:['1번 사이즈','2번 사이즈'];
     const unit=(byId('unitLabel')?.textContent||'CM').toLowerCase();
-    factoryPage.replaceChildren();
+    page.replaceChildren();
     const title=make('h1','에이슬 메인 지시서'),date=make('div');date.className='fm-date';
     date.textContent=[val('yy'),val('mm'),val('dd')].filter(Boolean).join('.');
-    factoryPage.append(title,date);
-    const grid=make('section');grid.className='fm-grid'+(sizes.length>=4?' wide':'');factoryPage.append(grid);
+    page.append(title,date);
+    const grid=make('section');grid.className='fm-grid'+(sizes.length>=4?' wide':'');page.append(grid);
     const left=make('div'),right=make('div');left.className='fm-left';right.className='fm-right';grid.append(left,right);
     const meta=factoryTable('fm-meta');
     for(const [label,v,label2,v2] of [['스타일명',val('pumMyeong'),'공장',val('factory')],['원단처',facts.supplier,'디자이너',val('designer')]]){
       const tr=make('tr');tr.append(make('th',label),make('td',v),make('th',label2),make('td',v2));meta.append(tr);
     }
-    const space=make('div');space.className='fm-space';space.setAttribute('aria-hidden','true');left.append(meta,space);
+    const space=make('div');space.className='fm-space';
+    if(drawing)space.append(drawing);
+    left.append(meta,space);
     if(facts.notes){const note=make('div',facts.notes);note.className='fm-notes';left.append(note);}
     const materials=factoryTable('fm-materials');
     for(const pair of [['원단',facts.fabrics],['요척',facts.usage],['부자재',facts.supplies]])factoryRow(materials,pair);
@@ -578,19 +605,27 @@
   }
 
   let nextFactoryPrint=null;
-  function systemPrint(factoryMode,code){
-    if(adapter.state().code!==code)return;
+  async function systemPrint(factoryMode,code){
+    const uid=root.AiselAccess?.session?.uid;
+    const current=()=>adapter.ready()&&adapter.state().code===code&&root.AiselAccess?.session?.uid===uid&&root.AiselAccess?.session?.active!==false;
+    if(!current())return;
+    if(factoryMode){
+      let drawing;
+      try{drawing=await loadFactoryDrawing(false);}
+      catch(error){if(current())root.alert(error.message);return;}
+      if(!current())return;
+      renderFactorySheet(factoryPage,drawing);
+    }
     if(!factoryMode&&sizeBody){measurements();editor.setAttribute('data-spec-folded','');}
     nextFactoryPrint=factoryMode?code:null;
     d.body.classList.toggle('factory-print-mode',factoryMode);
     try{root.print();}catch(error){nextFactoryPrint=null;d.body.classList.remove('factory-print-mode');throw error;}
   }
-  function pdfSnapshot(factoryMode){
+  function pdfSnapshot(factoryMode,drawing){
     const sheet=byId('sheet');
     if(factoryMode){
-      renderFactorySheet();
-      const copy=sheet.cloneNode(false);
-      copy.append(factoryPage.cloneNode(true));
+      const copy=sheet.cloneNode(false),page=factoryPage.cloneNode(false);
+      renderFactorySheet(page,drawing);copy.append(page);
       return {sheet:copy,classes:'aisel-print-ready factory-print-mode'};
     }
     nextFactoryPrint=null;
@@ -608,10 +643,15 @@
     const title=factoryMode?'공장용 PDF · 원가 제외':'최종본 PDF · 원가 포함';
     const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
     const date=(val('manualCreatedDate')||today).replace(/-/g,'').slice(2);
+    let drawing=null;
     root.AiselWorkorderPdf.open({
       title,filename:code+'_'+(factoryMode?'공장작업지시서':'최종작업지시서')+'_'+date+'.pdf',
       isCurrent:()=>adapter.ready()&&adapter.state().code===code&&root.AiselAccess?.session?.active!==false,
-      prepare:()=>adapter.preparePdf(code,factoryMode),snapshot:()=>pdfSnapshot(factoryMode),
+      prepare:async()=>{
+        await adapter.preparePdf(code,factoryMode);
+        if(factoryMode&&adapter.ready()&&adapter.state().code===code)drawing=await loadFactoryDrawing(true);
+      },
+      snapshot:()=>pdfSnapshot(factoryMode,drawing),
       print:()=>systemPrint(factoryMode,code)
     });
   }
@@ -647,7 +687,7 @@
   new MutationObserver(titleSave).observe(save,{childList:true});
   const enhancements=root.AiselEditorEnhancements;
   if(enhancements){const previous=enhancements.refresh;enhancements.refresh=function(...args){previous.apply(this,args);paint();};}
-  root.addEventListener('aisel-workorder-detached',()=>{shownCode=null;requestedCode=null;nextFactoryPrint=null;statusNote.textContent='';closeQuantity();delete editor.dataset.orderRecorded;heading.textContent='';details.textContent='';});
+  root.addEventListener('aisel-workorder-detached',()=>{shownCode=null;requestedCode=null;nextFactoryPrint=null;factoryPage.replaceChildren();statusNote.textContent='';closeQuantity();delete editor.dataset.orderRecorded;heading.textContent='';details.textContent='';});
   root.addEventListener('beforeprint',()=>{
     // Safari can omit afterprint. A later Share > Print always starts a fresh job.
     d.body.classList.toggle('factory-print-mode',nextFactoryPrint!==null&&nextFactoryPrint===adapter.state().code);
@@ -657,12 +697,13 @@
   root.addEventListener('beforeprint',()=>{
     if(d.body.classList.contains('meeting-print-mode')||!d.body.classList.contains('aisel-print-ready'))return;
     if(sizeBody)measurements();
-    if(d.body.classList.contains('factory-print-mode')){renderFactorySheet();return;}
+    if(d.body.classList.contains('factory-print-mode'))return;
     const {record}=adapter.state(), order=latest(record);
     const memo=byId('sheet').querySelector('.print-materials-value');
     if(memo&&order){const line=['발주 수량 · 총 '+order.totalQty+'장',...compactRows(order)].join('\n');memo.textContent=[memo.textContent,line].filter(Boolean).join('\n\n');}
   });
-  root.addEventListener('afterprint',()=>placeFabric());
+  root.addEventListener('afterprint',()=>{placeFabric();factoryPage.replaceChildren();});
+  root.addEventListener('aisel-session-change',()=>{nextFactoryPrint=null;factoryPage.replaceChildren();});
   root.matchMedia('print').addEventListener('change',event=>placeFabric(event.matches));
   pinReferences();const currentNotice=byId('cafe24RegistrationNotice');if(currentNotice)positionNotice(currentNotice);
   paint();
