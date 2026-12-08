@@ -987,7 +987,7 @@
     html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(#sizeSpecRows)>.sec-title {grid-row:1;margin-bottom:0!important;min-height:36px}
     html:root[data-app-edition] body #editorView#editorView #sheet .sizespec>.ss-addrow {display:none!important}
     html:root[data-app-edition] body #editorView#editorView #sheet .sizespec>.ss-table-wrap {grid-row:2!important;margin:0!important;max-width:100%;overflow-x:auto}
-    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec th.part-h {width:70px!important;min-width:0!important;white-space:nowrap;padding-inline:1px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec th.part-h {width:78px!important;min-width:0!important;white-space:nowrap;padding-inline:1px!important}
     html:root[data-app-edition] body #editorView#editorView #sheet #sizeSpecHead #addSizeSpecRow {
       width:auto!important;min-width:0!important;height:20px!important;min-height:20px!important;vertical-align:middle;
       margin:0 0 0 3px!important;padding:0 2px!important;gap:1px;line-height:1!important;font-size:10px!important}
