@@ -38,6 +38,24 @@
   function objectUrl(job,blob){
     const url=URL.createObjectURL(blob);job.urls.push(url);return url;
   }
+  // Print the rendered final pages. The editor still contains confidential prices.
+  function printPreview(job){
+    const frame=el('iframe');frame.title='최종 PDF 인쇄';
+    frame.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0';
+    job.dialog.append(frame);
+    const doc=frame.contentDocument,win=frame.contentWindow,css=doc.createElement('style');
+    css.textContent='@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0}section{width:210mm;height:296.9mm;padding:10mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}img{display:block;width:190mm;height:auto}';
+    doc.head.append(css);doc.title=job.options.title;
+    const images=[];
+    for(const source of job.pages.querySelectorAll('img')){
+      const page=doc.createElement('section'),img=doc.createElement('img');img.src=source.src;
+      page.append(img);doc.body.append(page);images.push(img);
+    }
+    Promise.all(images.map(img=>img.decode())).then(()=>{
+      if(!live(job)){frame.remove();return;}
+      win.addEventListener('afterprint',()=>frame.remove(),{once:true});win.focus();win.print();
+    }).catch(()=>{frame.remove();if(live(job))job.status.textContent='인쇄할 페이지를 열지 못했습니다. PDF 저장을 눌러주세요.';});
+  }
   function toolbarButton(toolbar,label,run){
     const b=el('button',label);b.type='button';b.onclick=run;toolbar.append(b);return b;
   }
@@ -53,7 +71,7 @@
     '#workorderPdfDialog .pdf-pages img{display:block;box-sizing:border-box;background:white;width:100%;max-width:850px;margin:0 auto 10px;padding:4.76% 4.76% 3.81%;height:auto;box-shadow:0 1px 4px #0002}',
     '#workorderPdfDialog [hidden]{display:none!important}',
     '#editorView .mobile-final-pdf{display:block;margin:12px auto;padding:8px 15px;color:inherit;background:white;border:1px solid #cbd1d4;border-radius:5px;font:inherit}',
-    '@media print{#workorderPdfDialog,.mobile-final-pdf{display:none!important}}'
+    '@media print{#workorderPdfDialog,.mobile-final-pdf{display:none!important}body:has(#workorderPdfDialog[data-final-pdf][open])>:not(#workorderPdfDialog){display:none!important}body #workorderPdfDialog[data-final-pdf][open]{display:block!important;position:static!important;width:auto!important;height:auto!important;overflow:visible!important;background:white}#workorderPdfDialog[data-final-pdf] :is(header,[role=status]){display:none!important}#workorderPdfDialog[data-final-pdf] .pdf-pages{display:block;padding:0;overflow:visible}#workorderPdfDialog[data-final-pdf] .pdf-pages>div{position:static!important;aspect-ratio:auto!important;margin:0!important;break-after:page}#workorderPdfDialog[data-final-pdf] .pdf-pages>div:last-child{break-after:auto}#workorderPdfDialog[data-final-pdf] .pdf-pages img{position:static!important;width:100%!important}}'
   ].join('\n');
   d.head.append(style);
   function printMedia(media){
@@ -194,12 +212,13 @@
         catch(error){if(error.name!=='AbortError'&&live(job))job.status.textContent='PDF 저장을 눌러 파일을 열어주세요.';}
       });
     }
-    toolbarButton(job.tools,'인쇄',()=>{if(live(job)){close();options.print();}});
+    toolbarButton(job.tools,'인쇄',()=>{if(!live(job))return;if(options.printPreview)printPreview(job);else{close();options.print();}});
     job.status.textContent='';
   }
   function open(options){
     close();
     const dialog=el('dialog');dialog.id='workorderPdfDialog';dialog.setAttribute('aria-label',options.title);
+    if(options.printPreview)dialog.dataset.finalPdf='';
     const head=el('header'),tools=el('nav'),status=el('p','PDF 준비 중…'),pages=el('div');
     status.setAttribute('role','status');pages.className='pdf-pages';
     head.append(el('strong',options.title),tools);dialog.append(head,status,pages);d.body.append(dialog);
@@ -210,7 +229,7 @@
       if(live(job)){
         status.textContent=error.message||'PDF를 준비하지 못했습니다.';
         toolbarButton(tools,'다시 열기',()=>open(options));
-        toolbarButton(tools,'인쇄',()=>{if(live(job)){close();options.print();}});
+        if(!options.printPreview)toolbarButton(tools,'인쇄',()=>{if(live(job)){close();options.print();}});
       }
     }).finally(()=>{job.frame?.remove();if(current===job&&!live(job))close();});
   }

@@ -6735,7 +6735,8 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   }
   function syncOrderRegistrationNotice_(source,code){
     const notice=document.getElementById('cafe24RegistrationNotice');
-    if(notice&&(notice.dataset.code!==code||!registrationStage_(source?.status)||source?.cafe24Done||
+    const manualNotice=notice?.dataset.manual==='true' && ['sampling','sale'].includes(source?.status);
+    if(notice&&(notice.dataset.code!==code||(!registrationStage_(source?.status)&&!manualNotice)||source?.cafe24Done||
       notice.dataset.fingerprint!==registrationFingerprint_(source)))clearRegistrationNotice_();
   }
   function registrationNotice_(message, ok, retry, options={}){
@@ -6750,6 +6751,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     else document.querySelector('#editorView .toolbar').after(notice);
     notice.dataset.code=options.code||currentCode||'';
     notice.dataset.fingerprint=options.fingerprint||'';
+    notice.dataset.manual=String(!!options.manual);
     notice.dataset.ok=String(!!ok);notice.replaceChildren(document.createTextNode(message));
     if(retry){
       const button=document.createElement('button');button.type='button';button.className='small-btn';
@@ -6764,11 +6766,17 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
       document.getElementById('newBtn').setAttribute('aria-expanded','true');
     }
   }
-  async function registerOrderedWorkorder_(code,source){
+  async function registerOrderedWorkorder_(code,source,manual=false){
     // The server reads only the stored allowlisted fields, locks by product code,
     // and looks up an existing product before any create. Never publish a page.
     const user=window.AiselAuth?.currentUser?.()||workorderFirebaseApp_.auth().currentUser;
     if(!user?.emailVerified)throw Error('대표자 계정으로 로그인한 뒤 등록을 확인해주세요.');
+    const manualSample=manual && source?.status==='sampling';
+    if(manualSample){
+      const support=await fetch(CAFE24_REGISTRATION_URL,{method:'OPTIONS',mode:'cors',credentials:'omit',signal:AbortSignal.timeout(15000)});
+      if(!support.ok || support.headers.get('X-Workorder-Manual-Sample')!=='1')
+        throw Error('샘플중 상품의 카페24 등록은 서버 반영 대기 중입니다.');
+    }
     if(window.AiselProductionFlow&&source&&!source.cafe24Done&&window.AiselEditorValues.catalogSizePatch(source.sizeSpecCols)){
       // A queued pre-upgrade record may never have been reopened. Only normalize the current labels.
       await woRoot.child(code).child('sizeSpecCols').transaction(cols=>window.AiselEditorValues.catalogSizePatch(cols)??cols??null,undefined,false);
@@ -6778,7 +6786,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     if(!marker.ok)throw Error('카페24 등록 요청 권한을 확인하지 못했습니다.');
     const response = await fetch(CAFE24_REGISTRATION_URL, {
       method:"POST", mode:"cors", credentials:"omit", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-      body:JSON.stringify({code}), signal:AbortSignal.timeout(90000)
+      body:JSON.stringify(manualSample?{code,manualSample:true}:{code}), signal:AbortSignal.timeout(90000)
     });
     const result = await response.json();
     if(!response.ok || result.ok !== true) throw new Error(result.message || "카페24 등록 결과를 확인하지 못했습니다.");
@@ -6832,13 +6840,13 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         syncOrderRegistrationNotice_(source,code);
         if(!source)throw Error('작업지시서를 다시 열어주세요.');
         if(!options.manual && (!registrationStage_(source.status)||source.cafe24Done))return true;
-        if(options.manual && !registrationStage_(source.status) && source.status!=='sale' && !source.cafe24Done){
-          registrationNotice_('발주·PDP·판매 단계의 작업지시서에서 등록할 수 있어요.',false,null,{pdp:true,code});
+        if(options.manual && !registrationStage_(source.status) && source.status!=='sale' && source.status!=='sampling' && !source.cafe24Done){
+          registrationNotice_('샘플중·발주·PDP·판매 단계에서 등록할 수 있어요.',false,null,{pdp:true,code});
           return false;
         }
         fingerprint=registrationFingerprint_(source);
         stage=source.status;
-        const noticeOptions={order:!options.manual&&stage==='order',pdp:options.manual||stage==='pdp',code,fingerprint};
+        const noticeOptions={manual:!!options.manual,order:!options.manual&&stage==='order',pdp:options.manual||stage==='pdp',code,fingerprint};
         // A saved PDP workorder may create its hidden catalog draft while the sheet receipt is unresolved.
         // Registration has its own product-code deduplication and never resends the factory order.
         const savedPdpOrder=stage==='pdp' && source.initialOrder?.flow==='confirm' &&
@@ -6868,7 +6876,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
           return false;
         }
         registrationNotice_('카페24 기본 상품 등록 중…',true,null,noticeOptions);
-        const result=await registerOrderedWorkorder_(code,source);
+        const result=await registerOrderedWorkorder_(code,source,!!options.manual);
         // Commit only to the originating workorder, even when navigation occurred.
         const productNo=result.productNo;
         if(result.code!==code||!Number.isSafeInteger(productNo)||productNo<1)
@@ -6880,7 +6888,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         });
         if(same()){
           $('#cafe24Done').checked=true;
-          if(lastSavedState_)lastSavedState_.cafe24Done=true;
+          if(lastSavedState_)Object.assign(lastSavedState_,{cafe24Done:true,cafe24ProductNo:productNo});
           if(editorContentBaseline_)editorContentBaseline_.cafe24Done=true;
           renderCafe24Product_(code,productNo);
           registrationNotice_((result.message||'카페24 등록 확인')+' · 상품번호 '+productNo,true,null,noticeOptions);
@@ -6888,7 +6896,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         return true;
       }catch(error){
         if(same())registrationNotice_((error.message||'카페24 등록을 다시 확인해주세요.'),false,
-          ()=>requestOrderRegistration_(code,ref,{force:true,stage,manual:!!options.manual}),{order:!options.manual&&stage!=='pdp',pdp:options.manual||stage==='pdp',code,fingerprint});
+          ()=>requestOrderRegistration_(code,ref,{force:true,stage,manual:!!options.manual}),{manual:!!options.manual,order:!options.manual&&stage!=='pdp',pdp:options.manual||stage==='pdp',code,fingerprint});
         return false;
       }finally{orderRegistrationFlights_.delete(code);}
     })();orderRegistrationFlights_.set(code,task);return task;
@@ -13720,7 +13728,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     const current=()=>ref&&ref===woRef&&code===currentCode&&isCurrentSaveState_(state)&&!loading&&!codeConflictNow_()&&!statusChanging_&&isViewVisible_('editorView');
     if(!current())throw Error('작업지시서를 모두 불러온 뒤 다시 열어주세요.');
     if(!await waitForEditorComposition_()||!current())throw Error('입력을 마친 뒤 다시 열어주세요.');
-    if(!factory&&window.validateCostPrint_&&!window.validateCostPrint_('출력'))throw Error('수량을 확인해주세요.');
+    // Both editor PDF outputs omit pricing. Incomplete cost rows do not block printing.
     if(!await confirmLatestPrintSave_()||!current())throw Error('저장 상태를 확인한 뒤 다시 열어주세요.');
   }
   window.AiselEditorAdapter={preparePdf:prepareWorkorderPdf_,resetQuantity:()=>orderQuantityDrafts_.delete(currentCode),rememberOrders:(code,record)=>{if(currentCode===code)for(const st of [lastSavedState_,editorContentBaseline_])if(st)Object.assign(st,{reorders:record.reorders||null,reorderSequence:record.reorderSequence||0});},state:()=>({code:currentCode,record:lastSavedState_}),setDesigner:name=>{document.getElementById('designer').value=name;fillDesignerPhoneForExactName_();renderHeaderNames_();saveSoon();},save,ready:()=>!loading};
@@ -18590,8 +18598,8 @@ window.AiselDesignMeetingAdapter={
 <link rel="stylesheet" href="aisel-designers.css?v=230">
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
-<script src="aisel-workorder-pdf.js?v=factory-frame-261208"></script>
-<script src="aisel-editor-enhancements.js?v=editor-controls-261208"></script>
+<script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
+<script src="aisel-editor-enhancements.js?v=final-pdf-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

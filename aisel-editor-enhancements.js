@@ -314,7 +314,10 @@
   receipt.id='workorderOutput';receipt.className='noprint';heading.tabIndex=-1;heading.setAttribute('role','status');
   details.className='order-output-lines';actions.className='order-output-actions';
   factory.textContent='공장 PDF 인쇄 (원가X)';saveWorkorder.textContent='저장';
-  for(const el of [factory,saveWorkorder]){el.title=el.textContent;el.setAttribute('aria-label',el.textContent);actions.append(el);}
+  const finalPdf=make('button','최종 PDF 인쇄');
+  finalPdf.id='finalPdfPrintBtn';finalPdf.type='button';finalPdf.className='btn ghost nav-btn';
+  finalPdf.onclick=()=>openPdf(false);
+  for(const el of [saveWorkorder,factory,finalPdf]){el.title=el.textContent;el.setAttribute('aria-label',el.textContent);actions.append(el);}
   receipt.append(actions,heading,details);
   const orderName=byId('orderSubmitName'),orderIdentity=make('div'),orderCode=make('span');
   orderIdentity.className='order-identity';orderName.before(orderIdentity);
@@ -420,7 +423,7 @@
     html:root body #editorView#editorView .editor-mobile-head #refPanel .ref-short-link{display:flex!important;align-items:center;justify-content:center;font-size:0!important;gap:0!important}
     html:root body #editorView#editorView .editor-mobile-head:has(.ref-link-row.is-editing) #refPanel{grid-column:1/-1!important;grid-row:3!important;grid-template-columns:minmax(8em,1fr) auto 30px!important;width:100%!important}
     html:root body #editorView#editorView .editor-mobile-head #nameReviewPanel.name-review-required{grid-column:1/-1;grid-row:4}
-    #catalogHeaderStatus{padding:2px 3px;white-space:nowrap;background:#eef1f3;border:0;font-weight:500;line-height:1.35;color:#475463;font-family:inherit;font-size:11px;cursor:pointer}
+    #catalogHeaderStatus{padding:2px 3px;white-space:nowrap;background:transparent;border:0;box-shadow:none;font-weight:500;line-height:1.35;color:#475463;font-family:inherit;font-size:11px;cursor:pointer}
     #catalogHeaderDetails{grid-column:1/-1;grid-row:5;min-width:0}#catalogHeaderDetails:empty,#catalogHeaderStatus[hidden],#catalogHeaderDetails[hidden]{display:none!important}
     html:root body #editorView#editorView #productionOrderFlow{gap:0;padding:0!important;margin:0;border:1px solid var(--workorder-editor-line);border-radius:0}
     html:root body #editorView#editorView #productionOrderFlow :where(#statusBar,.order-output-actions){display:grid!important;gap:0!important;padding:0;border:0;background:white}
@@ -1075,11 +1078,16 @@
   function updateNotice(){
     const node=byId('cafe24RegistrationNotice');
     const {record,code}=adapter.state();
-    if(node&&node.dataset.code&&node.dataset.code!==code){badge.hidden=true;noticeArea.hidden=true;return;}
-    const linked=!!record?.cafe24Done;
-    badge.hidden=!node&&!linked;
+    const owner=root.AiselUnifiedAdapter?.isOwner?.()??root.AiselAccess?.isOwner;
+    const control=byId('cafe24RegisterBtn');
+    const linked=!!record?.cafe24Done || !!(control?.dataset.code===code && Number(control.dataset.productNo)>0);
+    badge.hidden=!code || (!node && !linked && !owner);
+    if(node?.dataset.code && node.dataset.code!==code){noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');}
     const message=node?.firstChild?.textContent||'';
-    badge.textContent=linked?'카페24 등록 완료':/판매가/.test(message)?'판매가 확인':/등록 중/.test(message)?'카페24 등록 중':'카페24 등록 대기';
+    badge.textContent=linked?'카페24 등록 완료':/등록 중/.test(message)?'카페24 등록 중':'카페24 등록';
+    if(node && node.dataset.code===code && !linked && node.dataset.ok!=='true'){
+      noticeArea.hidden=false;badge.setAttribute('aria-expanded','true');
+    }
     badge.title=message||badge.textContent;
     if(!node){noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');}
   }
@@ -1090,7 +1098,12 @@
   }
   badge.onclick=()=>{
     const node=byId('cafe24RegistrationNotice');
-    if(!node){if(adapter.state().record?.cafe24Done)byId('cafe24RegisterBtn')?.click();return;}
+    if(!node || node.dataset.code!==adapter.state().code || adapter.state().record?.cafe24Done){
+      byId('cafe24RegisterBtn')?.click();return;
+    }
+    if(node.dataset.ok!=='true' && !node.querySelector('button')){
+      byId('cafe24RegisterBtn')?.click();return;
+    }
     if(node.querySelector('button')?.textContent==='등록 확인'){node.querySelector('button').click();return;}
     noticeArea.hidden=!noticeArea.hidden;badge.setAttribute('aria-expanded',String(!noticeArea.hidden));
   };
@@ -1109,6 +1122,9 @@
   function publicSpecLine(line){
     // A purchasing price is sometimes typed after the fabric name or consumption in the same memo.
     if(/^(?:발주\s*(?:수량|내역)|총\s*\d+\s*장)/.test(line)||/(?:[1-9]번|사이즈|\b(?:S|M|L|XL|2XL|3XL)\b)[^\n]{0,15}\d+\s*장/.test(line))return '';
+    return withoutPrices(line);
+  }
+  function withoutPrices(line){
     if(/(?:원가|공임|판매가|매입가|원단가|단가|네고가|견적|합계\s*금액|시야[게계]|로스\s*금액)/.test(line))return '';
     return line.replace(/(?:@\s*[\d,.]+(?:\s*원)?(?:\s*(?:→|->|~)\s*@?\s*[\d,.]+(?:\s*원)?)?|\d[\d,]*(?:\.\d+)?\s*원(?!단)|[×xX*]\s*[\d,]+\s*=\s*[\d,]+)/g,'').trim();
   }
@@ -1246,7 +1262,21 @@
     try{
       root.dispatchEvent(new root.Event('beforeprint'));
       const copy=sheet.cloneNode(true);
-      copy.querySelector('#factoryMainSheet')?.remove();
+      copy.querySelectorAll('#factoryMainSheet,#costCell,.size-cost-print,.size-cost-list,.size-cost-base-print,.owner-retail-row').forEach(node=>node.remove());
+      // Print projections are disposable. Never rewrite the editable memo or its saved value.
+      for(const node of copy.querySelectorAll('.print-materials-value,.print-field-value,.fabric-variant-print div')){
+        node.textContent=node.textContent.split('\n').map(withoutPrices).join('\n').trim();
+      }
+      const memo=copy.querySelector('#materials');
+      if(memo){memo.value=memo.value.split('\n').map(withoutPrices).join('\n').trim();memo.textContent=memo.value;}
+      const notes=copy.querySelector('.print-materials-value');
+      if(notes){
+        const facts=factoryMaterials();
+        const message=instructions.has('factoryMessageData')?instructions.publicMessage().map(run=>run.text).join(''):'';
+        const extra=[['공장 전달사항',message],['요척',instructions.has('factoryUsageData')?facts.usage:''],['부자재',instructions.has('factorySuppliesData')?facts.supplies:'']];
+        for(const [label,value] of extra)if(value)notes.append(make('div',label+' · '+value));
+      }
+      if(drawing){const photo=copy.querySelector('#ph1 img');if(photo)photo.src=drawing.src;}
       return {sheet:copy,classes:d.body.className};
     }finally{root.dispatchEvent(new root.Event('afterprint'));}
   }
@@ -1255,25 +1285,20 @@
     const {code}=adapter.state();
     if(!code||!adapter.ready())return;
     if(factoryMode){try{instructions.validate();}catch(error){root.alert(error.message);return;}}
-    const title=factoryMode?'공장용 PDF · 원가 제외':'최종본 PDF · 원가 포함';
+    const title=factoryMode?'공장용 PDF · 원가 제외':'최종 PDF · 원가 제외';
     const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
     const date=(val('manualCreatedDate')||today).replace(/-/g,'').slice(2);
     let drawing=null;
     root.AiselWorkorderPdf.open({
-      title,filename:code+'_'+(factoryMode?'공장작업지시서':'최종작업지시서')+'_'+date+'.pdf',
+      title,printPreview:!factoryMode,filename:code+'_'+(factoryMode?'공장작업지시서':'최종작업지시서')+'_'+date+'.pdf',
       isCurrent:()=>adapter.ready()&&adapter.state().code===code&&root.AiselAccess?.session?.active!==false,
       prepare:async()=>{
         await adapter.preparePdf(code,factoryMode);
-        if(factoryMode&&adapter.ready()&&adapter.state().code===code)drawing=await loadFactoryDrawing(true);
+        if(adapter.ready()&&adapter.state().code===code)drawing=await loadFactoryDrawing(true);
       },
       snapshot:()=>pdfSnapshot(factoryMode,drawing),
       print:()=>systemPrint(factoryMode,code)
     });
-  }
-  if(mobilePdf()){
-    const viewFinal=make('button','최종본 PDF 보기');
-    viewFinal.type='button';viewFinal.className='mobile-final-pdf noprint';viewFinal.onclick=()=>openPdf(false);
-    byId('sheet').after(viewFinal);
   }
   root.AiselProductionFlow={paint,mobilePdf,openPdf,positionNotice,updateNotice,openQuantity,closeQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
     finishReorder(code,record){if(adapter.state().code!==code||!record)return;adapter.rememberOrders?.(code,record);closeQuantity();paint();},print:systemPrint};
