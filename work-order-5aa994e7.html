@@ -7287,7 +7287,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       if(flow && next==="order" && ["order","pdp","sale"].includes(currentStatus)){
         if(!loading && woRef && currentCode && !codeConflictNow_()){
           if(!flow.toggleQuantity())return;
-          if(currentStatus==="order" && !lastSavedState_?.cafe24Done && !lastSavedState_?.catalogRequestAt){
+          if(currentStatus==="order" && !initialOrderLocked_() && !lastSavedState_?.cafe24Done && !lastSavedState_?.catalogRequestAt){
             const code=currentCode,ref=woRef,stamp=Date.now();
             try{await workorderDatabase_.ref().update({["workorders/"+code+"/catalogRequestAt"]:stamp,["workorderIndex/"+code+"/catalogRequestAt"]:stamp});
               if(currentCode===code&&woRef===ref){if(lastSavedState_)lastSavedState_.catalogRequestAt=stamp;void requestOrderRegistration_(code,ref,{stage:"order"});}
