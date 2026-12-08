@@ -3725,8 +3725,12 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         <button type="button" class="order-size-choice" data-order-preset="numbered" aria-label="1번 (S M) · 2번 (L XL)">1(S M) 2(L XL)</button>
         <button type="button" class="order-size-choice" data-order-preset="s-xl">S–XL</button>
         <button type="button" class="order-size-choice" data-order-preset="s-3xl">S–3XL</button>
+        <button type="button" class="order-size-choice" data-order-preset="custom">직접 입력</button>
       </div>
       <div id="orderQuantityEditor" hidden>
+        <label id="customOrderSizeField" for="customOrderSizes" hidden>발주 사이즈
+          <input id="customOrderSizes" type="text" placeholder="쉼표로 구분 · 예) S, M, L, XL, 2XL" autocomplete="off">
+        </label>
         <div class="order-quantity-bulk">
           <label for="orderQuantityDefault">각 사이즈</label>
           <input id="orderQuantityDefault" type="number" inputmode="numeric" min="0" max="99999" step="1" value="20" aria-label="전체 사이즈에 적용할 수량">
@@ -3873,7 +3877,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         </div>
         <div class="designer">
           <span class="k">공장 :</span>
-          <input id="factory" placeholder="공장명" style="width:26%;">
+          <input id="factory" placeholder="공장 이름" style="width:26%;">
           <input id="factoryPhone" placeholder="010-0000-0000" style="width:62%;">
         </div>
       </div>
@@ -4045,7 +4049,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
           <table>
             <thead>
               <tr id="sizeSpecHead">
-                <th class="part-h" id="partHeaderLabel">부위 (CM)</th>
+                <th class="part-h"><span id="partHeaderLabel">부위 (CM)</span></th>
                 <th style="width:34px" class="noprint"></th>
               </tr>
             </thead>
@@ -6148,7 +6152,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     const lastTh = sizeSpecHead.lastElementChild; // 오른쪽 끝 빈 th(삭제버튼 자리)
     const th = document.createElement("th");
     th.className = "colhead noprint-border";
-    th.innerHTML = '<input class="ss-colname" placeholder="사이즈명"><button type="button" class="ss-col-del noprint">×</button>';
+    th.innerHTML = '<input class="ss-colname" placeholder="사이즈명"><button type="button" class="ss-col-del noprint" aria-label="사이즈 삭제" title="사이즈 삭제">×</button>';
     th.firstElementChild.value=(productionSpec_?window.AiselEditorValues.catalogSizeLabel(colName):colName)??"";
     sizeSpecHead.insertBefore(th, lastTh);
     const colInput = th.querySelector("input");
@@ -7277,7 +7281,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
       if(statusChanging_)return;
       if(flow && next==="order" && ["order","pdp","sale"].includes(currentStatus)){
         if(!loading && woRef && currentCode && !codeConflictNow_()){
-          flow.openQuantity();
+          if(!flow.toggleQuantity())return;
           if(currentStatus==="order" && !lastSavedState_?.cafe24Done && !lastSavedState_?.catalogRequestAt){
             const code=currentCode,ref=woRef,stamp=Date.now();
             try{await workorderDatabase_.ref().update({["workorders/"+code+"/catalogRequestAt"]:stamp,["workorderIndex/"+code+"/catalogRequestAt"]:stamp});
@@ -11385,7 +11389,8 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   const ORDER_SIZE_PRESETS_ = Object.freeze({
     numbered:{label:"1(S M) 2(L XL)",sizes:["1번","2번"]},
     "s-xl":{label:"S–XL",sizes:["S","M","L","XL"]},
-    "s-3xl":{label:"S–3XL",sizes:["S","M","L","XL","2XL","3XL"]}
+    "s-3xl":{label:"S–3XL",sizes:["S","M","L","XL","2XL","3XL"]},
+    custom:{label:"직접 입력"}
   });
   // Draft quantities stay isolated by workorder and color/size; opening a panel never sends an order.
   const orderQuantityDrafts_ = new Map();
@@ -11393,6 +11398,12 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     let draft=orderQuantityDrafts_.get(currentCode);
     if(!draft){draft={preset:"numbered",defaultQty:20,quantities:Object.create(null)};orderQuantityDrafts_.set(currentCode,draft);}
     return draft;
+  }
+  function selectedOrderSizes_(presetKey){
+    if(presetKey!=="custom")return ORDER_SIZE_PRESETS_[presetKey]?.sizes||[];
+    const sizes=(orderQuantityDraft_().customText||"").split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+    if(!sizes.length||sizes.some(s=>/^[=+@-]/.test(s))||new Set(sizes.map(s=>s.toUpperCase())).size!==sizes.length)return [];
+    return sizes;
   }
   function initialOrderLocked_(){return !!currentInitialOrder_||currentOrderCompleted_===true;}
   function orderEntryLocked_(){
@@ -11406,7 +11417,9 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   }
   function orderQuantitySnapshot_(presetKey,colors){
     const draft=orderQuantityDraft_(),quantities=Object.create(null);
-    for(const color of colors)for(const size of ORDER_SIZE_PRESETS_[presetKey].sizes){
+    const sizes=selectedOrderSizes_(presetKey);
+    if(!sizes.length)throw Error("서로 다른 사이즈명을 쉼표로 구분해 입력해주세요.");
+    for(const color of colors)for(const size of sizes){
       const key=orderQuantityKey_(color,size);
       quantities[key]=orderQuantityValue_(draft.quantities[key]??draft.defaultQty);
     }
@@ -11424,34 +11437,44 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     document.getElementById("orderSubmitName").textContent=name;
     const details=document.getElementById("orderSubmitQuantities"),total=document.getElementById("orderQuantityTotal");
     try{
-      const sizes=ORDER_SIZE_PRESETS_[draft.preset].sizes,quantities=orderQuantitySnapshot_(draft.preset,colors);
+      const sizes=selectedOrderSizes_(draft.preset),quantities=orderQuantitySnapshot_(draft.preset,colors);
       details.textContent=colors.map(color=>color+" · "+sizes.map(size=>size+" "+quantities[orderQuantityKey_(color,size)]+"장").join(" / ")).join("　");
       total.textContent="총 "+Object.values(quantities).reduce((a,b)=>a+b,0)+"장";
       confirm.disabled=statusChanging_||!name;
     }catch(_){details.textContent="";total.textContent="수량을 확인해주세요.";}
   }
   function renderOrderQuantityEditor_(){
-    const editor=document.getElementById("orderQuantityEditor"),draft=orderQuantityDraft_(),preset=ORDER_SIZE_PRESETS_[draft.preset],colors=orderColors_();
+    const editor=document.getElementById("orderQuantityEditor"),draft=orderQuantityDraft_(),sizes=selectedOrderSizes_(draft.preset),colors=orderColors_();
     editor.hidden=orderEntryLocked_()||!colors.length;
     document.querySelectorAll("[data-order-preset]").forEach(b=>b.setAttribute("aria-pressed",String(((!window.AiselProductionFlow?.reorderFor(currentCode)&&currentInitialOrder_?.preset)||draft.preset)===b.dataset.orderPreset)));
     if(editor.hidden)return;
     document.getElementById("orderQuantityDefault").value=String(draft.defaultQty);
     const rows=document.getElementById("orderQuantityRows");
     rows.replaceChildren();
-    for(const color of preset?colors:[]){
-      const fieldset=document.createElement("fieldset");fieldset.className="order-quantity-color";
-      const legend=document.createElement("legend");legend.textContent=color;fieldset.append(legend);
-      const grid=document.createElement("div");grid.className="order-quantity-grid";
-      for(const size of preset.sizes){
-        const key=orderQuantityKey_(color,size),label=document.createElement("label"),name=document.createElement("span"),input=document.createElement("input");
-        name.textContent=size==="1번"?"1(S M)":size==="2번"?"2(L XL)":size;
-        input.type="number";input.inputMode="numeric";input.min="0";input.max="99999";input.step="1";
-        input.value=String(draft.quantities[key]??draft.defaultQty);input.dataset.quantityKey=key;input.setAttribute("aria-label",color+" "+name.textContent+" 수량");
-        input.addEventListener("input",()=>{draft.quantities[key]=input.value;setOrderSizeMessage_("");updateOrderQuantityTotal_();});
-        label.append(name,input);grid.append(label);
+    const customField=document.getElementById("customOrderSizeField"),customInput=document.getElementById("customOrderSizes");
+    customField.hidden=draft.preset!=="custom";
+    if(customInput.value!==(draft.customText||""))customInput.value=draft.customText||"";
+    if(sizes.length){
+      const table=document.createElement("table");table.className="order-quantity-table";
+      table.setAttribute("aria-label","컬러와 사이즈별 발주 수량");
+      const header=table.createTHead().insertRow(),body=table.createTBody();
+      const heading=(row,value,scope)=>{const cell=document.createElement("th");cell.scope=scope;cell.textContent=value;row.append(cell);};
+      const displaySize=size=>size==="1번"?"1(S M)":size==="2번"?"2(L XL)":size;
+      heading(header,"컬러","col");
+      for(const size of sizes)heading(header,displaySize(size),"col");
+      for(const color of colors){
+        const row=body.insertRow();heading(row,color,"row");
+        for(const size of sizes){
+          const key=orderQuantityKey_(color,size),input=document.createElement("input");
+          input.type="number";input.inputMode="numeric";input.min="0";input.max="99999";input.step="1";
+          input.value=String(draft.quantities[key]??draft.defaultQty);
+          input.dataset.quantityKey=key;input.setAttribute("aria-label",color+" "+displaySize(size)+" 수량");
+          input.addEventListener("input",()=>{draft.quantities[key]=input.value;setOrderSizeMessage_("");updateOrderQuantityTotal_();});
+          row.insertCell().append(input);
+        }
       }
-      fieldset.append(grid);rows.append(fieldset);
-    }
+      rows.append(table);
+    }else setOrderSizeMessage_("서로 다른 사이즈명을 쉼표로 구분해 입력해주세요.",true);
     updateOrderQuantityTotal_();
   }
   function orderDraftRequirement_(){
@@ -11460,23 +11483,28 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   }
   function selectOrderPreset_(presetKey){
     if(statusChanging_||orderEntryLocked_()||!ORDER_SIZE_PRESETS_[presetKey]||!orderColors_().length)return;
-    orderQuantityDraft_().preset=presetKey;
+    const draft=orderQuantityDraft_();
+    if(presetKey==="custom"&&draft.customText===undefined)draft.customText=selectedOrderSizes_(draft.preset).join(", ");
+    draft.preset=presetKey;
     const requirement=orderDraftRequirement_();setOrderSizeMessage_(requirement,!!requirement);renderOrderQuantityEditor_();
   }
+  document.getElementById("customOrderSizes").addEventListener("input",event=>{
+    if(statusChanging_||orderEntryLocked_())return;
+    orderQuantityDraft_().customText=event.target.value;setOrderSizeMessage_("");renderOrderQuantityEditor_();
+  });
   function orderColors_(){
     const raw=window.getSelectedColors_ ? window.getSelectedColors_() : [];
     return [...new Set((window.colorNames_ ? window.colorNames_(raw) : raw).filter(v=>typeof v==="string").map(v=>v.trim()).filter(Boolean))];
   }
-  function buildInitialOrder_(presetKey,colors,code,now,quantities){
-    const preset=ORDER_SIZE_PRESETS_[presetKey];
-    if(!preset || !colors.length) throw Error("컬러와 사이즈 구성을 선택해주세요.");
+  function buildInitialOrder_(presetKey,colors,code,now,quantities,sizes=selectedOrderSizes_(presetKey)){
+    if(!sizes.length || !colors.length) throw Error("컬러와 사이즈 구성을 선택해주세요.");
     const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
-    const items=colors.flatMap(color=>preset.sizes.map(size=>({
+    const items=colors.flatMap(color=>sizes.map(size=>({
       orderType:"초기발주",orderCategory:"공장발주",styleCode:code,
       factory:$("#factory").value.trim() || "공장 미지정",itemName:$("#pumMyeong").value.trim(),
       color,size,qty:quantities?quantities[orderQuantityKey_(color,size)]:20,unit:"장",orderDate:date,memo:""
     }))).filter(item=>item.qty>0);
-    return {version:1,id:"initial-"+code,preset:presetKey,colors:colors.slice(),sizes:preset.sizes.slice(),
+    return {version:1,id:"initial-"+code,preset:presetKey,colors:colors.slice(),sizes:sizes.slice(),
       items,totalQty:items.reduce((sum,item)=>sum+item.qty,0),createdAt:now,transport:"registered"};
   }
   function setOrderSizeMessage_(message,error=false,ownerOnly=false){
@@ -11560,11 +11588,11 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     const input=orderColors_().length?document.querySelector("#orderQuantityRows input"):document.getElementById("orderColorName");
     if(input){input.focus();input.select();}
   }
-  function openOrderSizePanel_(){
+  function openOrderSizePanel_(receipt=null){
     const panel=document.getElementById("orderSizePanel"),button=document.getElementById("newBtn");
-    if(orderEntryLocked_() && button.getAttribute("aria-expanded")==="true"){closeOrderSizePanel_();return;}
+    if(!window.AiselProductionFlow && orderEntryLocked_() && button.getAttribute("aria-expanded")==="true"){closeOrderSizePanel_();return;}
     panel.dataset.code=currentCode;
-    const colors=orderColors_(),order=window.AiselProductionFlow?.reorderFor(currentCode)?null:currentInitialOrder_;
+    const colors=orderColors_(),order=receipt||(window.AiselProductionFlow?.reorderFor(currentCode)?null:currentInitialOrder_);
     renderOrderContext_(order);
     panel.querySelectorAll("[data-order-preset]").forEach(b=>{
       b.disabled=orderEntryLocked_() || !colors.length;
@@ -11642,6 +11670,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     const code=currentCode,ref=woRef,button=document.getElementById("newBtn");
     const same=()=>currentCode===code && woRef===ref;
     const visibleName=$("#pumMyeong").value.trim();
+    const selectedSizes=selectedOrderSizes_(presetKey).slice();
     let claimed=false,receiptAt=0,order=null,quantitySnapshot;
     try{quantitySnapshot=orderQuantitySnapshot_(presetKey,colors);}catch(error){setOrderSizeMessage_(error.message,true);return;}
     statusChanging_=true;button.disabled=true;
@@ -11660,7 +11689,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         throw Error("품명이 변경됐습니다. 표시된 이름으로 다시 발주해주세요.");
       const actor=nameActor_();
       // Claim this initial order once across tabs. A live snapshot avoids a cold-null transaction.
-      order=buildInitialOrder_(presetKey,colors,code,Date.now(),quantitySnapshot);
+      order=buildInitialOrder_(presetKey,colors,code,Date.now(),quantitySnapshot,selectedSizes);
       order.flow="confirm";
       const ticket=reorder?"r"+(reorder.sequence+1):null;
       if(reorder){order.id="reorder-"+code+"-"+ticket;for(const item of order.items)item.orderType="리오더";}
@@ -11771,8 +11800,8 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
       statusChanging_=false;button.disabled=false;
       document.querySelectorAll(".status-btn").forEach(b=>b.disabled=false);
       if(same()){
-        document.querySelectorAll("[data-order-preset]").forEach(b=>b.disabled=initialOrderLocked_());
-        document.querySelectorAll("#orderQuantityEditor input,#orderQuantityEditor button").forEach(el=>el.disabled=initialOrderLocked_());
+        document.querySelectorAll("[data-order-preset]").forEach(b=>b.disabled=orderEntryLocked_());
+        document.querySelectorAll("#orderQuantityEditor input,#orderQuantityEditor button").forEach(el=>el.disabled=orderEntryLocked_());
         if(!currentInitialOrder_||reorder)updateOrderQuantityTotal_();
       }
     }
@@ -11785,7 +11814,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     try{
       const draft=orderQuantityDraft_(),qty=orderQuantityValue_(document.getElementById("orderQuantityDefault").value);
       draft.defaultQty=qty;
-      for(const color of orderColors_())for(const size of ORDER_SIZE_PRESETS_[draft.preset]?.sizes||[])draft.quantities[orderQuantityKey_(color,size)]=qty;
+      for(const color of orderColors_())for(const size of selectedOrderSizes_(draft.preset))draft.quantities[orderQuantityKey_(color,size)]=qty;
       setOrderSizeMessage_("");renderOrderQuantityEditor_();
     }catch(error){setOrderSizeMessage_(error.message,true);document.getElementById("orderQuantityConfirm").disabled=true;}
   }
@@ -11808,7 +11837,10 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     finally{button.textContent="발주 확정";updateOrderQuantityTotal_();}
   });
   document.getElementById("orderSizePanel").addEventListener("keydown",event=>{
-    if(event.key==="Escape" && !statusChanging_){closeOrderSizePanel_();document.getElementById("newBtn").focus();}
+    if(event.key==="Escape" && !statusChanging_){
+      if(window.AiselProductionFlow){window.AiselProductionFlow.closeQuantity();document.querySelector('#statusBar [data-status="order"]').focus();}
+      else{closeOrderSizePanel_();document.getElementById("newBtn").focus();}
+    }
   });
 
   // v91: 샘플관리는 샘플중으로 통합합니다. 저장된 사진/메모/이력에는 손대지 않습니다.
@@ -13532,7 +13564,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     const input=document.getElementById(id),home=document.createComment('desktop '+id+' field');input.before(home);
     const view=document.createElement('button');view.type='button';view.id=id==='designer'?'mobileDesignerName':'mobileFactoryName';
     view.dataset.contactRole=id==='designer'?'디자이너':'공장';view.className='mobile-contact-name';view.setAttribute('aria-label',(id==='designer'?'디자이너':'공장')+' 이름 수정');headerNames.append(view);
-    const record={input,home,view,label:id==='designer'?'디자이너':'공장'};
+    const record={input,home,view,label:id==='designer'?'디자이너':'공장 이름'};
     view.addEventListener('click',()=>{
       if(id==='designer'&&window.AiselEditorEnhancements)return;
       if(!mobileLayout.matches||namePrintMedia.matches)return;
@@ -13731,7 +13763,11 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     // Both editor PDF outputs omit pricing. Incomplete cost rows do not block printing.
     if(!await confirmLatestPrintSave_()||!current())throw Error('저장 상태를 확인한 뒤 다시 열어주세요.');
   }
-  window.AiselEditorAdapter={preparePdf:prepareWorkorderPdf_,resetQuantity:()=>orderQuantityDrafts_.delete(currentCode),rememberOrders:(code,record)=>{if(currentCode===code)for(const st of [lastSavedState_,editorContentBaseline_])if(st)Object.assign(st,{reorders:record.reorders||null,reorderSequence:record.reorderSequence||0});},state:()=>({code:currentCode,record:lastSavedState_}),setDesigner:name=>{document.getElementById('designer').value=name;fillDesignerPhoneForExactName_();renderHeaderNames_();saveSoon();},save,ready:()=>!loading};
+  window.AiselEditorAdapter={preparePdf:prepareWorkorderPdf_,openQuantities:openOrderSizePanel_,resetQuantity:sequence=>{
+    if(orderQuantityDraft_().reorderSequence!==sequence){
+      orderQuantityDrafts_.delete(currentCode);orderQuantityDraft_().reorderSequence=sequence;
+    }
+  },rememberOrders:(code,record)=>{if(currentCode===code)for(const st of [lastSavedState_,editorContentBaseline_])if(st)Object.assign(st,{reorders:record.reorders||null,reorderSequence:record.reorderSequence||0});},state:()=>({code:currentCode,record:lastSavedState_}),setDesigner:name=>{document.getElementById('designer').value=name;fillDesignerPhoneForExactName_();renderHeaderNames_();saveSoon();},save,ready:()=>!loading};
   mobileUnifiedReady_=true;
   window.addEventListener('beforeprint',()=>placeMobileRecords_(true));
   window.addEventListener('afterprint',()=>placeMobileRecords_());
@@ -18599,7 +18635,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
-<script src="aisel-editor-enhancements.js?v=yard-ink-261208"></script>
+<script src="aisel-editor-enhancements.js?v=order-matrix-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

@@ -326,7 +326,8 @@
   const bar=byId('statusBar'),flowBox=make('section');
   flowBox.id='productionOrderFlow';flowBox.className='noprint';
   (editor.querySelector('.editor-mobile-head')||bar).after(flowBox);
-  flowBox.append(bar,receipt,panel,byId('orderSubmitBar'));
+  flowBox.append(bar,panel,byId('orderSubmitBar'),receipt);
+  stage.setAttribute('aria-controls','orderSizePanel');stage.setAttribute('aria-expanded','false');
   bar.setAttribute('aria-label','제작 상태');bar.setAttribute('role','group');
   const drop=bar.querySelector('[data-status="drop"]');drop.title='드롭 · 제작 중단';drop.setAttribute('aria-label','드롭 · 제작 중단');
   for(const btn of bar.querySelectorAll('[data-status="pdp"],[data-status="sale"]'))btn.hidden=true;
@@ -973,6 +974,46 @@
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-row>.fabric-variant-color {
       display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0}
 
+
+    html:root body #editorView#editorView .editor-mobile-head #mobileProductCode {flex:0 1 auto!important;width:auto!important;min-width:0!important}
+    html:root body #editorView#editorView .editor-mobile-head #catalogHeaderStatus {margin-inline-start:auto!important;flex:none}
+    html:root[data-app-edition] body #editorView#editorView #sheet .manual-modified-date-row {column-gap:4px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .manual-modified-date-row>.mod-label {
+      width:auto!important;flex:0 0 auto!important;margin:0!important;color:#34383c!important;font-weight:700!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .manual-modified-date-row>.header-date-control {padding-inline-start:0!important}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea) {
+      height:28px!important;min-height:28px!important;max-height:28px!important;padding-block:5px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(#sizeSpecRows) {grid-template-rows:auto auto;row-gap:4px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(#sizeSpecRows)>.sec-title {grid-row:1;margin-bottom:0!important;min-height:36px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec>.ss-addrow {display:none!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec>.ss-table-wrap {grid-row:2!important;margin:0!important;max-width:100%;overflow-x:auto}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec th.part-h {width:70px!important;min-width:0!important;white-space:nowrap;padding-inline:1px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #sizeSpecHead #addSizeSpecRow {
+      width:auto!important;min-width:0!important;height:20px!important;min-height:20px!important;vertical-align:middle;
+      margin:0 0 0 3px!important;padding:0 2px!important;gap:1px;line-height:1!important;font-size:10px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(.colhead:nth-of-type(n+4)) th.part-h {width:48px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(.colhead:nth-of-type(n+4)) #addSizeSpecRow span {display:none}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec th.colhead .ss-col-del {box-sizing:border-box;width:22px!important;min-width:22px!important;max-width:22px!important;height:28px!important;min-height:28px!important;margin:0!important;padding:0!important;font-size:16px!important;line-height:1}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec th.colhead .ss-colname {padding-inline:1px 22px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(.colhead:nth-of-type(7)) .ss-table-wrap table {min-width:max(354px,var(--size-table-min))!important}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderSizePanel:not([hidden]) {box-sizing:border-box;min-width:0;max-width:100%;gap:6px;padding:6px 8px!important}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderSizeOptions:not([hidden]) {grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderQuantityEditor {min-width:0;max-width:100%}
+    #productionOrderFlow #customOrderSizeField:not([hidden]) {display:flex;align-items:center;gap:5px;font-size:12px;margin-bottom:6px}
+    #productionOrderFlow #customOrderSizes {flex:1;min-width:0;padding:4px 6px;font-size:13px}
+    #productionOrderFlow #orderQuantityRows {display:block;min-width:0;max-width:100%;overflow-x:auto;border:1px solid #dedcd6;border-radius:3px}
+    #productionOrderFlow #orderQuantityRows:empty {border:0}
+    #orderQuantityRows .order-quantity-table {width:100%;min-width:100%;border-spacing:0;table-layout:auto;font-size:12px}
+    #orderQuantityRows .order-quantity-table :is(th,td) {min-width:48px;padding:3px;border:0;border-right:1px solid #e1dfda;border-bottom:1px solid #e1dfda;text-align:center}
+    #orderQuantityRows .order-quantity-table tr>:last-child {border-right:0}
+    #orderQuantityRows .order-quantity-table tbody tr:last-child>* {border-bottom:0}
+    #orderQuantityRows .order-quantity-table th {background:#f7f7f5;white-space:nowrap;font-weight:600}
+    #orderQuantityRows .order-quantity-table tr>th:first-child {position:sticky;left:0;z-index:1;min-width:54px;max-width:7em;white-space:normal;overflow-wrap:anywhere}
+    #orderQuantityRows .order-quantity-table td input {box-sizing:border-box;width:100%;min-width:40px;height:30px;border:1px solid #d9d7d2;border-radius:3px;background:#fff;text-align:center;font:inherit;appearance:textfield}
+    #orderQuantityRows .order-quantity-table input::-webkit-inner-spin-button {appearance:none}
+    html:root[data-app-edition] body #editorView#editorView[data-receipt-only] #productionOrderFlow :is(#orderSizeOptions,#orderQuantityEditor,#orderSubmitBar,#orderColorEntry){display:none!important}
+    html:root[data-app-edition] body #editorView#editorView[data-receipt-only] #productionOrderFlow #orderSizeContext:not([hidden]){display:block!important}
+
     @media(prefers-reduced-motion:reduce){#measureUnitSwitch::before,#productionOrderFlow #statusBar::before{transition:none}}
 
   }
@@ -1021,19 +1062,26 @@
   }
   let shownCode=null,requestedCode=null,reorder=null;
   function latest(record){return record?.reorders?.['r'+record.reorderSequence]||record?.initialOrder;}
-  function closeQuantity(){delete editor.dataset.quantityOpen;reorder=null;}
+  function closeQuantity(){
+    delete editor.dataset.quantityOpen;delete editor.dataset.receiptOnly;reorder=null;
+    stage.setAttribute('aria-expanded','false');
+  }
+  function toggleQuantity(){
+    if(editor.hasAttribute('data-quantity-open')){closeQuantity();return false;}
+    openQuantity();return editor.hasAttribute('data-quantity-open');
+  }
   function openQuantity(){
     const {code,record}=adapter.state();if(!code||!record||!adapter.ready())return;
     if(shownCode!==code){closeQuantity();shownCode=code;}
     const order=latest(record);
-    if(order&&order.transport!=='confirmed'){closeQuantity();paint();return;}
+    editor.toggleAttribute('data-receipt-only',!!order&&order.transport!=='confirmed');
     if(!editor.hasAttribute('data-quantity-open')){
       const prior=!!order||record.orderCompleted||['pdp','sale'].includes(record.status)||(record.cafe24Done&&!record.catalogRequestAt);
-      reorder=prior?{code,sequence:Number(record.reorderSequence||0)}:null;
-      if(prior)adapter.resetQuantity?.();
+      reorder=prior&&!editor.hasAttribute('data-receipt-only')?{code,sequence:Number(record.reorderSequence||0)}:null;
+      if(reorder)adapter.resetQuantity(reorder.sequence);
     }
     editor.setAttribute('data-quantity-open','');
-    root.openOrderSizePanel_();paint();
+    stage.setAttribute('aria-expanded','true');adapter.openQuantities(editor.hasAttribute('data-receipt-only')?order:null);paint();
   }
 
   // Printing reads a snapshot. Collapsing a row never removes an editable field.
@@ -1049,7 +1097,10 @@
     button.addEventListener('click',()=>selectMeasureUnit(unit));
     unitSwitch.append(button);
   }
-  byId('addSizeSpecRow').textContent='＋ 부위 추가';
+  const addPart=byId('addSizeSpecRow'),partText=make('span','부위 추가');
+  addPart.replaceChildren(d.createTextNode('＋'),partText);
+  addPart.title='부위 추가';addPart.setAttribute('aria-label','부위 추가');
+  byId('partHeaderLabel').after(addPart);
   function syncMeasureUnit(){
     const selected=unitLabel.textContent.toLowerCase()==='inch'?'inch':'cm';
     unitSwitch.dataset.unit=selected;
@@ -1370,9 +1421,13 @@
       print:()=>systemPrint(factoryMode,code)
     });
   }
-  root.AiselProductionFlow={paint,mobilePdf,openPdf,positionNotice,updateNotice,openQuantity,closeQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
+  root.AiselProductionFlow={paint,mobilePdf,openPdf,positionNotice,updateNotice,openQuantity,closeQuantity,toggleQuantity,reorderFor:code=>reorder?.code===code?reorder:null,
     finishReorder(code,record){if(adapter.state().code!==code||!record)return;adapter.rememberOrders?.(code,record);closeQuantity();paint();},print:systemPrint};
-  function titleSave(){if(save.textContent==='발주 확정')save.textContent='저장';}
+  function titleSave(){
+    if(save.textContent==='발주 처리 중')return;
+    const label=reorder?'리오더 확정':'발주 확정';
+    if(save.textContent!==label)save.textContent=label;
+  }
   function paint(){
     const {code,record}=adapter.state(), order=latest(record);
     if(orderCode.textContent!==(code||''))orderCode.textContent=code||'';
@@ -1381,7 +1436,7 @@
     if(statusNote.textContent!==status)statusNote.textContent=status;
     const recorded=!!order||!!record?.orderCompleted;
     editor.toggleAttribute('data-order-recorded',recorded);
-    if(recorded&&!reorder)delete editor.dataset.quantityOpen;
+    if(recorded&&!reorder&&!editor.hasAttribute('data-receipt-only'))closeQuantity();
     const complete=order?.transport==='confirmed';
     const title=order?(record?.reorderSequence?'리오더 저장 완료 · 총 ':'발주 저장 완료 · 총 ')+Number(order.totalQty||0).toLocaleString('ko-KR')+'장':recorded?'기존 발주 내역':'';
     if(heading.textContent!==title)heading.textContent=title;
