@@ -63,6 +63,248 @@
   if(!['staff','owner'].includes(d.documentElement.dataset.appEdition) || !adapter || !editor) return;
   const byId=id=>d.getElementById(id);
   const make=(tag,text)=>{const el=d.createElement(tag);if(text)el.textContent=text;return el;};
+  function mountMaterialNotes(){
+    const memo=byId('materials'),cell=memo.closest('.cell.mat'),title=cell.querySelector('.sec-title');
+    const add=make('button','＋ 추가'),draft=make('textarea'),history=make('div'),legacy=make('details');
+    const records=byId('mobileSampleRecords');
+    add.id='addMaterialNote';add.type='button';add.className='noprint';add.setAttribute('aria-controls','materialNoteDraft');
+    title.append(add);
+    draft.id='materialNoteDraft';draft.className='noprint';draft.hidden=true;
+    draft.placeholder='새 주의사항을 입력하세요';draft.setAttribute('aria-label','새 주의사항');
+    memo.before(draft);
+    history.id='materialNoteHistory';history.className='noprint';memo.after(history);
+    legacy.id='materialLegacyRecords';legacy.className='noprint';legacy.append(make('summary','이전 수정 기록'),records);
+    history.after(legacy);
+    let storageKey='',entry=null,busy=false,lastHistory='';
+    function draftKey(code){
+      const uid=root.AiselAccess?.session?.uid;
+      return code&&uid?'aisel:material-note:'+uid+':'+code:'';
+    }
+    function persist(value,key=storageKey){
+      if(!key)return;
+      try{if(value?.text)sessionStorage.setItem(key,JSON.stringify(value));else sessionStorage.removeItem(key);}catch(_){}
+    }
+    function oldRecords(){
+      legacy.hidden=![...records.children].some(card=>card.querySelector('textarea')?.value.trim()||card.querySelector('img'));
+    }
+    function render(){
+      const {code,record}=adapter.state(),nextKey=draftKey(code);
+      if(storageKey!==nextKey){
+        storageKey=nextKey;entry=null;busy=false;legacy.open=false;
+        try{
+          const saved=nextKey&&JSON.parse(sessionStorage.getItem(nextKey));
+          if(saved?.id && typeof saved.text==='string' && Number.isFinite(saved.at))entry=saved;
+        }catch(_){}
+        if(entry&&(record?.materialNoteRevision===entry.id||record?.materialNoteHistory?.[entry.id])){persist(null);entry=null;}
+      }
+      const editing=!!entry;
+      draft.hidden=!editing;cell.toggleAttribute('data-new-note',editing);
+      if(draft.value!==(entry?.text||''))draft.value=entry?.text||'';
+      draft.readOnly=busy;add.disabled=busy;
+      add.textContent=editing?'취소':'＋ 추가';add.setAttribute('aria-expanded',String(editing));
+      const rows=Object.entries(record?.materialNoteHistory||{}).filter(([id,row])=>id!==record?.materialNoteRevision&&typeof row?.text==='string'&&row.text.trim())
+        .map(([,row])=>row).sort((a,b)=>(b.archivedAt||b.addedAt)-(a.archivedAt||a.addedAt));
+      if(editing&&memo.value.trim())rows.unshift({text:memo.value});
+      const signature=JSON.stringify(rows);
+      if(signature!==lastHistory){
+        lastHistory=signature;history.replaceChildren();
+        for(const row of rows){
+          const article=make('article'),date=row.archivedAt?new Date(row.archivedAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):'';
+          article.append(make('small',date?date+' 보관':row.addedAt?'이전 내용':'기존 내용'),make('p',row.text));
+          history.append(article);
+        }
+      }
+      history.hidden=!rows.length;oldRecords();
+    }
+    add.addEventListener('click',()=>{
+      render();
+      if(busy)return;
+      if(entry){persist(null);entry=null;render();return;}
+      if(!memo.value.trim()){memo.focus();return;}
+      if(!adapter.ready()||!adapter.state().code)return;
+      entry={id:root.crypto.randomUUID(),at:Date.now(),text:''};
+      render();draft.focus();
+    });
+    draft.addEventListener('input',()=>{
+      if(entry){entry.text=draft.value;persist(entry);}
+    });
+    records.addEventListener('input',oldRecords);
+    new MutationObserver(oldRecords).observe(records,{childList:true,subtree:true});
+    async function commit(code,saveEntry){
+      if(!entry||busy||draftKey(code)!==storageKey)return;
+      const item={...entry,text:entry.text.trim()},key=storageKey;
+      if(!item.text||item.text===memo.value.trim()){persist(null);entry=null;render();return;}
+      busy=true;render();
+      try{
+        await saveEntry(code,item);
+        persist(null,key);
+        if(storageKey===key&&entry?.id===item.id)entry=null;
+      }finally{if(storageKey===key){busy=false;render();}}
+    }
+    root.AiselMaterialNotes={commit,render};
+    root.addEventListener('aisel-session-change',render);
+    render();
+  }
+  mountMaterialNotes();
+  function mountFactoryInstructions(){
+    const host=make('div');host.id='factoryInstructionFields';host.className='noprint';
+    byId('materials').closest('.cell.mat').append(host);
+    const addSection=(title)=>{
+      const box=make('section'),head=make('div'),label=make('strong',title);
+      head.className='factory-field-heading';head.append(label);box.append(head);host.append(box);
+      return {box,head};
+    };
+    const {box:messageBox}=addSection('공장 전달사항');
+    const palette=make('div'),rich=make('div'),mirror=make('pre'),message=make('textarea');
+    palette.className='factory-ink-tools';rich.className='factory-rich';
+    mirror.setAttribute('aria-hidden','true');message.id='factoryMessage';message.setAttribute('aria-label','공장 전달사항');
+    message.placeholder='공장에 전달할 내용을 입력하세요';message.rows=3;
+    rich.append(mirror,message);messageBox.append(palette,rich);
+    const inkNames={plain:'기본 · 검정',red:'강조 · 빨강',blue:'사이즈 · 파랑'};
+    let runs=[],ink='plain',groups=[],cache={},activeCode;
+    const read=(id,fallback)=>{
+      try{return JSON.parse(byId(id).value||'null')??fallback;}catch(_){return fallback;}
+    };
+    function write(id,value){
+      const field=byId(id),raw=JSON.stringify(value);
+      if(field.value===raw)return;
+      cache[id]=field.value=raw;field.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    function merge(parts){
+      const result=[];
+      for(const part of parts){
+        if(!part||typeof part.text!=='string'||!part.text)continue;
+        const color=Object.hasOwn(inkNames,part.color)?part.color:'plain';
+        if(result.at(-1)?.color===color)result.at(-1).text+=part.text;
+        else result.push({text:part.text,color});
+      }
+      return result;
+    }
+    function slice(parts,start,end){
+      let offset=0;const result=[];
+      for(const part of parts){
+        const next=offset+part.text.length;
+        if(start<next&&end>offset)result.push({color:part.color,text:part.text.slice(Math.max(0,start-offset),end-offset)});
+        offset=next;
+      }
+      return result;
+    }
+    function paintMessage(){
+      mirror.replaceChildren();
+      for(const part of runs){
+        const span=make('span',part.text);span.dataset.ink=part.color;mirror.append(span);
+      }
+      mirror.append(d.createTextNode('\u200b'));
+      for(const btn of palette.children)btn.setAttribute('aria-pressed',String(btn.dataset.ink===ink));
+    }
+    for(const color of ['red','blue','plain']){
+      const btn=make('button',inkNames[color]);btn.type='button';btn.dataset.ink=color;
+      btn.addEventListener('mousedown',e=>e.preventDefault());
+      btn.onclick=()=>{
+        const a=message.selectionStart,b=message.selectionEnd;ink=color;
+        if(b>a){
+          runs=merge([...slice(runs,0,a),{text:message.value.slice(a,b),color},...slice(runs,b,Infinity)]);
+          write('factoryMessageData',runs);
+        }
+        paintMessage();message.focus();message.setSelectionRange(a,b);
+      };
+      palette.append(btn);
+    }
+    let inputRange=null;
+    message.addEventListener('beforeinput',()=>{inputRange=[message.selectionStart,message.selectionEnd];});
+    message.addEventListener('input',()=>{
+      const before=runs.map(p=>p.text).join(''),after=message.value;
+      let a=0,b=before.length,c=after.length;
+      if(inputRange&&before.slice(0,inputRange[0])===after.slice(0,inputRange[0])&&
+        after.endsWith(before.slice(inputRange[1]))&&after.length>=inputRange[0]+before.length-inputRange[1]){
+        a=inputRange[0];b=inputRange[1];c=after.length-before.length+b;
+      }else{
+        while(a<b&&a<c&&before[a]===after[a])a++;
+        while(b>a&&c>a&&before[b-1]===after[c-1]){b--;c--;}
+      }
+      inputRange=null;
+      runs=merge([...slice(runs,0,a),{text:after.slice(a,c),color:ink},...slice(runs,b,Infinity)]);
+      paintMessage();write('factoryMessageData',runs);
+    });
+    message.addEventListener('scroll',()=>{mirror.scrollTop=message.scrollTop;mirror.scrollLeft=message.scrollLeft;});
+    const {box:usageBox,head:usageHead}=addSection('요척'),more=make('button','＋ 추가'),rows=make('div');
+    more.type='button';more.id='addFactoryUsage';more.setAttribute('aria-label','요척 추가');usageHead.append(more);
+    rows.id='factoryUsageRows';usageBox.append(rows);
+    const sizes=['1번','2번','S','M','L','XL','2XL','3XL'];
+    const blank=()=>({sizes:[],yards:''});
+    function saveRows(){write('factoryUsageData',groups.filter(row=>row.sizes.length||row.yards.trim()));}
+    function choices(){
+      for(const [index,el] of [...rows.children].entries()){
+        for(const btn of el.querySelectorAll('[data-size]')){
+          const size=btn.dataset.size;
+          btn.setAttribute('aria-pressed',String(groups[index].sizes.includes(size)));
+          btn.disabled=groups.some((other,i)=>i!==index&&other.sizes.includes(size));
+        }
+      }
+    }
+    function drawRows(){
+      rows.replaceChildren();
+      groups.forEach((row,index)=>{
+        const line=make('div'),chips=make('div'),amount=make('label'),input=make('input'),remove=make('button','×');
+        line.className='factory-usage-row';chips.className='factory-size-choices';
+        for(const size of sizes){
+          const btn=make('button',size);btn.type='button';btn.dataset.size=size;
+          btn.onclick=()=>{row.sizes=row.sizes.includes(size)?row.sizes.filter(s=>s!==size):sizes.filter(s=>s===size||row.sizes.includes(s));choices();saveRows();};chips.append(btn);
+        }
+        input.type='text';input.inputMode='decimal';input.placeholder='1.5';input.value=row.yards;
+        input.setAttribute('aria-label',(index+1)+'번째 요척 야드 수');
+        input.oninput=()=>{row.yards=input.value;saveRows();};
+        amount.append(input,make('span','야드'));remove.type='button';remove.setAttribute('aria-label',(index+1)+'번째 요척 삭제');
+        remove.onclick=()=>{groups.splice(index,1);if(!groups.length)groups.push(blank());drawRows();saveRows();};
+        line.append(chips,amount,remove);rows.append(line);
+      });choices();
+    }
+    more.onclick=()=>{
+      let idx=groups.findIndex(row=>!row.sizes.length&&!row.yards.trim());
+      if(idx<0){idx=groups.length;groups.push(blank());drawRows();}
+      rows.children[idx]?.querySelector('button:not(:disabled)')?.focus();
+    };
+    const {box:suppliesBox}=addSection('부자재'),supplies=make('textarea');
+    supplies.id='factorySupplies';supplies.rows=3;supplies.placeholder='예) 단추 11.5mm · 포그블루 · 4개';supplies.setAttribute('aria-label','부자재');
+    supplies.oninput=()=>write('factorySuppliesData',supplies.value);suppliesBox.append(supplies);
+    function refresh(){
+      const code=adapter.state().code;
+      if(code!==activeCode){cache={};ink='plain';inputRange=null;activeCode=code;}
+      function changed(id){const raw=byId(id).value;if(cache[id]===raw)return false;cache[id]=raw;return true;}
+      if(changed('factoryMessageData')){const value=read('factoryMessageData',[]);runs=merge(Array.isArray(value)?value:[]);message.value=runs.map(p=>p.text).join('');paintMessage();}
+      if(changed('factoryUsageData')){const value=read('factoryUsageData',[]);groups=(Array.isArray(value)?value:[]).map(row=>({sizes:sizes.filter(s=>row?.sizes?.includes(s)),yards:String(row?.yards??'')}));if(!groups.length)groups=[blank()];drawRows();}
+      if(changed('factorySuppliesData'))supplies.value=String(read('factorySuppliesData',''));
+    }
+    function formatSizes(list){
+      const segments=[];let chunk=[];
+      function flush(){if(chunk.length)segments.push(chunk.length>=3?chunk[0]+'~'+chunk.at(-1):chunk.join('·'));chunk=[];}
+      for(const size of sizes){if(size==='S')flush();if(list.includes(size))chunk.push(size);else flush();}
+      flush();return segments.join('·');
+    }
+    function usage(){
+      return groups.filter(row=>row.sizes.length&&Number(row.yards.trim().replace(',','.'))>0).map(row=>formatSizes(row.sizes)+'　'+row.yards.trim().replace(',','.')+'야드').join('\n');
+    }
+    function validate(){
+      const invalid=groups.findIndex(row=>(row.sizes.length||row.yards.trim())&&(!row.sizes.length||! /^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(row.yards.trim())||Number(row.yards.replace(',','.'))<=0));
+      if(invalid>=0){rows.children[invalid]?.querySelector('input')?.focus();throw Error((invalid+1)+'번째 요척의 사이즈와 야드 수를 입력해주세요.');}
+    }
+    function publicMessage(){
+      const text=runs.map(p=>p.text).join(''),parts=[];let offset=0;
+      for(const line of text.split('\n')){
+        const safe=publicSpecLine(line);
+        if(safe||!line.trim()){
+          if(parts.length)parts.push({text:'\n',color:'plain'});
+          parts.push(...(safe===line.trim()?slice(runs,offset,offset+line.length):[{text:safe,color:'plain'}]));
+        }
+        offset+=line.length+1;
+      }
+      return merge(parts);
+    }
+    refresh();
+    return {refresh,usage,validate,publicMessage,supplies:()=>supplies.value,has:id=>byId(id).value!==''};
+  }
+
+  const instructions=mountFactoryInstructions();root.AiselFactoryInstructions=instructions;
   const stage=byId('statusBar').querySelector('[data-status="order"]');
   const panel=byId('orderSizePanel'), save=byId('orderQuantityConfirm'), quantity=byId('newBtn');
   const factory=byId('factorySaveBtn'), saveWorkorder=byId('printBtn');
@@ -217,6 +459,20 @@
       flex:0 0 auto;width:auto!important;min-width:68px!important;padding-inline:5px!important;gap:2px;
       border:1px solid #ccd3da;border-radius:4px;white-space:nowrap
     }
+    html:root body #editorView #sheet .detail2>.cell.mat{height:auto!important;max-height:none!important;overflow:visible!important}
+    html:root body #editorView #sheet .cell.mat>.sec-title{display:flex!important;align-items:center;justify-content:space-between;gap:8px}
+    html:root body #editorView #addMaterialNote{flex:none;min-height:30px;padding:3px 9px;border:1px solid var(--workorder-editor-line,#dedcd6);border-radius:4px;background:#fff;color:inherit;font:inherit;font-size:13px;white-space:nowrap}
+    html:root body #editorView #sheet .cell.mat[data-new-note]>#materials,
+    html:root body #editorView #sheet #materialNoteDraft[hidden],
+    html:root body #editorView #sheet #materialNoteHistory[hidden],
+    html:root body #editorView #sheet #materialLegacyRecords[hidden],
+    html:root body #editorView #desktopRecordNote{display:none!important}
+    html:root body #editorView #sheet .cell.mat>#materialNoteDraft{box-sizing:border-box;width:100%;min-height:125px;height:160px;padding:10px;border:1px solid #dedcd6;border-radius:4px;font:inherit;line-height:1.6;resize:vertical;color:inherit;background:white}
+    #materialNoteHistory article,#materialLegacyRecords{margin-top:8px;padding-top:8px;border-top:1px solid #dedcd6}
+    #materialNoteHistory small,#materialLegacyRecords summary{color:#656765;font-size:13px}
+    #materialNoteHistory p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+    #materialLegacyRecords summary{cursor:pointer}
+    html:root body #editorView #materialLegacyRecords[open]>#mobileSampleRecords{display:block!important}
     html:root body #editorView#editorView #mobileSampleRecords.changes-folded .mobile-change-text{display:none!important}
     html:root body #editorView#editorView #mobileSampleRecords.changes-folded .changes-toggle-icon{transform:rotate(-90deg)}
     #workorderOutput strong:not(:empty),#workorderOutput .order-output-lines:not(:empty),#productionStatusNote:not(:empty){padding:3px 8px}
@@ -373,6 +629,65 @@
     #sheet .sizespec[data-many-sizes] td:not(.part-cell) .print-table-value{font-size:8pt!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:normal!important;padding-inline:0!important}
   }
 `;
+  style.textContent+=`  @media screen{
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer:has(#workorderFabricWidth){
+      display:grid!important;grid-template-columns:minmax(0,26fr) minmax(0,45fr) minmax(0,29fr)!important;gap:2px 5px!important}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer:has(#fabricSampleColor){
+      display:grid!important;grid-template-columns:minmax(0,40fr) minmax(0,60fr)!important;gap:2px 5px!important}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-field-label{
+      position:static!important;width:auto!important;height:auto!important;overflow:visible;clip-path:none!important;font-size:12px;font-weight:500}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer>label{grid-row:1!important}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer>:is(input,textarea){grid-row:2!important}
+    html:root body #editorView#editorView #orderFabricPosition :is(#workorderFabricWidth,label[for="workorderFabricWidth"]){grid-column:3!important}
+    html:root body #editorView#editorView #orderFabricPosition :is(#blend,label[for="blend"]){grid-column:1!important}
+    html:root body #editorView#editorView #orderFabricPosition :is(#fabricSampleColor,label[for="fabricSampleColor"]){grid-column:2!important}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea){
+      box-sizing:border-box;width:100%!important;min-width:0!important;font-family:inherit!important;font-size:14px!important;line-height:1.35!important;border:1px solid #dedcd6!important;border-radius:3px!important;background:#f7ecee!important;padding:6px!important;height:36px!important}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSampleColor,.fabric-variant-fields textarea){
+      height:auto!important;min-height:36px!important;max-height:none!important;resize:vertical;field-sizing:content}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields{grid-template-columns:repeat(12,minmax(0,1fr))!important;align-items:start;gap:4px!important}
+    #orderFabricPosition .fabric-variant-fields [data-property=supplier]{grid-column:span 3}
+    #orderFabricPosition .fabric-variant-fields [data-property=name]{grid-column:span 5}
+    #orderFabricPosition .fabric-variant-fields [data-property=width]{grid-column:span 4}
+    #orderFabricPosition .fabric-variant-fields [data-property=blend]{grid-column:span 5}
+    html:root body #editorView #orderFabricPosition .fabric-variant-fields [data-property=sampleColor]{grid-column:span 7}
+    #editorView #factoryInstructionFields{display:grid;gap:12px;margin-top:12px;min-width:0}
+    #factoryInstructionFields>section{padding-top:9px;border-top:1px solid #dedcd6;min-width:0}
+    #factoryInstructionFields .factory-field-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;min-height:28px}
+    #factoryInstructionFields :is(button,input,textarea){font:inherit}
+    #factoryInstructionFields button{border:1px solid #dedcd6;background:#fff;color:#383a3b;border-radius:4px;min-height:32px;padding:3px 8px;font-size:13px;cursor:pointer}
+    #factoryInstructionFields .factory-ink-tools{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px}
+    #factoryInstructionFields button[aria-pressed=true]{background:#efeeec;border-color:#888681;font-weight:600}
+    #factoryInstructionFields button:disabled{opacity:.35;cursor:default}
+    #factoryInstructionFields .factory-rich{position:relative;min-height:92px;border:1px solid #dedcd6;border-radius:4px;background:white;overflow:hidden}
+    html:root body #editorView #sheet #factoryInstructionFields .factory-rich :is(pre,textarea){
+      box-sizing:border-box;width:100%!important;margin:0!important;border:0!important;padding:8px!important;
+      font:400 15px/1.5 inherit;font-family:inherit!important;font-size:15px!important;font-weight:400!important;
+      line-height:1.5!important;letter-spacing:normal!important;white-space:pre-wrap!important;overflow-wrap:anywhere;word-break:normal;tab-size:4}
+    #factoryInstructionFields pre{min-height:92px;pointer-events:none}
+    html:root body #editorView #sheet #factoryInstructionFields textarea#factoryMessage{
+      position:absolute;inset:0;height:100%!important;min-height:0!important;max-height:none!important;resize:none;overflow:hidden;
+      color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:#212121;background:transparent!important}
+    #factoryInstructionFields #factoryMessage::placeholder{color:#858587;-webkit-text-fill-color:#858587}
+    #factoryInstructionFields .factory-rich:focus-within{outline:1px solid #8c8a86}
+    #factoryInstructionFields [data-ink=red]{color:#bd2735}
+    #factoryInstructionFields [data-ink=blue]{color:#2059aa}
+    #factoryInstructionFields [data-ink=plain]{color:#292929}
+    html:root body #editorView #sheet #factoryInstructionFields #factorySupplies{box-sizing:border-box;width:100%;min-height:70px!important;height:80px!important;border:1px solid #dedcd6;border-radius:4px;padding:8px;font-size:15px;resize:vertical}
+    #factoryInstructionFields .factory-usage-row{display:grid;grid-template-columns:minmax(0,1fr) 83px 28px;gap:5px;align-items:center;margin-top:5px}
+    #factoryInstructionFields .factory-size-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+    #factoryInstructionFields .factory-size-choices button{padding:1px 2px;min-width:0}
+    #factoryInstructionFields .factory-usage-row label{display:flex;gap:3px;align-items:center;font-size:12px;white-space:nowrap}
+    #factoryInstructionFields .factory-usage-row input{box-sizing:border-box;min-width:0;width:100%;height:32px;padding:3px;border:1px solid #dedcd6;border-radius:4px}
+    @media(min-width:900px){#factoryInstructionFields .factory-size-choices{grid-template-columns:repeat(8,minmax(0,1fr))}}
+  }
+  @media print{
+    #factoryMainSheet .fm-notes{min-height:49mm;flex:none;border-top:.6pt solid #777;padding:3mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    #factoryMainSheet .fm-notes [data-ink=red]{color:#bd2735!important}
+    #factoryMainSheet .fm-notes [data-ink=blue]{color:#2059aa!important}
+    #factoryMainSheet .fm-notes [data-ink=plain]{color:#171717!important}
+  }
+`;
   d.head.append(style);
   const fabric=byId('fabricSupplierField').closest('.cell'),home=d.createComment('A4 fabric position'),slot=make('div');
   slot.id='orderFabricPosition';slot.className='noprint';fabric.before(home);
@@ -505,9 +820,9 @@
   }
   function factoryMaterials(){
     const data=root.AiselFabricVariants?.parse?.(val('fabricVariantsData'))||{};
-    const fabrics=[{supplier:val('fabricSupplierField'),name:val('fabricNameField'),blend:val('blend'),sampleColor:val('fabricSampleColor')||data.sampleColor},...(data.rows||[])];
+    const fabrics=[{supplier:val('fabricSupplierField'),name:val('fabricNameField'),width:val('workorderFabricWidth'),blend:val('blend'),sampleColor:val('fabricSampleColor')||data.sampleColor},...(data.rows||[])];
     const supplies=[],swatches=[],usage=[],notes=[];
-    const fabricNames=fabrics.map(row=>[row.name,row.blend].map(x=>publicSpecLine(String(x||''))).filter(Boolean).join(' · ')).filter(Boolean);
+    const fabricNames=fabrics.map(row=>[row.name,row.width?'폭 '+String(row.width).replace(/\s*(?:인치|inch(?:es)?|["″”])\s*$/i,'')+'인치':'',row.blend].map(x=>publicSpecLine(String(x||''))).filter(Boolean).join(' · ')).filter(Boolean);
     for(const row of fabrics)if(row.sampleColor)swatches.push(publicSpecLine(row.sampleColor));
     for(const raw of val('materials').split(/\r?\n/)){
       const line=publicSpecLine(raw);if(!line)continue;
@@ -530,9 +845,9 @@
     const revisions=[...d.querySelectorAll('#mobileSampleRecords .mobile-change-text')].map(n=>n.value.trim()).filter(Boolean);
     const last=revisions[revisions.length-1]||'';
     const correction=last.split(/\r?\n/).map(publicSpecLine).filter(Boolean).join('\n');
-    if(correction&&!notes.includes(correction))notes.unshift(correction);
+    if(!byId('materials').dataset.noteRevision&&correction&&!notes.includes(correction))notes.unshift(correction);
     const unique=items=>[...new Set(items.filter(Boolean))].join('\n');
-    return {supplier:unique(fabrics.map(row=>row.supplier)),fabrics:unique(fabricNames),usage:unique(usage),supplies:unique(supplies),swatches:unique(swatches),notes:unique(notes)};
+    return {supplier:unique(fabrics.map(row=>row.supplier)),fabrics:unique(fabricNames),usage:instructions.has('factoryUsageData')?instructions.usage():unique(usage),supplies:instructions.has('factorySuppliesData')?instructions.supplies().split(/\r?\n/).map(publicSpecLine).filter(Boolean).join('\n'):unique(supplies),swatches:unique(swatches),notes:unique(notes)};
   }
   async function loadFactoryDrawing(forPdf){
     const box=byId('ph1'),image=box.querySelector('img');
@@ -560,8 +875,8 @@
   }
   function renderFactorySheet(page,drawing){
     const {columns,rows}=measurements(),facts=factoryMaterials();
-    const nativeParts=['어깨','가슴','허리','엉덩이','목둘레','밑단둘레','암홀','소매길이','소매밑단','앞밑위','뒷밑위','총기장','목넓이','목깊이','끈길이'];
-    const aliases={'어깨단면':'어깨','가슴단면':'가슴','허리단면':'허리','엉덩이단면':'엉덩이','소매기장':'소매길이','총장':'총기장'};
+    const nativeParts=root.AiselEditorValues.defaultMeasureParts;
+    const aliases={'어깨단면':'어깨','가슴단면':'가슴','허리단면':'허리','엉덩이단면':'엉덩이','소매기장':'소매길이','총장':'총기장','앞미디':'앞밑위','뒷미디':'뒷밑위'};
     const standard=nativeParts.map(part=>({part,values:[]})),additional=[];
     for(const row of rows){
       if(!row.values.some(Boolean))continue;
@@ -586,7 +901,11 @@
     const space=make('div');space.className='fm-space';
     if(drawing)space.append(drawing);
     left.append(meta,space);
-    if(facts.notes){const note=make('div',facts.notes);note.className='fm-notes';left.append(note);}
+    const note=make('div');note.className='fm-notes';
+    if(instructions.has('factoryMessageData')){
+      for(const part of instructions.publicMessage()){const span=make('span',part.text);span.dataset.ink=part.color;note.append(span);}
+    }else note.textContent=facts.notes;
+    left.append(note);
     const materials=factoryTable('fm-materials');
     for(const pair of [['원단',facts.fabrics],['요척',facts.usage],['부자재',facts.supplies]])factoryRow(materials,pair);
     left.append(materials);
@@ -610,6 +929,7 @@
     const current=()=>adapter.ready()&&adapter.state().code===code&&root.AiselAccess?.session?.uid===uid&&root.AiselAccess?.session?.active!==false;
     if(!current())return;
     if(factoryMode){
+      try{instructions.validate();}catch(error){root.alert(error.message);return;}
       let drawing;
       try{drawing=await loadFactoryDrawing(false);}
       catch(error){if(current())root.alert(error.message);return;}
@@ -640,6 +960,7 @@
   function openPdf(factoryMode){
     const {code}=adapter.state();
     if(!code||!adapter.ready())return;
+    if(factoryMode){try{instructions.validate();}catch(error){root.alert(error.message);return;}}
     const title=factoryMode?'공장용 PDF · 원가 제외':'최종본 PDF · 원가 포함';
     const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
     const date=(val('manualCreatedDate')||today).replace(/-/g,'').slice(2);
@@ -686,7 +1007,7 @@
   new MutationObserver(paint).observe(quantity,{attributes:true,attributeFilter:['data-transport','aria-pressed']});
   new MutationObserver(titleSave).observe(save,{childList:true});
   const enhancements=root.AiselEditorEnhancements;
-  if(enhancements){const previous=enhancements.refresh;enhancements.refresh=function(...args){previous.apply(this,args);paint();};}
+  if(enhancements){const previous=enhancements.refresh;enhancements.refresh=function(...args){previous.apply(this,args);root.AiselMaterialNotes.render();instructions.refresh();paint();};}
   root.addEventListener('aisel-workorder-detached',()=>{shownCode=null;requestedCode=null;nextFactoryPrint=null;factoryPage.replaceChildren();statusNote.textContent='';closeQuantity();delete editor.dataset.orderRecorded;heading.textContent='';details.textContent='';});
   root.addEventListener('beforeprint',()=>{
     // Safari can omit afterprint. A later Share > Print always starts a fresh job.

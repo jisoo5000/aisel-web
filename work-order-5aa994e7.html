@@ -5508,8 +5508,8 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=order-options-261204"></script>
-<script src="aisel-fabric-variants.js?v=production-261203c"></script>
+<script src="aisel-editor-values.js?v=factory-form-261208"></script>
+<script src="aisel-fabric-variants.js?v=factory-form-261208"></script>
 <script src="aisel-size-costs.js?v=295-harness"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
@@ -6219,7 +6219,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   }
 
   const productionSpec_ = ["staff","owner"].includes(document.documentElement.dataset.appEdition);
-  const SIZESPEC_DEFAULT_VERSION = productionSpec_ ? 6 : 4;
+  const SIZESPEC_DEFAULT_VERSION = productionSpec_ ? 7 : 4;
   const SIZESPEC_DEFAULT = {
     cols: ["1(SM)","2(LXL)"],
     parts: ["총장","어깨단면","앞품","뒤품","가슴단면","목넓이","앞목깊이","뒷목깊이","밑단단면","사선 A.H","소매기장","소매단면","소매부리",
@@ -6937,6 +6937,40 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       if(button.dataset.busyFor===code){delete button.dataset.busyFor;button.disabled=false;}
     }
   });
+  async function appendMaterialNote_(code, entry){
+    const ref=woRef,session=window.AiselAccess?.session?.uid;
+    const currentEditor=()=>code===currentCode && ref===woRef && !loading && session===window.AiselAccess?.session?.uid;
+    if(!ref||!currentEditor()||!lastSavedState_)throw Error("작업지시서를 다시 연 뒤 저장해주세요.");
+    const prior=lastSavedState_,history=prior.materialNoteHistory||{},previousId=prior.materialNoteRevision||'original';
+    if(history[entry.id]||prior.materials===entry.text)return;
+    const at=Date.now();
+    const manual=validDateInput_(prior.modifiedDate);
+    const dates=manual?datePartsFromInput_(manual):modificationDateParts_(at);
+    const fields={materials:entry.text,materialNoteRevision:entry.id,updatedAt:at,...dates};
+    const additions={[entry.id]:{text:entry.text,addedAt:at}};
+    if(String(prior.materials||'').trim()){
+      additions[previousId]={...history[previousId],text:prior.materials,archivedAt:at};
+    }
+    // Each submitted note has its own child. Concurrent additions survive, and the
+    // atomic write sends only the new text and predecessor, never drawings or the full log.
+    const patch={...fields};
+    for(const [id,note] of Object.entries(additions))patch['materialNoteHistory/'+id]=note;
+    await ref.update(patch);
+    if(!currentEditor())return;
+    const latest=lastSavedState_||prior;
+    if(latest.materialNoteHistory?.[entry.id] && latest.materialNoteRevision!==entry.id)return;
+    const saved={...latest,...fields,materialNoteHistory:{...latest.materialNoteHistory,...additions}};
+    const memo=$("#materials");
+    memo.value=entry.text;memo.dataset.noteRevision=entry.id;fabricMemoLastText_=memo.value;
+    for(const state of [lastSavedState_,editorContentBaseline_]){
+      if(state)Object.assign(state,fields,{materialNoteHistory:saved.materialNoteHistory});
+    }
+    for(const [key,value] of Object.entries(dates))document.getElementById(key).value=value;
+    refreshModifiedDateInput_();
+    await writeIndexIfChanged_(code,saved);
+    window.dispatchEvent(new CustomEvent("aisel-access-workorders-changed"));
+    if(window.AiselSheetBridge)Promise.resolve(window.AiselSheetBridge.sync(code,at)).catch(()=>{});
+  }
   async function confirmLatestPrintSave_(){
     // Navigation's durable save barrier also rejects a newer keystroke or a
     // switched workorder while waiting. Retry only new edits, never failures.
@@ -6970,6 +7004,10 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       if(!stillOpen())return;
       if(!saveOnly && window.validateCostPrint_ && !window.validateCostPrint_("인쇄"))return;
       if(!await confirmLatestPrintSave_()||!stillOpen())return;
+      if(saveOnly && window.AiselMaterialNotes){
+        await window.AiselMaterialNotes.commit(code,appendMaterialNote_);
+        if(!stillOpen())return;
+      }
       window.AiselEditorEnhancements?.collapseChanges?.();
       if(saveOnly){
         registrationNotice_("작업지시서를 저장했습니다.",true);
@@ -7045,6 +7083,11 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     // 2026-08-13 추가: 원단정보 섹션 7개 칸. 예전에는 구글시트로만 보내고 앱에는 저장되지 않아
     // 새로고침하거나 다른 작지로 옮기면 입력값이 전부 사라졌음. 이제 다른 칸과 똑같이 자동저장됨.
     "fabricSupplier","fabricName","fabricPrice","fabricWidth","fabricSwatchNo","fabricBlend","fabricSupplierPhone","fabricNegoPrice"];
+  const factoryTextFields_=productionSpec_?['factoryMessageData','factoryUsageData','factorySuppliesData']:[];
+  for(const id of factoryTextFields_){
+    const field=document.createElement('input');field.type='hidden';field.id=id;
+    document.getElementById('editorView').append(field);TXT_IDS.push(id);
+  }
   window.AiselSalesAvailability.mount(document);
   let loading = false;
   let lastSentJSON = null;   // 내가 방금 보낸 내용 (그대로 되돌아오면 다시 그릴 필요 없음)
@@ -7516,7 +7559,9 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   }
   function syncFabricFromMemo_(chosen,force=false,allowCostAuto=true,approvedKey=null,approvedRow=null){
     if(loading)return;
-    const text=$("#materials").value,parsed=parseFabricMemo_(text);
+    const memo=$("#materials");
+    if(memo.dataset.noteRevision){$("#fabricMemoActions").hidden=true;delete $("#fabricMemoActions").dataset.signature;return;}
+    const text=memo.value,parsed=parseFabricMemo_(text);
     const candidate=chosen||parsed.candidates.find(c=>fabricMemoSync_.selectedKey===c.supplier+"|"+c.name)||parsed.selected;
     const panel=$("#fabricMemoActions");
     if(chosen)fabricMemoSync_.selectedKey=chosen.supplier+"|"+chosen.name;
@@ -8380,6 +8425,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     // 방금 열기만 해도 "수정됨"으로 찍히는 버그가 있었음 → 직접 함수만 호출해서 화면만 갱신하고 저장은 안 걸리게 함)
     if(window.refreshCopygenOutput_) window.refreshCopygenOutput_();
     $("#materials").value = st.materials || "";
+    $("#materials").dataset.noteRevision=st.materialNoteRevision||"";
     fabricMemoLastText_=$("#materials").value;
     pumInput.dataset.auto = st.pumAuto || "1";
     currentInitialOrder_ = st.initialOrder && typeof st.initialOrder === "object" ? JSON.parse(JSON.stringify(st.initialOrder)) : null;
@@ -11254,6 +11300,9 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     nameReviewState_=null;renderNameReview_();
     $("#fabricVariantsData").value="";fabricVariants_.refresh();$("#costSizeNote").value="";$("#costVariantsData").value="";sizeCosts_.refresh();
     $("#materials").value="";
+    delete $("#materials").dataset.noteRevision;
+    for(const id of factoryTextFields_)document.getElementById(id).value='';
+    window.AiselFactoryInstructions?.refresh();
     fabricMemoLastText_="";
     fabricMemoSync_={};$("#fabricMemoActions").hidden=true;delete $("#fabricMemoActions").dataset.signature;
     $("#fabricExpectedArrivalDate").value=""; $("#fabricActualArrivalDate").value=""; $("#fabricDelayReason").value="";
@@ -13637,7 +13686,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       if(desktopSheet.parentElement!==desktopWorkspace)desktopWorkspace.prepend(desktopSheet);
       for(const {node} of outerSections)if(!(window.AiselProductionFlow&&node.id==='refPanel')&&node.parentElement!==desktopPanel)desktopPanel.insertBefore(node,desktopPhotoActions);
       if(!window.AiselProductionFlow && colorSection.parentElement!==desktopPanel)desktopPanel.insertBefore(colorSection,desktopPhotoActions);
-      if(mobileRecords.parentElement!==desktopPanel)desktopPanel.append(mobileRecords);
+      if(!window.AiselMaterialNotes && mobileRecords.parentElement!==desktopPanel)desktopPanel.append(mobileRecords);
     }else{
       if(desktopSheet.parentElement===desktopWorkspace)sheetHome.after(desktopSheet);
       for(const {node,home} of outerSections)if(node.parentElement===desktopPanel)home.after(node);
@@ -13656,9 +13705,9 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       const fabric=document.getElementById('fabricSupplierField').closest('.cell');
       if(!window.AiselProductionFlow && colorSection.parentElement!==fabric)fabric.append(colorSection);
     }else if(!window.AiselProductionFlow){colorHome.after(colorSection);}
-    finalSpec.placeholder=screen?'회의·재샘플 수정을 반영한 최종 제작 사양\n예) 총장 58cm / 소매통 22cm / 단추 3개 / 안감 없음':desktopSpecHint;
-    finalTitle.textContent=screen?'봉제 재단 주의사항 / swatch / 라벨 (최종)':desktopFinalTitle;
-    finalTip.textContent=screen?'회의·재샘플 수정을 반영한 최종 제작 사양':desktopFinalTip;
+    finalSpec.placeholder=productionSpec_&&screen?'봉제·재단 주의사항을 입력하세요':screen?'회의·재샘플 수정을 반영한 최종 제작 사양\n예) 총장 58cm / 소매통 22cm / 단추 3개 / 안감 없음':desktopSpecHint;
+    if(!productionSpec_)finalTitle.textContent=screen?'봉제 재단 주의사항 / swatch / 라벨 (최종)':desktopFinalTitle;
+    finalTip.textContent=screen?(productionSpec_?'':'회의·재샘플 수정을 반영한 최종 제작 사양'):desktopFinalTip;
     if(!mobile)finishHeaderNameEdits_();
     if(screen===mobileRecordsActive){renderHeaderNames_();renderMobileSampleDate_();return;}
     const active=document.activeElement;
@@ -18543,7 +18592,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=mobile-pdf-261208"></script>
-<script src="aisel-editor-enhancements.js?v=factory-drawing-261208"></script>
+<script src="aisel-editor-enhancements.js?v=factory-form-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

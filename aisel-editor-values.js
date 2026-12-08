@@ -27,24 +27,26 @@
  function color(value){const s=String(value||'').trim(),stripe=stripeColors(s);return stripe?stripe.join('·')+' 스트라이프':s;}
  function validCode(value){return /^AS-\d{2}[A-Z]{1,2}-(?:BL|SH|HT|LT|SL|KT|KN|CD|OP|SK|WSK|PT|CP|DN|JK|CT|VT|SET|OPS|SC)-\d{3,6}$/.test(value)&&Number(value.split('-').at(-1))>0;}
   const previousMainParts_=["어깨","가슴","허리","엉덩이","목둘레","밑단둘레","암홀","소매길이","소매밑단","앞밑위","뒷밑위","총기장","목넓이","목깊이","끈길이"];
-  const defaultMeasureParts=["총기장","어깨","가슴","허리","소매길이","끈길이","암홀","소매밑단","엉덩이","밑단둘레","앞밑위","뒷밑위","목둘레","목넓이","목깊이"];
+  const previousEditorParts_=["총기장","어깨","가슴","허리","소매길이","끈길이","암홀","소매밑단","엉덩이","밑단둘레","앞밑위","뒷밑위","목둘레","목넓이","목깊이"];
+  const defaultMeasureParts=["총기장","허리","엉덩이","앞밑위","뒷밑위","밑단둘레","어깨","가슴","암홀","소매길이","소매밑단","목둘레","목넓이","목깊이","끈길이"];
   function orderedMeasureRows(st,legacySpecParts_){
     const defaults=()=>defaultMeasureParts.map(part=>({part,values:[]}));
     if(!Array.isArray(st.sizeSpec))return defaults();
     const rows=st.sizeSpec.map(r=>({part:r?.part||"",values:r?.values||[]}));
     // Upgrade only a recognizable template. Keep each measurement with its original label.
     const startsWith=parts=>parts.every((part,i)=>rows[i]?.part===part);
-    if(startsWith(previousMainParts_)){
-      return defaultMeasureParts.map(part=>rows[previousMainParts_.indexOf(part)]).concat(rows.slice(previousMainParts_.length));
+    for(const template of [previousMainParts_,previousEditorParts_]){
+      if(startsWith(template))return defaultMeasureParts.map(part=>rows[template.indexOf(part)]).concat(rows.slice(template.length));
     }
-    if(!startsWith(legacySpecParts_))return rows;
+    const aliases={"총장":"총기장","어깨단면":"어깨","가슴단면":"가슴","허리단면":"허리","소매기장":"소매길이","엉덩이단면":"엉덩이","앞미디":"앞밑위","뒷미디":"뒷밑위"};
+    const rank=row=>{const name=row.part.replace(/\s/g,'');const index=defaultMeasureParts.indexOf(aliases[name]||name);return index<0?100:index;};
+    if(!startsWith(legacySpecParts_))return rows.sort((a,b)=>rank(a)-rank(b));
     const standard=rows.slice(0,legacySpecParts_.length),custom=rows.slice(legacySpecParts_.length);
     if(standard.every(r=>!r.values.some(v=>String(v??"").trim()))){
       const customNames=new Set(custom.map(r=>r.part));
       return defaults().filter(r=>!customNames.has(r.part)).concat(custom);
     }
-    const aliases={"총장":"총기장","어깨단면":"어깨","가슴단면":"가슴","허리단면":"허리","소매기장":"소매길이","엉덩이단면":"엉덩이"};
-    const rank=row=>{const index=defaultMeasureParts.indexOf(aliases[row.part]||row.part);return index<0?100:index;};
+
     const strap=custom.find(row=>row.part.replace(/\s/g,"")==="끈길이");
     standard.push(strap||{part:"끈길이",values:[]});
     return standard.sort((a,b)=>rank(a)-rank(b)).concat(custom.filter(row=>row!==strap));
