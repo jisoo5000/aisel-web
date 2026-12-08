@@ -13,8 +13,12 @@
    plus.textContent='＋ 다른 사이즈 원가 추가';
    plus.setAttribute('aria-label','다른 사이즈 원가 추가');
    plus.title='현재 원가표를 복사해 다른 사이즈의 원가를 계산합니다';
-   actions.append(size,plus);
-   head.append(printSize,actions);
+   head.append(printSize,size);
+   const addLine=d.getElementById('addLine');
+   addLine.type='button';addLine.classList.add('noprint');
+   addLine.title='원단·부자재 항목 추가';addLine.setAttribute('aria-label',addLine.title);
+   base.querySelector('.cost-table th.h-nm').append(addLine);
+   actions.append(plus);base.querySelector('.lines-scroll').append(actions);
   }else head.append(size,printSize,plus);
   const field=make('input');field.id='costVariantsData';field.type='hidden';d.getElementById('editorView').append(field);
   const list=make('div','size-cost-list noprint');base.after(list);

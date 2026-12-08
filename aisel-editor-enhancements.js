@@ -696,8 +696,8 @@
     /* Keep the underlying workorder and its print layout in their original document order. */
     html[data-app-edition] #editorView {--editor-control-height:32px;--editor-inset:8px;--editor-text:#34383c;--editor-muted:#6c727c;--editor-hint-size:11px;--editor-active:#f0f0ef}
     html:root[data-app-edition] body #editorView #sheet>.photos {
-      display:grid!important;grid-template-columns: minmax(0,32fr) minmax(0,68fr) 24px!important;
-      grid-template-rows:auto auto auto auto!important;align-items:start;gap:4px 6px!important;
+      display:grid!important;grid-template-columns:minmax(0,40fr) minmax(0,60fr)!important;
+      grid-template-rows:auto auto auto!important;align-items:start;gap:3px 6px!important;
       padding:8px var(--editor-inset)!important;height:auto!important;max-height:none!important}
     html:root[data-app-edition] body #editorView #sheet>.photos>.photos-right,
     html:root[data-app-edition] body #editorView #sheet>.photos #costCell,
@@ -708,27 +708,42 @@
       box-sizing:border-box;min-width:0;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
       padding:0 6px 0 0!important;border:0!important;border-right:1px solid var(--workorder-editor-line)!important;border-bottom:1px solid var(--workorder-editor-line)!important}
     html:root[data-app-edition] body #editorView #sheet #ph1>.tag {order:0;position:static!important;margin:0 0 4px!important;min-height:24px!important;height:24px!important}
-    html:root[data-app-edition] body #editorView #sheet #ph1>:is(img,.ph) {order:1;width:100%!important;height:116px!important;max-height:116px!important;object-fit:contain!important;position:static!important;margin:0!important}
+    html:root[data-app-edition] body #editorView #sheet #ph1>:is(img,.ph) {order:1;width:100%!important;height:clamp(136px,36vw,150px)!important;max-height:150px!important;object-fit:contain!important;position:static!important;margin:0!important}
     html:root[data-app-edition] body #editorView #sheet #ph1>.photo-src {order:2;position:static!important;display:flex!important;flex-flow:row nowrap!important;gap:2px!important;width:100%!important;margin:4px 0 0!important;transform:none}
     html:root[data-app-edition] body #editorView #sheet #ph1>.photo-src>button {flex:1 1 auto;width:auto!important;min-width:0!important;max-width:none!important;height:26px!important;min-height:26px!important;padding:0!important;font-size:10px!important;white-space:nowrap}
     html:root[data-app-edition] body #editorView #sheet #costCell>.size-cost-heading>span:first-child {grid-area:1/2/2/-1;justify-self:start;display:flex;align-items:center;min-height:28px!important;height:28px!important}
-    html:root[data-app-edition] body #editorView #sheet #costCell>.cost-fixed {
-      grid-area:2/2/3/-1;display:flex!important;flex-direction:column;min-width:0;gap:2px;margin:0!important;--aisel-cost-summary-width:68%}
-    html:root[data-app-edition] body #editorView #sheet #costCell .fixed-row:not(.fixed-loss-row) {grid-template-columns:minmax(4ch,1fr) minmax(0,68%)!important}
-    html:root[data-app-edition] body #editorView #sheet .cost-fixed>.total-row {order:-2}
-    html:root[data-app-edition] body #editorView #sheet .cost-fixed>#ownerRetailRow {order:-1}
-    html:root[data-app-edition] body #editorView #sheet #costCell .size-cost-actions {display:contents}
-    html:root[data-app-edition] body #editorView #sheet #costCell .size-cost-actions>.size-cost-add {
-      grid-area:1/2/2/-1;justify-self:end;align-self:center}
-    html:root[data-app-edition] body #editorView #sheet #costCell #costSizeNote {
-      grid-area:3/1/4/-1;justify-self:start;align-self:center;min-width:0!important;width:122px!important;max-width:100%!important;margin:0!important}
-    html:root[data-app-edition] body #editorView #sheet #costCell #costSizeNote:not(:placeholder-shown) {width:100%!important;max-width:260px!important}
-    html:root[data-app-edition] body #editorView #sheet :is(.size-cost-actions,.size-cost-card .size-cost-heading)>.size-cost-add {
+
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell>.cost-fixed {
+      grid-area:2/2/3/-1;display:flex!important;flex-direction:column;min-width:0;gap:2px!important;margin:0!important;--aisel-cost-summary-width:calc(100% - 44px)}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>.total-row {order:-2}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>#ownerRetailRow {order:-1}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>:is(.fixed-row,.total-row,#ownerRetailRow) {
+      box-sizing:border-box;height:30px!important;min-height:30px!important;padding-block:0!important;margin:0!important;column-gap:0!important;
+      grid-template-columns:44px minmax(0,1fr)!important;align-items:center!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>#ownerRetailRow {grid-template-columns:44px minmax(0,1fr) 24px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>.fixed-loss-row {height:24px!important;min-height:24px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed :is(#totalView,#targetThreshold,.mobile-retail-unit,.nego-fixed,.cost-pair,.cost-pair input) {
+      box-sizing:border-box;height:30px!important;min-height:30px!important;padding-block:0!important;margin-block:0!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed :is(#totalView,.mobile-retail-unit) {align-content:center}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed .k,html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed label {white-space:nowrap}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell #costSizeNote {
+      grid-area:1/2/2/-1;justify-self:end;align-self:start;box-sizing:border-box;height:28px!important;min-height:28px!important;padding:6px 0!important;line-height:16px!important;min-width:0!important;width:min(124px,calc(100% - 62px))!important;
+      max-width:100%!important;margin:0!important;text-align:right!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell>.lines-scroll {grid-area:3/1/4/-1;min-width:0;width:100%;margin:0!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .size-cost-actions {display:block;margin-top:4px}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .size-cost-actions>.size-cost-add {
+      display:block!important;box-sizing:border-box;width:100%!important;max-width:none!important;min-width:0!important;white-space:nowrap!important;height:28px!important;margin:0!important;border:1px solid var(--workorder-editor-line)!important;
+      border-radius:3px;background:#f5f5f4!important;color:var(--editor-text)!important;font:600 12px/16px var(--aisel-font);cursor:pointer}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-table .h-nm #addLine {
+      display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle;width:24px!important;min-width:24px!important;
+      height:24px!important;min-height:24px!important;padding:0!important;margin:0 0 0 3px!important;background:white!important;
+      color:var(--editor-text)!important;border:1px solid var(--workorder-editor-line)!important;border-radius:3px;font-size:0!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-table .h-nm #addLine::after {content:'＋';font:600 13px/1 var(--aisel-font)}
+    html:root[data-app-edition] body #editorView #sheet .size-cost-card .size-cost-heading>.size-cost-add {
       display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;width:auto!important;min-width:0!important;
       height:28px!important;min-height:28px!important;margin:0!important;padding:0 8px!important;border:1px solid #d5d7d8!important;border-radius:3px;
       color:var(--editor-text)!important;background:#f2f2f1!important;font-family:inherit;font-size:11px!important;
       line-height:16px!important;font-weight:600;white-space:nowrap;cursor:pointer}
-    html:root[data-app-edition] body #editorView #sheet #costCell>.lines-scroll {grid-area:4/1/5/-1;min-width:0;width:100%;margin:0!important}
     html:root[data-app-edition] body #editorView #sheet :is(#negotiationOrphans,.size-cost-list) {grid-column:1/-1}
     html:root[data-app-edition] body #editorView #sheet #costCell .cost-col-name {width:28%!important}
     html:root[data-app-edition] body #editorView #sheet #costCell .cost-col-unit {width:auto!important}
@@ -767,7 +782,7 @@
     #factoryInstructionFields .factory-usage-row label>span {white-space:nowrap}
     html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-usage-row>button {width:28px;padding:0}
     #factoryInstructionFields .factory-size-choices button {white-space:nowrap}
-    #factoryInstructionFields .factory-size-choices button[aria-pressed=true] {box-shadow:inset 0 -2px #989a97}
+    #factoryInstructionFields .factory-size-choices button[aria-pressed=true] {box-shadow:none;border:1px solid #a5a5a2;background:var(--editor-active);color:#414345}
     @media(min-width:760px){#factoryInstructionFields .factory-usage-row {grid-template-columns:minmax(0,1fr) auto auto}#factoryInstructionFields .factory-size-choices {grid-column:auto}}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar {
       box-sizing:border-box;width:calc(100% - 2 * var(--editor-inset));margin:5px var(--editor-inset) 0;padding:0;gap:4px!important;border:0;background:transparent}
@@ -818,13 +833,25 @@
     html:root[data-app-edition] body #editorView #sheet .sizespec :is(.unit-note,#toggleUnitBtn) {display:none!important}
     html:root[data-app-edition] body #editorView #sheet #partHeaderLabel {font-size:0!important}
     html:root[data-app-edition] body #editorView #sheet #partHeaderLabel::after {content:"부위";font:600 11px/16px var(--aisel-font)}
-    #measureUnitSwitch {display:inline-flex;gap:0;border:1px solid var(--workorder-editor-line);border-radius:4px;overflow:hidden}
+
+    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title {column-gap:3px!important}
+    html:root body #editorView#editorView .editor-mobile-head :is(.editor-mobile-title,.editor-mobile-caption)>.editor-identity-label {box-sizing:border-box;width:24px;min-width:24px;flex:0 0 24px}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#workorderFabricWidth,#blend,#fabricSampleColor,[data-property=width] input,[data-property=blend] input,[data-property=sampleColor] textarea) {font-size:12px!important;color:#555a5d!important;-webkit-text-fill-color:#555a5d!important}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#workorderFabricWidth,#blend,#fabricSampleColor,[data-property=width] input,[data-property=blend] input,[data-property=sampleColor] textarea)::placeholder {font-size:12px!important;color:#787e84!important;-webkit-text-fill-color:#787e84!important;opacity:1}
+    html:root[data-app-edition] body #editorView #sheet .sizespec:has(#sizeSpecRows)>.sec-title {justify-content:flex-start!important;gap:16px!important;width:100%;min-height:40px}
+    #measureUnitSwitch {box-sizing:border-box;position:relative;isolation:isolate;display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+      width:132px;min-height:36px;flex:none;gap:6px;padding:3px;border:1px solid #d1d3d3;border-radius:20px;background:#f0f0ef;touch-action:pan-y;user-select:none}
+    #measureUnitSwitch::before {content:'';position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc(50% - 6px);box-sizing:border-box;
+      border:1px solid #a8adad;border-radius:16px;background:#fff;transform:translateX(var(--unit-drag,var(--unit-rest,0px)));transition:transform .14s ease;pointer-events:none}
+    #measureUnitSwitch[data-unit=inch] {--unit-rest:calc(100% + 6px)}
+    #measureUnitSwitch[data-dragging]::before {transition:none}
     html:root[data-app-edition] body #editorView #sheet #measureUnitSwitch button {
-      display:grid;place-items:center;min-width:38px;min-height:24px;margin:0;border:0;border-radius:0;padding:1px 6px;
-      background:white;color:var(--editor-text);font:500 11px/16px var(--aisel-font)}
-    html:root[data-app-edition] body #editorView #sheet #measureUnitSwitch button+button {border-left:1px solid var(--workorder-editor-line)}
-    html:root[data-app-edition] body #editorView #sheet #measureUnitSwitch button[aria-pressed=true] {background:var(--editor-active);font-weight:700}
+      display:grid;place-items:center;min-width:0;min-height:28px;margin:0;padding:0;border:0;border-radius:16px;
+      background:transparent;color:#6c727c;font:500 12px/16px var(--aisel-font);cursor:pointer;touch-action:pan-y}
+    html:root[data-app-edition] body #editorView #sheet #measureUnitSwitch button[aria-pressed=true] {color:#34383c;font-weight:700}
     #measureUnitSwitch button:focus-visible {outline:2px solid #767a78;outline-offset:-2px}
+    @media(prefers-reduced-motion:reduce){#measureUnitSwitch::before{transition:none}}
+
   }
 `;
   d.head.append(style);
@@ -891,16 +918,57 @@
   const unitLabel=byId('unitLabel'),unitSwitch=make('div');
   unitSwitch.id='measureUnitSwitch';unitSwitch.className='noprint';
   unitSwitch.setAttribute('role','group');unitSwitch.setAttribute('aria-label','실측 단위');
-  for(const unit of ['cm','inch']){
-    const button=make('button',unit);button.type='button';
-    button.addEventListener('click',()=>{
-      if(unitLabel.textContent.toLowerCase()!==unit)byId('toggleUnitBtn').click();
-    });
+  function selectMeasureUnit(unit){
+    if(unitLabel.textContent.toLowerCase()!==unit)byId('toggleUnitBtn').click();
+  }
+  for(const [unit,label] of [['cm','센티미터'],['inch','인치']]){
+    const button=make('button',label);button.type='button';button.dataset.unit=unit;button.title=label+' ('+unit+')';
+    button.addEventListener('click',()=>selectMeasureUnit(unit));
     unitSwitch.append(button);
   }
   function syncMeasureUnit(){
-    for(const button of unitSwitch.children)button.setAttribute('aria-pressed',String(button.textContent===unitLabel.textContent.toLowerCase()));
+    const selected=unitLabel.textContent.toLowerCase()==='inch'?'inch':'cm';
+    unitSwitch.dataset.unit=selected;
+    for(const button of unitSwitch.children)button.setAttribute('aria-pressed',String(button.dataset.unit===selected));
   }
+  let gesture=null,suppressClick=false;
+  unitSwitch.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary||event.button!==0)return;
+    const [cm,inch]=unitSwitch.children;
+    const distance=inch.offsetLeft-cm.offsetLeft;
+    gesture={id:event.pointerId,x:event.clientX,start:unitSwitch.dataset.unit==='inch'?distance:0,distance};
+    suppressClick=false;
+    event.target.setPointerCapture(event.pointerId);
+  });
+  unitSwitch.addEventListener('pointermove',event=>{
+    if(!gesture||event.pointerId!==gesture.id)return;
+    const dx=event.clientX-gesture.x;
+    if(Math.abs(dx)<5&&!unitSwitch.hasAttribute('data-dragging'))return;
+    unitSwitch.setAttribute('data-dragging','');
+    unitSwitch.style.setProperty('--unit-drag',Math.max(0,Math.min(gesture.distance,gesture.start+dx))+'px');
+  });
+  function endUnitDrag(event){
+    if(!gesture||event.pointerId!==gesture.id)return;
+    const drag=gesture;gesture=null;
+    if(event.type==='pointerup'&&Math.abs(event.clientX-drag.x)>=5){
+      suppressClick=true;
+      selectMeasureUnit(drag.start+event.clientX-drag.x>=drag.distance/2?'inch':'cm');
+    }
+    unitSwitch.removeAttribute('data-dragging');
+    unitSwitch.style.removeProperty('--unit-drag');
+  }
+  unitSwitch.addEventListener('pointerup',endUnitDrag);
+  unitSwitch.addEventListener('pointercancel',endUnitDrag);
+  unitSwitch.addEventListener('lostpointercapture',endUnitDrag);
+  unitSwitch.addEventListener('click',event=>{
+    if(suppressClick&&event.detail){event.stopImmediatePropagation();suppressClick=false;}
+  },true);
+  unitSwitch.addEventListener('keydown',event=>{
+    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    const unit=event.key==='ArrowLeft'?'cm':'inch';
+    selectMeasureUnit(unit);unitSwitch.querySelector('[data-unit="'+unit+'"]').focus();
+  });
   sizeBody.closest('.sizespec').querySelector('.sec-title').append(unitSwitch);
   new MutationObserver(syncMeasureUnit).observe(unitLabel,{childList:true,subtree:true,characterData:true});
   syncMeasureUnit();
