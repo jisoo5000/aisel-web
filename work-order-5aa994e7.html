@@ -6748,6 +6748,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
     }
     if(options.order)document.getElementById('orderSizePanel').append(notice);
+    else if(id==='workorderActionNotice' && window.AiselProductionFlow)document.querySelector('#editorView .editor-mobile-head').before(notice);
     else document.querySelector('#editorView .toolbar').after(notice);
     notice.dataset.code=options.code||currentCode||'';
     notice.dataset.fingerprint=options.fingerprint||'';
@@ -18542,7 +18543,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=mobile-pdf-261208"></script>
-<script src="aisel-editor-enhancements.js?v=plain-save-261208"></script>
+<script src="aisel-editor-enhancements.js?v=editor-colors-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

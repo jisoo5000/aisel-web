@@ -69,7 +69,7 @@
   const receipt=make('section'),heading=make('strong'),details=make('div'),actions=make('div');
   receipt.id='workorderOutput';receipt.className='noprint';heading.tabIndex=-1;heading.setAttribute('role','status');
   details.className='order-output-lines';actions.className='order-output-actions';
-  factory.textContent='공장 인쇄 (원가 X)';saveWorkorder.textContent='저장';
+  factory.textContent='공장 PDF 인쇄 (원가X)';saveWorkorder.textContent='저장';
   for(const el of [factory,saveWorkorder]){el.title=el.textContent;el.setAttribute('aria-label',el.textContent);actions.append(el);}
   receipt.append(actions,heading,details);
   const orderName=byId('orderSubmitName'),orderIdentity=make('div'),orderCode=make('span');
@@ -157,9 +157,11 @@
   `;
   style.textContent+=`
   @media screen {
+    html:root body #editorView#editorView{--workorder-editor-line:#dedede}
+    html:root body #editorView#editorView > #workorderActionNotice{box-sizing:border-box;width:100%;margin:0;padding:3px 7px 5px;font:inherit;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
     html:root body #editorView#editorView .editor-mobile-head{
       display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:3px 4px!important;position:relative;
-      box-sizing:border-box;width:100%;min-height:0!important;padding:6px 7px!important;border:1px solid #ccd1d5;border-bottom:0;border-radius:0!important;margin:0!important
+      box-sizing:border-box;width:100%;min-height:0!important;padding:6px 7px!important;border:1px solid var(--workorder-editor-line);border-bottom:0;border-radius:0!important;margin:0!important
     }
     html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title{grid-column:1/-1;grid-row:1}
     html:root body #editorView#editorView .editor-mobile-head .editor-mobile-caption{
@@ -176,7 +178,7 @@
     html:root body #editorView#editorView .editor-mobile-head #nameReviewPanel.name-review-required{grid-column:1/-1;grid-row:4}
     #catalogHeaderStatus{padding:2px 3px;white-space:nowrap;background:#eef1f3;border:0;font-weight:500;line-height:1.35;color:#475463;font-family:inherit;font-size:11px;cursor:pointer}
     #catalogHeaderDetails{grid-column:1/-1;grid-row:5;min-width:0}#catalogHeaderDetails:empty,#catalogHeaderStatus[hidden],#catalogHeaderDetails[hidden]{display:none!important}
-    html:root body #editorView#editorView #productionOrderFlow{gap:0;padding:0!important;margin:0;border:1px solid #ccd1d5;border-radius:0}
+    html:root body #editorView#editorView #productionOrderFlow{gap:0;padding:0!important;margin:0;border:1px solid var(--workorder-editor-line);border-radius:0}
     html:root body #editorView#editorView #productionOrderFlow :where(#statusBar,.order-output-actions){display:grid!important;gap:0!important;padding:0;border:0;background:white}
     html:root body #editorView#editorView #productionOrderFlow #workorderOutput{gap:0}
     html:root body #editorView#editorView #productionOrderFlow :where(#statusBar,.order-output-actions) button{
@@ -191,12 +193,12 @@
       gap:6px!important;padding:6px 7px!important;
     }
     html:root body #editorView#editorView #productionOrderFlow .order-output-actions button{
-      border:1px solid #a9b3bd!important;border-radius:4px!important;background:#fff!important
+      border:1px solid var(--workorder-editor-line)!important;border-radius:4px!important;background:#fff!important
     }
     html:root body #editorView#editorView #productionOrderFlow .order-output-actions button:hover{background:#f4f6f8!important}
     html:root body #editorView#editorView #productionOrderFlow .order-output-actions button:active{background:#e6ebef!important}
     html:root body #editorView#editorView #productionOrderFlow .order-output-actions button:focus-visible{outline:2px solid #6a7b8c;outline-offset:1px}
-    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition{border-top:1px solid #c4ccd2}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition{border-top:1px solid var(--workorder-editor-line)}
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline{
       display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 6px
     }
@@ -204,10 +206,10 @@
       grid-column:1;grid-row:1;display:flex;flex-wrap:wrap;align-items:center;min-width:0;gap:4px;margin:0;padding:0;border:0
     }
     html:root body #editorView#editorView #productionOrderFlow #selectedColors .copygen-color-chip{
-      display:inline-flex;align-items:center;gap:3px;width:auto;max-width:100%;padding:2px 5px;
+      display:inline-flex;align-items:center;gap:2px;width:auto;max-width:100%;min-height:24px;padding:0 5px;font-size:12px;line-height:18px;
       border:0;border-radius:3px;background:var(--workorder-color-bg)!important;color:var(--workorder-color-text)!important
     }
-    html:root body #editorView#editorView #productionOrderFlow #selectedColors .copygen-color-chip button{color:inherit;font-size:13px;border:0;background:transparent}
+    html:root body #editorView#editorView #productionOrderFlow #selectedColors .copygen-color-chip button{display:inline-flex;align-items:center;justify-content:center;width:24px;min-width:24px;height:24px!important;min-height:24px!important;margin:0;padding:0;color:inherit;font-size:13px;line-height:1;border:0;background:transparent}
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline>.fabric-actions-bottom{grid-column:2;grid-row:1;justify-self:end}
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline>#productColors{grid-column:1/-1;grid-row:2;width:100%}
     html:root body #editorView#editorView #productionOrderFlow #colorSwatches{flex:1 1 auto;min-width:0;display:flex!important;flex-wrap:wrap!important;overflow:visible!important;max-width:100%}
@@ -229,7 +231,7 @@
     html:root body #editorView#editorView #productionOrderFlow .designer:has(#fabricSampleColor)>input{grid-row:1!important}
     html:root body #editorView#editorView #productionOrderFlow .fabric-variant-base :is(input,.fabric-variant-fields input){font:400 12px/1.3 inherit;font-family:inherit!important;font-size:12px!important;letter-spacing:0!important;border-radius:2px!important;padding:4px!important}
     html:root body #editorView#editorView .toolbar:has(.tb-row):not(:has(.toolbar-fields:not([hidden]) :focus,#saveBtn[data-save-state="error"],#saveBtn[data-save-state="pending-code"],#saveBtn[data-save-state="index-error"],#saveBtn[data-save-state="sheet-error"])){min-height:0!important;padding-block:0!important;margin-block:0!important;border-block:0!important}
-    html:root body #editorView#editorView .toolbar .tb-row:not(:has(#saveBtn[data-save-state="error"],#saveBtn[data-save-state="pending-code"],#saveBtn[data-save-state="index-error"],#saveBtn[data-save-state="sheet-error"])){min-height:0!important;height:auto;padding:0!important;margin:0!important;border:0!important}
+    html:root body #editorView#editorView .toolbar .tb-row:not(:has(#saveBtn[data-save-state="error"],#saveBtn[data-save-state="pending-code"],#saveBtn[data-save-state="index-error"],#saveBtn[data-save-state="sheet-error"])){min-height:0!important;height:auto;grid-template-areas:none!important;grid-template-rows:none!important;grid-auto-rows:auto!important;row-gap:0!important;padding:0!important;margin:0!important;border:0!important}
     html:root body #editorView#editorView #sheet .sizespec .ss-addrow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;padding:0!important;border:1px solid #ccd1d5;border-radius:0!important}
     html:root body #editorView#editorView #sheet .sizespec .ss-addrow button{width:100%;padding:0 2px!important;border:0!important;border-radius:0!important;white-space:nowrap;min-height:32px!important;font-size:12px!important}
     html:root body #editorView#editorView #sheet .sizespec .ss-addrow button+button{border-left:1px solid #ccd1d5!important}
@@ -278,14 +280,14 @@
   @media screen {
     html:root body #editorView#editorView #productionOrderFlow #statusBar#statusBar{
       width:calc(100% - 14px);margin:6px 7px 0;padding:2px;gap:2px!important;
-      border:1px solid #dedbd6;border-radius:6px;background:#f3f2ef
+      border:1px solid var(--workorder-editor-line);border-radius:6px;background:#f3f3f3
     }
     html:root body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[data-status]{
       border:1px solid transparent!important;border-radius:4px!important;background:transparent!important;
-      color:#60605d!important;box-shadow:none!important
+      color:#565656!important;box-shadow:none!important
     }
     html:root body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[aria-pressed=true]{
-      border-color:#c9c7c2!important;background:#fff!important;color:#31322f!important;box-shadow:0 1px 2px #342f2410!important
+      border-color:#c8c8c8!important;background:#e5e5e5!important;color:#303030!important;box-shadow:none!important
     }
     html:root body #editorView#editorView #productionOrderFlow #statusBar button:focus-visible{outline:2px solid #8d8980;outline-offset:-3px}
     html:root body #editorView#editorView #productionOrderFlow #orderQuantityRows .order-quantity-grid{
@@ -311,7 +313,7 @@
     }
     html:root body #editorView#editorView #productionOrderFlow #orderQuantityConfirm:disabled{border-color:#d1d0ca;background:#e9e8e4;color:#767770}
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline{
-      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:5px;row-gap:4px
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:5px;row-gap:2px
     }
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline>#selectedColors{grid-column:1/-1;grid-row:1}
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline>#selectedColors:empty{display:none}
@@ -332,7 +334,7 @@
     html:root body #editorView#editorView #productionOrderFlow #productColors .color-heading h2{display:none!important}
     html:root body #editorView#editorView #productionOrderFlow #productColors #colorSwatches{
       display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;align-items:center;
-      gap:0!important;min-width:0;width:100%;height:29px;margin:0!important;overflow:visible!important
+      gap:0!important;min-width:0;width:100%;height:29px;margin:0!important;padding-block:0!important;overflow:visible!important
     }
     html:root body #editorView#editorView #productionOrderFlow #productColors #colorSwatches .copygen-swatch-btn{
       display:flex;align-items:center;justify-content:center;width:100%!important;min-width:0!important;max-width:none;
@@ -355,6 +357,10 @@
     html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(input[type=text],input:not([type])){
       font-family:inherit!important;font-weight:400!important;color:#555a5d!important;-webkit-text-fill-color:#555a5d!important
     }
+    html:root body #editorView#editorView #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#fabricSampleColor,#blend,.fabric-variant-fields input){
+      background-color:#f7ecee!important;border-color:var(--workorder-editor-line)!important
+    }
+    html:root body #editorView#editorView #productionOrderFlow .fabric-topline:has(>#selectedColors:empty)>:is(#productColors,.fabric-actions-bottom){grid-row:1}
     html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition input::placeholder{
       color:#92989d!important;-webkit-text-fill-color:#92989d!important;opacity:1
     }
