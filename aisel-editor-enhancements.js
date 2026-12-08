@@ -651,6 +651,7 @@
     #orderFabricPosition .fabric-variant-fields [data-property=width]{grid-column:span 4}
     #orderFabricPosition .fabric-variant-fields [data-property=blend]{grid-column:span 5}
     html:root body #editorView #orderFabricPosition .fabric-variant-fields [data-property=sampleColor]{grid-column:span 7}
+    html:root body #editorView #sheet>.detail2:has(#factoryInstructionFields){grid-template-columns:minmax(0,1fr)!important}
     #editorView #factoryInstructionFields{display:grid;gap:12px;margin-top:12px;min-width:0}
     #factoryInstructionFields>section{padding-top:9px;border-top:1px solid #dedcd6;min-width:0}
     #factoryInstructionFields .factory-field-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;min-height:28px}

@@ -81,9 +81,10 @@
   }
   function makeFrame(job,projection){
     const frame=el('iframe');frame.title='PDF 페이지 구성';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
-    frame.style.cssText='position:fixed;top:0;left:-10000px;width:794px;height:1123px;border:0;pointer-events:none';
+    frame.style.cssText='position:fixed;top:0;left:0;z-index:-1;width:794px;height:1123px;border:0;pointer-events:none';
     job.frame=frame;d.body.append(frame);
     const doc=frame.contentDocument,base=doc.createElement('base');base.href=d.baseURI;doc.head.append(base);
+    const viewport=doc.createElement('meta');viewport.name='viewport';viewport.content='width=794,initial-scale=1';doc.head.append(viewport);
     for(const attr of d.documentElement.attributes)if(attr.name==='class'||attr.name==='lang'||attr.name.startsWith('data-'))doc.documentElement.setAttribute(attr.name,attr.value);
     doc.body.className=projection.classes;
     const styles=doc.createElement('style');
@@ -94,6 +95,14 @@
     sheet.querySelectorAll('script,iframe,object,embed,.noprint').forEach(node=>node.remove());
     editor.append(sheet);doc.body.append(editor);
     return sheet;
+  }
+  async function frameRenderer(doc){
+    const tag=doc.createElement('script');
+    await new Promise((resolve,reject)=>{
+      tag.onload=resolve;tag.onerror=()=>reject(Error('PDF 렌더러를 열지 못했습니다.'));
+      tag.src=new URL('vendor/html2canvas-1.4.1.min.js',d.baseURI).href;doc.head.append(tag);
+    });
+    return doc.defaultView.html2canvas;
   }
   async function readyImages(sheet){
     for(const img of sheet.querySelectorAll('img')){
@@ -130,11 +139,11 @@
     const options=job.options;
     await Promise.all([
       options.prepare(),
-      script('vendor/html2canvas-1.4.1.min.js',()=>!!root.html2canvas),
       script('vendor/pdf-lib-1.17.1.min.js',()=>!!root.PDFLib)
     ]);
     if(!live(job))return;
     const sheet=makeFrame(job,options.snapshot());
+    const render=await frameRenderer(sheet.ownerDocument);
     await sheet.ownerDocument.fonts?.ready;
     await readyImages(sheet);
     if(!live(job))return;
@@ -144,7 +153,7 @@
     for(const [index,slice] of slices.entries()){
       if(!live(job))return;
       job.status.textContent='PDF 준비 중 · '+(index+1)+' / '+slices.length;
-      const canvas=await root.html2canvas(sheet,{backgroundColor:'#ffffff',logging:false,useCORS:true,scale,width,height:slice.height,y:slice.y,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0});
+      const canvas=await render(sheet,{backgroundColor:'#ffffff',logging:false,useCORS:true,scale,width,height:slice.height,y:slice.y,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0});
       if(!live(job)){canvas.width=canvas.height=0;return;}
       const image=await jpeg(canvas);canvas.width=canvas.height=0;
       if(!live(job))return;
