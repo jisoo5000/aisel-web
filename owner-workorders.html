@@ -7251,9 +7251,12 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     });
   }
   function updateStatusButtons(){
+    let selected=currentStatus;
+    if(currentStatus==='resampling')selected='sampling';
+    if(window.AiselProductionFlow && ['pdp','sale'].includes(currentStatus))selected='order';
     document.querySelectorAll(".status-btn").forEach(btn=>{
       const isSample = btn.dataset.status === "sampling";
-      const active = btn.dataset.status === currentStatus || isSample && currentStatus === "resampling" || !!window.AiselProductionFlow && btn.dataset.status==="order" && ["pdp","sale"].includes(currentStatus);
+      const active = btn.dataset.status === selected;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", String(active));
       if(isSample){
@@ -18599,7 +18602,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
-<script src="aisel-editor-enhancements.js?v=final-paper-261208"></script>
+<script src="aisel-editor-enhancements.js?v=usage-toggle-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

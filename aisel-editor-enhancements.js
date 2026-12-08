@@ -229,8 +229,9 @@
     message.addEventListener('scroll',()=>{mirror.scrollTop=message.scrollTop;mirror.scrollLeft=message.scrollLeft;});
     const {box:usageBox,head:usageHead}=addSection('요척'),more=make('button','＋ 요척 추가'),rows=make('div');
     more.type='button';more.id='addFactoryUsage';more.setAttribute('aria-label','요척 추가');usageHead.append(more);
-    const hint=make('p','같은 요척을 쓰는 사이즈를 함께 선택하세요.');hint.className='factory-usage-hint';
-    rows.id='factoryUsageRows';usageBox.append(hint,rows);
+    const hint=make('span','같은 요척을 쓰는 사이즈를 함께 선택해 주세요.');hint.className='factory-usage-hint';
+    usageHead.insertBefore(hint,more);
+    rows.id='factoryUsageRows';usageBox.append(rows);
     const sizes=['1번','2번','S','M','L','XL','2XL','3XL'];
     const blank=()=>({sizes:[],yards:''});
     function saveRows(){write('factoryUsageData',groups.filter(row=>row.sizes.length||row.yards.trim()));}
@@ -256,7 +257,7 @@
         input.type='text';input.inputMode='decimal';input.placeholder='1.5';input.value=row.yards;
         input.setAttribute('aria-label',(index+1)+'번째 요척 야드 수');
         input.oninput=()=>{row.yards=input.value;saveRows();};
-        amount.append(make('span','한 장당'),input,make('span','야드'));remove.type='button';remove.setAttribute('aria-label',(index+1)+'번째 요척 삭제');
+        amount.append(input,make('span','야드'));remove.type='button';remove.setAttribute('aria-label',(index+1)+'번째 요척 삭제');
         remove.onclick=()=>{groups.splice(index,1);if(!groups.length)groups.push(blank());drawRows();saveRows();};
         line.append(chips,amount,remove);rows.append(line);
       });choices();
@@ -329,6 +330,47 @@
   bar.setAttribute('aria-label','제작 상태');bar.setAttribute('role','group');
   const drop=bar.querySelector('[data-status="drop"]');drop.title='드롭 · 제작 중단';drop.setAttribute('aria-label','드롭 · 제작 중단');
   for(const btn of bar.querySelectorAll('[data-status="pdp"],[data-status="sale"]'))btn.hidden=true;
+  enableStageSwipe(bar);
+  function enableStageSwipe(track){
+    const buttons=[...track.querySelectorAll('button:not([hidden])')];
+    let drag=null,ignoreClick=false;
+    function position(x){
+      const first=buttons[0].getBoundingClientRect();
+      return Math.max(0,Math.min(buttons.length-1,(x-first.left)/first.width-.5));
+    }
+    track.addEventListener('pointerdown',event=>{
+      if(!event.isPrimary||event.button!==0||!buttons.includes(event.target)||event.target.disabled)return;
+      drag={id:event.pointerId,x:event.clientX,y:event.clientY};ignoreClick=false;
+    });
+    track.addEventListener('pointermove',event=>{
+      if(!drag||event.pointerId!==drag.id)return;
+      if(!track.hasAttribute('data-dragging')){
+        const dx=Math.abs(event.clientX-drag.x),dy=Math.abs(event.clientY-drag.y);
+        if(dy>8&&dy>=dx){drag=null;return;}
+        if(dx<8||dx<=dy)return;
+        track.setPointerCapture(event.pointerId);track.setAttribute('data-dragging','');
+      }
+      track.style.setProperty('--stage-drag',position(event.clientX)*100+'%');
+    });
+    function finish(event){
+      if(!drag||event.pointerId!==drag.id)return;
+      const moved=track.hasAttribute('data-dragging');drag=null;
+      track.removeAttribute('data-dragging');track.style.removeProperty('--stage-drag');
+      if(!moved)return;
+      ignoreClick=true;
+      const bounds=track.getBoundingClientRect();
+      if(event.type!=='pointerup'||event.clientY<bounds.top||event.clientY>bounds.bottom)return;
+      const target=buttons[Math.round(position(event.clientX))];
+      if(!target.disabled&&target.getAttribute('aria-pressed')!=='true')target.click();
+    }
+    track.addEventListener('pointerup',finish);
+    track.addEventListener('pointercancel',finish);
+    track.addEventListener('lostpointercapture',finish);
+    track.addEventListener('pointerleave',()=>{if(!track.hasAttribute('data-dragging'))drag=null;});
+    track.addEventListener('click',event=>{
+      if(ignoreClick&&event.detail){ignoreClick=false;event.stopImmediatePropagation();}
+    },true);
+  }
   const statusNote=make('span');statusNote.id='productionStatusNote';statusNote.setAttribute('role','status');bar.after(statusNote);
   const style=make('style');style.textContent=`
   @media screen{
@@ -769,23 +811,32 @@
     #factoryInstructionFields .factory-ink-tools button[data-ink=red] {color:#b32f3b}
     #factoryInstructionFields .factory-ink-tools button[data-ink=blue] {color:#285b99}
     #factoryInstructionFields .factory-ink-tools button[data-ink=plain] {color:#414345}
-    #factoryInstructionFields .factory-usage-hint {margin:0 0 6px;color:var(--editor-muted);font-size:11px;line-height:1.5}
-    #factoryInstructionFields .factory-usage-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 6px;align-items:center;justify-items:end;margin-top:0;padding:6px 0}
+    #factoryInstructionFields .factory-field-heading:has(.factory-usage-hint) {justify-content:flex-start;gap:6px}
+    #factoryInstructionFields .factory-usage-hint {min-width:0;margin-right:auto;padding:1px 4px;border-radius:2px;background:#e5f3cf;color:#48602c;font-size:11px;line-height:1.45;word-break:keep-all}
+    #factoryInstructionFields .factory-usage-row {display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:4px;align-items:center;min-width:0;margin-top:0;padding:5px 0}
     #factoryInstructionFields .factory-usage-row+.factory-usage-row {border-top:1px solid #e9e8e6}
-    #factoryInstructionFields .factory-size-choices {grid-column:1/-1;justify-self:stretch;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+    #factoryInstructionFields .factory-size-choices {min-width:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
     html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields button,
     html:root[data-app-edition] body #editorView #sheet #addMaterialNote {font-size:var(--editor-hint-size)!important;min-height:28px!important}
-    #factoryInstructionFields .factory-usage-row label {display:flex;gap:5px;font-size:11px;color:var(--editor-muted)}
-    #factoryInstructionFields .factory-usage-row input {width:62px;height:28px;text-align:center;font-size:12px}
+    #factoryInstructionFields .factory-usage-row label {display:inline-flex;align-items:center;gap:2px;margin:0;font-size:11px;color:var(--editor-muted)}
+    #factoryInstructionFields .factory-usage-row input {width:36px;height:28px;text-align:center;font-size:12px}
     #factoryInstructionFields .factory-usage-row label>span {white-space:nowrap}
-    html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-usage-row>button {width:28px;padding:0}
-    #factoryInstructionFields .factory-size-choices button {white-space:nowrap}
+    html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-usage-row>button {width:20px;padding:0}
+    #factoryInstructionFields .factory-size-choices button {width:100%;box-sizing:border-box;white-space:nowrap;padding-inline:0}
     #factoryInstructionFields .factory-size-choices button[aria-pressed=true] {box-shadow:none;border:1px solid #a5a5a2;background:var(--editor-active);color:#414345}
-    @media(min-width:760px){#factoryInstructionFields .factory-usage-row {grid-template-columns:minmax(0,1fr) auto auto}#factoryInstructionFields .factory-size-choices {grid-column:auto}}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar {
-      box-sizing:border-box;width:calc(100% - 2 * var(--editor-inset));margin:5px var(--editor-inset) 0;padding:0;gap:4px!important;border:0;background:transparent}
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[data-status] {border:1px solid var(--workorder-editor-line)!important}
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[aria-pressed=true] {background:var(--editor-active)!important;border-color:#cfcecc!important}
+      box-sizing:border-box;position:relative;isolation:isolate;width:calc(100% - 2 * var(--editor-inset));margin:5px var(--editor-inset) 0;
+      padding:3px!important;gap:0!important;column-gap:0!important;border:1px solid #d1d3d3!important;border-radius:22px!important;background:#f0f0ef!important;touch-action:pan-y;user-select:none}
+    #productionOrderFlow #statusBar::before {content:'';position:absolute;pointer-events:none;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);
+      border:1px solid #a8adad;box-sizing:border-box;border-radius:18px;background:white;transform:translateX(var(--stage-drag,var(--stage-offset,0%)));transition:transform .14s ease}
+    #productionOrderFlow #statusBar:has(>[data-status=order][aria-pressed=true]) {--stage-offset:100%}
+    #productionOrderFlow #statusBar:has(>[data-status=drop][aria-pressed=true]) {--stage-offset:200%}
+    #productionOrderFlow #statusBar:not(:has(>button:not([hidden])[aria-pressed=true]))::before {opacity:0}
+    #productionOrderFlow #statusBar[data-dragging]::before {transition:none}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[data-status] {
+      position:relative;z-index:1;min-width:0!important;margin:0!important;border:0!important;border-radius:18px!important;
+      background:transparent!important;box-shadow:none!important;color:#6c727c!important;font-weight:500!important;touch-action:pan-y}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[aria-pressed=true] {color:#34383c!important;font-weight:700!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow .order-output-actions {gap:6px!important;padding:5px var(--editor-inset)!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-base {padding:6px var(--editor-inset)!important;gap:var(--editor-row-gap)!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer>:is(input,textarea) {grid-row:1!important}
@@ -797,7 +848,6 @@
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow {
       --editor-tracks:repeat(3,minmax(0,1fr));--editor-column-gap:6px;border-bottom:0!important;
     }
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar,
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow .order-output-actions,
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer:has(#workorderFabricWidth,#fabricSampleColor),
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields {
@@ -923,7 +973,7 @@
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-row>.fabric-variant-color {
       display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0}
 
-    @media(prefers-reduced-motion:reduce){#measureUnitSwitch::before{transition:none}}
+    @media(prefers-reduced-motion:reduce){#measureUnitSwitch::before,#productionOrderFlow #statusBar::before{transition:none}}
 
   }
 `;
