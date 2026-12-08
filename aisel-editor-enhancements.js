@@ -160,7 +160,7 @@
     mirror.setAttribute('aria-hidden','true');message.id='factoryMessage';message.setAttribute('aria-label','공장 전달사항');
     message.placeholder='공장에 전달할 내용을 입력하세요';message.rows=3;
     rich.append(mirror,message);messageBox.append(palette,rich);
-    const inkNames={plain:'기본 · 차콜',red:'강조 · 빨강',blue:'사이즈 가이드 · 파랑'};
+    const inkNames={plain:'기본 검정',red:'강조 · 빨강',blue:'사이즈 가이드 · 파랑'};
     let runs=[],ink='plain',groups=[],cache={},activeCode;
     const read=(id,fallback)=>{
       try{return JSON.parse(byId(id).value||'null')??fallback;}catch(_){return fallback;}
@@ -721,7 +721,7 @@
     #factoryInstructionFields .factory-rich:focus-within{outline:1px solid #8c8a86}
     #factoryInstructionFields [data-ink=red]{color:#bd2735}
     #factoryInstructionFields [data-ink=blue]{color:#2059aa}
-    #factoryInstructionFields [data-ink=plain]{color:#292929}
+    #factoryInstructionFields [data-ink=plain]{color:#000}
     html:root body #editorView #sheet #factoryInstructionFields #factorySupplies{box-sizing:border-box;width:100%;min-height:70px!important;height:80px!important;border:1px solid #dedcd6;border-radius:4px;padding:8px;font-size:15px;resize:vertical}
     #factoryInstructionFields .factory-usage-row{display:grid;grid-template-columns:minmax(0,1fr) 83px 28px;gap:5px;align-items:center;margin-top:5px}
     #factoryInstructionFields .factory-size-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
@@ -734,7 +734,7 @@
     #factoryMainSheet .fm-notes{min-height:49mm;flex:none;border-top:.6pt solid #777;padding:3mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
     #factoryMainSheet .fm-notes [data-ink=red]{color:#bd2735!important}
     #factoryMainSheet .fm-notes [data-ink=blue]{color:#2059aa!important}
-    #factoryMainSheet .fm-notes [data-ink=plain]{color:#171717!important}
+    #factoryMainSheet .fm-notes [data-ink=plain]{color:#000!important}
   }
 `;
   style.textContent+=`
@@ -810,10 +810,10 @@
     #factoryInstructionFields .factory-field-heading {min-height:22px;margin-bottom:5px}
     #factoryInstructionFields>.factory-field-heading,#factoryInstructionFields .factory-ink-tools {gap:4px}
     #factoryInstructionFields button[aria-pressed=true] {background:var(--editor-active);border-color:#a5a5a2;color:var(--editor-text)}
-    #factoryInstructionFields [data-ink=plain] {color:#414345}
+    #factoryInstructionFields [data-ink=plain] {color:#000}
     #factoryInstructionFields .factory-ink-tools button[data-ink=red] {color:#b32f3b}
     #factoryInstructionFields .factory-ink-tools button[data-ink=blue] {color:#285b99}
-    #factoryInstructionFields .factory-ink-tools button[data-ink=plain] {color:#414345}
+    #factoryInstructionFields .factory-ink-tools button[data-ink=plain] {color:#000}
     #factoryInstructionFields .factory-field-heading:has(.factory-usage-hint) {justify-content:flex-start;gap:6px}
     #factoryInstructionFields .factory-usage-hint {min-width:0;margin-right:auto;padding:1px 4px;border-radius:2px;background:#e5ecdc;color:#435239;font-size:11px;line-height:1.45;word-break:keep-all}
     #factoryInstructionFields .factory-usage-row {display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:4px;align-items:center;min-width:0;margin-top:0;padding:5px 0}
@@ -878,7 +878,7 @@
     html:root[data-app-edition] body #editorView #sheet .cell.mat :is(#materials,#materialNoteDraft) {
       box-sizing:border-box;height:147px!important;min-height:147px!important;overflow-y:auto}
     html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-usage-row input {
-      box-sizing:border-box;height:24px!important;min-height:24px!important;max-height:24px!important;padding-block:0!important;line-height:20px!important;background-color:#f1efeb!important;border-color:#cec9c2!important}
+      box-sizing:border-box;height:24px!important;min-height:24px!important;max-height:24px!important;padding-block:0!important;line-height:20px!important;background-color:#f7f6f4!important;border-color:#cec9c2!important}
     html:root[data-app-edition] body #editorView #sheet .sizespec:has(#sizeSpecRows)>.sec-title {
       display:flex!important;justify-content:space-between;align-items:center;gap:6px}
     html:root[data-app-edition] body #editorView #sheet .sizespec :is(.unit-note,#toggleUnitBtn) {display:none!important}
