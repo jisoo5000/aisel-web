@@ -14,8 +14,6 @@
     #retailWorkorders .retail-drawing h3{margin:0;padding:8px 12px;font-family:inherit;font-weight:600;font-size:14px;line-height:1.4;border-bottom:1px solid #e2e4e4}
     #retailWorkorders .retail-drawing img{display:block;width:100%;max-width:100%;height:clamp(220px,42vh,440px);object-fit:contain;padding:10px;box-sizing:border-box}
     #retailWorkorders .retail-drawing .drawing-empty{padding:35px 10px;margin:0;text-align:center;color:#63696b}
-    #retailWorkorders .retail-price{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-top:1px solid #dfe2e3;font-size:14px}
-    #retailWorkorders .retail-price strong{font-variant-numeric:tabular-nums}
     @media print{#retailWorkorders .retail-drawing img{height:70mm}}
   `;
   document.head.append(style);
@@ -84,13 +82,11 @@
     }
     root.dataset.detail='';
     root.replaceChildren(back,button('인쇄 · PDF 저장',()=>window.print()),heading,meta,fields);
-    const drawing=el('section');drawing.className='retail-drawing';drawing.setAttribute('aria-label','도식화와 판매가');
+    const drawing=el('section');drawing.className='retail-drawing';drawing.setAttribute('aria-label','도식화');
     drawing.append(el('h3','도식화'));
     if(item.image){const img=el('img');img.src=item.image;img.alt=(item.name||item.code)+' 도식화';drawing.append(img);}
     else{const empty=el('p','등록된 도식화가 없습니다.');empty.className='drawing-empty';drawing.append(empty);}
-    const price=el('div');price.className='retail-price';
-    price.append(el('span','판매가'),el('strong',Number.isSafeInteger(item.salePrice)?item.salePrice.toLocaleString('ko-KR')+'원':'미정'));
-    drawing.append(price);root.append(drawing);
+    root.append(drawing);
     const sizes=item.measurements;
     if(sizes.rows.length){
       const table=el('table'),head=table.createTHead().insertRow();

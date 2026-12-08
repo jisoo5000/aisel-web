@@ -5509,7 +5509,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
 <script src="aisel-editor-values.js?v=factory-form-261208"></script>
-<script src="aisel-fabric-variants.js?v=factory-form-261208"></script>
+<script src="aisel-fabric-variants.js?v=editor-compact-261208"></script>
 <script src="aisel-size-costs.js?v=295-harness"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
@@ -17642,10 +17642,11 @@ AiselSheetSalesView.start();
  }
  function refreshRetailVisibility(){
   const edition=document.documentElement.dataset.appEdition,session=root.AiselAccess?.session;
-  const editorSession=['staff','owner'].includes(edition)&&session?.active&&['designer','owner'].includes(session.role)&&session.permissions?.views?.includes('orders');
-  row.hidden=!(owner||editorSession);
-  input.disabled=!owner;
-  tools.hidden=!owner;
+  const scoped=['staff','owner'].includes(edition);
+  const mayView=scoped ? session?.active===true&&session.role==='owner'&&session.permissions?.views?.includes('orders')===true : owner;
+  row.hidden=!mayView;
+  input.disabled=!mayView||!owner;
+  tools.hidden=input.disabled;
  }
  root.addEventListener('aisel-access-change',refreshRetailVisibility);
  function applyOwner(user){
@@ -18592,7 +18593,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=factory-frame-261208"></script>
-<script src="aisel-editor-enhancements.js?v=factory-form-261208"></script>
+<script src="aisel-editor-enhancements.js?v=editor-compact-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
@@ -18641,7 +18642,7 @@ window.AiselUnifiedAdapter={
 
 
 
-<script src="retail-workorders.js?v=retail-drawing-261204"></script>
+<script src="retail-workorders.js?v=editor-compact-261208"></script>
 <script src="staff-personal-work.js?v=personal-work-261203"></script>
 <script src="unified-app.js?v=brand-aisel-261204"></script>
 

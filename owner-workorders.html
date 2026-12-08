@@ -5507,7 +5507,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
 <script src="aisel-editor-values.js?v=factory-form-261208"></script>
-<script src="aisel-fabric-variants.js?v=factory-form-261208"></script>
+<script src="aisel-fabric-variants.js?v=editor-compact-261208"></script>
 <script src="aisel-size-costs.js?v=295-harness"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
@@ -17640,10 +17640,11 @@ AiselSheetSalesView.start();
  }
  function refreshRetailVisibility(){
   const edition=document.documentElement.dataset.appEdition,session=root.AiselAccess?.session;
-  const editorSession=['staff','owner'].includes(edition)&&session?.active&&['designer','owner'].includes(session.role)&&session.permissions?.views?.includes('orders');
-  row.hidden=!(owner||editorSession);
-  input.disabled=!owner;
-  tools.hidden=!owner;
+  const scoped=['staff','owner'].includes(edition);
+  const mayView=scoped ? session?.active===true&&session.role==='owner'&&session.permissions?.views?.includes('orders')===true : owner;
+  row.hidden=!mayView;
+  input.disabled=!mayView||!owner;
+  tools.hidden=input.disabled;
  }
  root.addEventListener('aisel-access-change',refreshRetailVisibility);
  function applyOwner(user){
@@ -18590,7 +18591,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=factory-frame-261208"></script>
-<script src="aisel-editor-enhancements.js?v=factory-form-261208"></script>
+<script src="aisel-editor-enhancements.js?v=editor-compact-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
@@ -18639,7 +18640,7 @@ window.AiselUnifiedAdapter={
 <link rel="stylesheet" href="erp-operations.css?v=20261108-1">
 <script src="erp-operations-domain.js?v=20261108-1"></script>
 <script src="erp-operations.js?v=leave-navigation-20261112"></script>
-<script src="retail-workorders.js?v=retail-drawing-261204"></script>
+<script src="retail-workorders.js?v=editor-compact-261208"></script>
 <script src="unified-app.js?v=brand-aisel-261204"></script>
 <link rel="stylesheet" href="aisel-access-ui.css?v=staff-management-20261112" media="screen">
 <link rel="stylesheet" href="workorder-screen.css?v=cafe24-toolbar-20261126" media="screen">
