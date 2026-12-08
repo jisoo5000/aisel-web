@@ -65,12 +65,12 @@
   const make=(tag,text)=>{const el=d.createElement(tag);if(text)el.textContent=text;return el;};
   const stage=byId('statusBar').querySelector('[data-status="order"]');
   const panel=byId('orderSizePanel'), save=byId('orderQuantityConfirm'), quantity=byId('newBtn');
-  const factory=byId('factorySaveBtn'), final=byId('printBtn');
+  const factory=byId('factorySaveBtn'), saveWorkorder=byId('printBtn');
   const receipt=make('section'),heading=make('strong'),details=make('div'),actions=make('div');
   receipt.id='workorderOutput';receipt.className='noprint';heading.tabIndex=-1;heading.setAttribute('role','status');
   details.className='order-output-lines';actions.className='order-output-actions';
-  factory.textContent='공장 인쇄 (원가 X)';final.textContent='최종 작업지시서 확정';
-  for(const el of [factory,final]){el.title=el.textContent;el.setAttribute('aria-label',el.textContent);actions.append(el);}
+  factory.textContent='공장 인쇄 (원가 X)';saveWorkorder.textContent='저장';
+  for(const el of [factory,saveWorkorder]){el.title=el.textContent;el.setAttribute('aria-label',el.textContent);actions.append(el);}
   receipt.append(actions,heading,details);
   const orderName=byId('orderSubmitName'),orderIdentity=make('div'),orderCode=make('span');
   orderIdentity.className='order-identity';orderName.before(orderIdentity);
@@ -621,9 +621,7 @@
     const {code,record}=adapter.state(), order=latest(record);
     if(orderCode.textContent!==(code||''))orderCode.textContent=code||'';
     if(code!==shownCode){editor.removeAttribute('data-spec-folded');noticeArea.hidden=true;badge.setAttribute('aria-expanded','false');closeQuantity();requestedCode=null;shownCode=code;}
-    const confirmation=record?.finalConfirmation;
-    const confirmationText=confirmation?.confirmedAt?(confirmation.version===(record.updatedAt??0)?'최종 작업지시서 확정 완료':'수정 후 재확정 필요'):'';
-    const status=[record?.status==='drop'?'제작 중단':'',confirmationText].filter(Boolean).join(' · ');
+    const status=record?.status==='drop'?'제작 중단':'';
     if(statusNote.textContent!==status)statusNote.textContent=status;
     const recorded=!!order||!!record?.orderCompleted;
     editor.toggleAttribute('data-order-recorded',recorded);

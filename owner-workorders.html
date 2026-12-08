@@ -6957,7 +6957,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     }
     const code=currentCode, ref=woRef, state=editorSaveState_();
     const stillOpen=()=>isCurrentSaveState_(state)&&ref===woRef&&code===currentCode&&!loading;
-    const finalize=["staff","owner"].includes(document.documentElement.dataset.appEdition);
+    const saveOnly=["staff","owner"].includes(document.documentElement.dataset.appEdition);
     printRegistrationBusy_ = true; $("#printBtn").disabled = true;
     try{
       if(!await waitForEditorComposition_()){
@@ -6965,28 +6965,13 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         return;
       }
       if(!stillOpen())return;
-      if(window.validateCostPrint_ && !window.validateCostPrint_(finalize?"확정":"인쇄"))return;
+      if(!saveOnly && window.validateCostPrint_ && !window.validateCostPrint_("인쇄"))return;
       if(!await confirmLatestPrintSave_()||!stillOpen())return;
-      if(finalize){
-        const revision=state.revision, version=lastSavedState_?.updatedAt??0;
-        const confirmedAt=Date.now();
-        const result=await ref.transaction(record=>{
-          if(!stillOpen()||state.revision!==revision||!record||(record.updatedAt??0)!==version)return;
-          if(record.finalConfirmation?.version===version)return record;
-          return {...record,finalConfirmation:{version,confirmedAt}};
-        },undefined,false);
-        if(!stillOpen())return;
-        if(!result.committed||state.revision!==revision||(lastSavedState_?.updatedAt??0)!==version){
-          registrationNotice_("내용이 변경됐습니다. 현재 작업지시서를 확인한 뒤 다시 확정해주세요.",false);
-          return;
-        }
-        lastSavedState_={...lastSavedState_,finalConfirmation:result.snapshot.val().finalConfirmation};
-        clearRegistrationNotice_('workorderActionNotice');
-        window.AiselEditorEnhancements?.collapseChanges?.();
-        window.AiselProductionFlow?.paint();
+      window.AiselEditorEnhancements?.collapseChanges?.();
+      if(saveOnly){
+        registrationNotice_("작업지시서를 저장했습니다.",true);
         return;
       }
-      window.AiselEditorEnhancements?.collapseChanges?.();
       document.body.classList.remove("factory-print-mode");
       window.print();
     }catch(err){
@@ -18555,7 +18540,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=mobile-pdf-261208"></script>
-<script src="aisel-editor-enhancements.js?v=mobile-pdf-261208"></script>
+<script src="aisel-editor-enhancements.js?v=plain-save-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
