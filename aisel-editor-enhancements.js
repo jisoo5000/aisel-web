@@ -706,7 +706,7 @@
     html:root[data-app-edition] body #editorView #sheet>.photos>#ph1 {
       grid-area:1/1/3/2;align-self:stretch;display:flex!important;flex-direction:column;align-items:stretch;
       box-sizing:border-box;min-width:0;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
-      padding:0 6px 0 0!important;border:0!important;border-right:1px solid var(--workorder-editor-line)!important;border-bottom:1px solid var(--workorder-editor-line)!important}
+      padding:0 6px 0 0!important;border:0!important;border-right:1px solid var(--workorder-editor-line)!important}
     html:root[data-app-edition] body #editorView #sheet #ph1>.tag {order:0;position:static!important;margin:0 0 4px!important;min-height:24px!important;height:24px!important}
     html:root[data-app-edition] body #editorView #sheet #ph1>:is(img,.ph) {order:1;width:100%!important;height:clamp(136px,36vw,150px)!important;max-height:150px!important;object-fit:contain!important;position:static!important;margin:0!important}
     html:root[data-app-edition] body #editorView #sheet #ph1>.photo-src {order:2;position:static!important;display:flex!important;flex-flow:row nowrap!important;gap:2px!important;width:100%!important;margin:4px 0 0!important;transform:none}
@@ -745,11 +745,11 @@
       color:var(--editor-text)!important;background:#f2f2f1!important;font-family:inherit;font-size:11px!important;
       line-height:16px!important;font-weight:600;white-space:nowrap;cursor:pointer}
     html:root[data-app-edition] body #editorView #sheet :is(#negotiationOrphans,.size-cost-list) {grid-column:1/-1}
-    html:root[data-app-edition] body #editorView #sheet #costCell .cost-col-name {width:28%!important}
-    html:root[data-app-edition] body #editorView #sheet #costCell .cost-col-unit {width:auto!important}
-    html:root[data-app-edition] body #editorView #sheet #costCell .cost-col-qty {width:11%!important}
-    html:root[data-app-edition] body #editorView #sheet #costCell .cost-col-amount {width:16%!important}
-    html:root[data-app-edition] body #editorView #sheet #costCell .cost-col-delete {width:23px!important}
+    html:root[data-app-edition] body #editorView #sheet :is(#costCell,.size-cost-card) .cost-col-name {width:28%!important}
+    html:root[data-app-edition] body #editorView #sheet :is(#costCell,.size-cost-card) .cost-col-unit {width:auto!important}
+    html:root[data-app-edition] body #editorView #sheet :is(#costCell,.size-cost-card) .cost-col-qty {width:11%!important}
+    html:root[data-app-edition] body #editorView #sheet :is(#costCell,.size-cost-card) .cost-col-amount {width:16%!important}
+    html:root[data-app-edition] body #editorView #sheet :is(#costCell,.size-cost-card) .cost-col-delete {width:23px!important}
     html:root[data-app-edition] body #editorView #sheet #costCell .cost-table .nm {width:100%!important;min-width:0!important}
     html:root[data-app-edition] body #editorView #sheet .detail2>.cell.mat {padding-inline:var(--editor-inset)!important}
     html:root[data-app-edition] body #editorView #sheet .sizespec:has(#sizeSpecRows)>.sec-title,
@@ -789,7 +789,7 @@
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[data-status] {border:1px solid var(--workorder-editor-line)!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar button.status-btn[aria-pressed=true] {background:var(--editor-active)!important;border-color:#cfcecc!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow .order-output-actions {gap:6px!important;padding:5px var(--editor-inset)!important}
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-base {padding:5px var(--editor-inset)!important;gap:4px!important}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-base {padding:6px var(--editor-inset)!important;gap:var(--editor-column-gap)!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer>:is(input,textarea) {grid-row:1!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow :is(#statusBar,.order-output-actions) button,
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea) {
@@ -797,7 +797,7 @@
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSampleColor,.fabric-variant-fields textarea) {overflow-y:auto;resize:none}
     /* All action and fabric rows share the same three tracks and edge inset. */
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow {
-      --editor-tracks:repeat(3,minmax(0,1fr));--editor-column-gap:6px;
+      --editor-tracks:repeat(3,minmax(0,1fr));--editor-column-gap:6px;border-bottom:0!important;
     }
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar,
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow .order-output-actions,
@@ -816,9 +816,9 @@
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer:has(#fabricSampleColor) {
       grid-template-columns:minmax(0,3fr) minmax(0,2fr)!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields {
-      grid-template-columns:repeat(15,minmax(0,1fr))!important;column-gap:0!important}
+      grid-template-columns:repeat(15,minmax(0,1fr))!important;gap:var(--editor-column-gap)!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property] {
-      grid-column:span 5!important;box-sizing:border-box;padding-right:4px}
+      grid-column:span 5!important;box-sizing:border-box;min-width:0;padding:0!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property=blend] {grid-column:span 9!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property=sampleColor] {grid-column:span 6!important;padding-right:0}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property=width] {padding-right:0}
@@ -850,6 +850,69 @@
       background:transparent;color:#6c727c;font:500 12px/16px var(--aisel-font);cursor:pointer;touch-action:pan-y}
     html:root[data-app-edition] body #editorView #sheet #measureUnitSwitch button[aria-pressed=true] {color:#34383c;font-weight:700}
     #measureUnitSwitch button:focus-visible {outline:2px solid #767a78;outline-offset:-2px}
+
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec .ss-addrow {
+      display:flex!important;justify-content:flex-end;align-items:center;border:0!important;padding:0 4px 0 0!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .sizespec #addSizeSpecRow {
+      flex:0 0 auto;width:auto!important;min-width:0!important;padding-inline:10px!important;
+      border:1px solid var(--workorder-editor-line)!important;border-radius:3px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-list {width:100%;min-width:0;padding:0!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-card {padding:8px 0 4px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-card>.size-cost-heading {
+      min-height:28px;justify-content:space-between;gap:8px;margin:0 0 3px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-heading>strong {font:600 11px/16px var(--aisel-font)}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-card .size-cost-note {
+      flex:0 1 160px;width:160px;max-width:60%;padding:5px 6px;text-align:right}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary {
+      display:grid;gap:2px;width:calc(60% - 3.6px);margin:0 0 3px auto}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary>:is(.size-cost-fixed,.size-cost-sum) {
+      display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;box-sizing:border-box;height:30px;
+      padding:0;margin:0;gap:0;border:0;font:600 12px/16px var(--aisel-font);color:var(--editor-text)}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary>.size-cost-fixed:last-child {height:24px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary :is(.size-cost-total,.size-cost-fixed>span:last-child) {
+      text-align:right;font:400 var(--aisel-cost-value-font,14px)/20px var(--aisel-font);padding-inline:6px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary .size-cost-total {
+      display:grid;align-items:center;box-sizing:border-box;height:30px;border:1px solid var(--workorder-editor-line);border-radius:3px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary .size-cost-fixed>div {width:100%;min-width:0}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary :is(.cost-pair,.cost-pair input) {
+      box-sizing:border-box;height:30px!important;min-height:30px!important;margin:0!important;padding-block:0!important;text-align:center}
+    html:root[data-app-edition] body #editorView#editorView #sheet :is(#costCell,.size-cost-card) :is(.cost-table,.size-cost-table) {
+      width:100%!important;margin:0!important;table-layout:fixed;border-collapse:collapse!important;border-spacing:0}
+    html:root[data-app-edition] body #editorView#editorView #sheet :is(#costCell,.size-cost-card) :is(.cost-table,.size-cost-table) :is(th,td) {
+      box-sizing:border-box;width:auto!important;padding:0!important;vertical-align:middle;text-align:center;border:1px solid var(--workorder-editor-line)!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet :is(#costCell,.size-cost-card) :is(.cost-table,.size-cost-table) th {
+      height:26px!important;background:#fff;font:600 12px/16px var(--aisel-font)!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet :is(#costCell,.size-cost-card) :is(.cost-table,.size-cost-table) tbody td {height:40px}
+    html:root[data-app-edition] body #editorView#editorView #sheet :is(#costCell,.size-cost-card) :is(.cost-table,.size-cost-table) input {
+      box-sizing:border-box;width:100%;min-width:0;height:36px!important;min-height:36px!important;padding:0 2px!important;
+      text-align:center;font:400 var(--aisel-cost-value-font,14px)/24px var(--aisel-font)!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet :is(#costCell,.size-cost-card) :is(.nm,.size-cost-name) {
+      display:block;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet :is(#costCell,.size-cost-card) td:first-child:focus-within {
+      outline:1px solid #81878b;outline-offset:-1px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table :is(.cost-pair,.size-cost-amount) {
+      font:400 var(--aisel-cost-value-font,14px)/24px var(--aisel-font);text-align:center}
+    html:root[data-app-edition] body #editorView#editorView #sheet :is(#costCell,.size-cost-card) :is(.cost-table,.size-cost-table) .cost-pair {
+      box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 6px minmax(0,1fr)!important;align-items:center;
+      height:40px!important;min-height:40px!important;padding:2px 0!important;gap:1px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-card {--aisel-cost-value-font:13px}
+    @media(max-width:359px){html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-card {--aisel-cost-value-font:12px}}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary .cost-pair {
+      display:grid;grid-template-columns:minmax(0,1fr) 7px minmax(0,1fr);align-items:center;gap:4px;padding-inline:0}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary .cost-pair input {font-size:var(--aisel-cost-value-font)!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table .cost-pair input::placeholder {font-size:11px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table .size-cost-qty::placeholder {font-size:9px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table .size-cost-delete {
+      width:100%;height:32px;padding:0;font:400 20px/1 var(--aisel-font);color:#727880}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table .size-cost-add-line {
+      display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;min-width:24px;height:24px;
+      margin:0 0 0 3px;padding:0;border:1px solid var(--workorder-editor-line);border-radius:3px;font:600 13px/1 var(--aisel-font)}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-footer {display:grid;gap:2px;margin-top:4px}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-footer .size-cost-add {
+      width:100%;min-width:0;height:28px;margin:0;padding:0 6px;border:1px solid var(--workorder-editor-line)!important;
+      border-radius:3px;background:#f5f5f4;color:var(--editor-text);font:600 12px/16px var(--aisel-font)}
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-footer .size-cost-remove {justify-self:end}
+
     @media(prefers-reduced-motion:reduce){#measureUnitSwitch::before{transition:none}}
 
   }
@@ -922,7 +985,7 @@
     if(unitLabel.textContent.toLowerCase()!==unit)byId('toggleUnitBtn').click();
   }
   for(const [unit,label] of [['cm','센티미터'],['inch','인치']]){
-    const button=make('button',label);button.type='button';button.dataset.unit=unit;button.title=label+' ('+unit+')';
+    const button=make('button',unit);button.type='button';button.dataset.unit=unit;button.title=label+' ('+unit+')';
     button.addEventListener('click',()=>selectMeasureUnit(unit));
     unitSwitch.append(button);
   }
