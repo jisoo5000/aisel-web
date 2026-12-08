@@ -44,7 +44,7 @@
 
   function mount(host,heading,adapter){
     const d=host.ownerDocument,make=(tag,text)=>{const e=d.createElement(tag);if(text)e.textContent=text;return e;};
-    const bar=make('div'),edit=make('button','수정'),link=make('a','발주 현황표'),form=make('form');
+    const bar=make('div'),edit=make('button','수정'),link=make('a','발주 현황'),form=make('form');
     bar.className='order-history-tools';heading.before(bar);bar.append(heading,link,edit);
     link.href='https://docs.google.com/spreadsheets/d/1Nj3gn7oJ1q0mtTdMzE8ScPlITY9FoTweB8aTVguxoO8/edit#gid=870159575';
     link.target='_blank';link.rel='noopener noreferrer';edit.type='button';edit.setAttribute('aria-label','발주 내역 수정');
