@@ -15,7 +15,7 @@
    plus.title='현재 원가표를 복사해 다른 사이즈의 원가를 계산합니다';
    head.append(printSize,size);
    const addLine=d.getElementById('addLine');
-   addLine.type='button';addLine.classList.add('noprint');
+   addLine.type='button';addLine.textContent='＋ 항목 추가';addLine.classList.add('noprint');
    addLine.title='원단·부자재 항목 추가';addLine.setAttribute('aria-label',addLine.title);
    base.querySelector('.cost-table th.h-nm').append(addLine);
    actions.append(plus);base.querySelector('.lines-scroll').append(actions);
@@ -46,7 +46,7 @@
    const summary=editionEditor?make('div','size-cost-summary'):card;
    if(editionEditor){
     table.append(base.querySelector('.cost-table colgroup').cloneNode(true));
-    addLine.textContent='＋';addLine.title='원단·부자재 항목 추가';addLine.setAttribute('aria-label',addLine.title);
+    addLine.textContent='＋ 항목 추가';addLine.title='원단·부자재 항목 추가';addLine.setAttribute('aria-label',addLine.title);
     tr.firstElementChild.append(addLine);
     card.append(summary);
    }

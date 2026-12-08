@@ -14,7 +14,7 @@
   const published=['staff','owner'].includes(document.documentElement.dataset.appEdition);
   let sampleInput,widthInput;
   const storedWidth=document.getElementById('fabricWidth');
-  const examples={supplier:'원단처 예) 레전드',name:'원단명 예) 보카시울니트',width:'폭 예) 58~60인치',blend:'예) 폴리 100%',sampleColor:'예) #3 차콜'};
+  const examples={supplier:'원단처 예) 레전드',name:'원단명 예) 보카시울니트',width:'예) 58~60인치',blend:'예) 폴리 100%',sampleColor:'예) #3 차콜'};
   if(published){
     const supplier=document.getElementById('fabricSupplierField'),name=document.getElementById('fabricNameField'),blend=document.getElementById('blend');
     sampleInput=make('textarea','noprint');sampleInput.id='fabricSampleColor';sampleInput.rows=1;sampleInput.placeholder='예) #3 차콜';

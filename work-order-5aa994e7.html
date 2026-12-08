@@ -5509,8 +5509,8 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
 <script src="aisel-editor-values.js?v=factory-form-261208"></script>
-<script src="aisel-fabric-variants.js?v=editor-compact-261208"></script>
-<script src="aisel-size-costs.js?v=editor-controls-261208"></script>
+<script src="aisel-fabric-variants.js?v=entry-fields-261208"></script>
+<script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
   // ---------- 카테고리 · 품명 · 타겟판가 체계 ----------
@@ -6737,7 +6737,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   }
   function syncOrderRegistrationNotice_(source,code){
     const notice=document.getElementById('cafe24RegistrationNotice');
-    const manualNotice=notice?.dataset.manual==='true' && ['sampling','sale'].includes(source?.status);
+    const manualNotice=notice?.dataset.manual==='true';
     if(notice&&(notice.dataset.code!==code||(!registrationStage_(source?.status)&&!manualNotice)||source?.cafe24Done||
       notice.dataset.fingerprint!==registrationFingerprint_(source)))clearRegistrationNotice_();
   }
@@ -6773,11 +6773,11 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     // and looks up an existing product before any create. Never publish a page.
     const user=window.AiselAuth?.currentUser?.()||workorderFirebaseApp_.auth().currentUser;
     if(!user?.emailVerified)throw Error('대표자 계정으로 로그인한 뒤 등록을 확인해주세요.');
-    const manualSample=manual && source?.status==='sampling';
-    if(manualSample){
+    let registrationRequest={code};
+    if(manual && !['order','pdp','sale'].includes(source?.status)){
       const support=await fetch(CAFE24_REGISTRATION_URL,{method:'OPTIONS',mode:'cors',credentials:'omit',signal:AbortSignal.timeout(15000)});
-      if(!support.ok || support.headers.get('X-Workorder-Manual-Sample')!=='1')
-        throw Error('샘플중 상품의 카페24 등록은 서버 반영 대기 중입니다.');
+      if(support.ok && support.headers.get('X-Workorder-Manual-Registration')==='1')registrationRequest.manualRegistration=true;
+      else if(source?.status==='sampling' && support.ok && support.headers.get('X-Workorder-Manual-Sample')==='1')registrationRequest.manualSample=true;
     }
     if(window.AiselProductionFlow&&source&&!source.cafe24Done&&window.AiselEditorValues.catalogSizePatch(source.sizeSpecCols)){
       // A queued pre-upgrade record may never have been reopened. Only normalize the current labels.
@@ -6788,9 +6788,10 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     if(!marker.ok)throw Error('카페24 등록 요청 권한을 확인하지 못했습니다.');
     const response = await fetch(CAFE24_REGISTRATION_URL, {
       method:"POST", mode:"cors", credentials:"omit", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-      body:JSON.stringify(manualSample?{code,manualSample:true}:{code}), signal:AbortSignal.timeout(90000)
+      body:JSON.stringify(registrationRequest), signal:AbortSignal.timeout(90000)
     });
     const result = await response.json();
+    if(manual && result.errorCode==='WORKORDER_NOT_CONFIRMED')throw new Error('이 상태에서의 신규 상품 등록은 카페24 등록 서버 반영 대기 중입니다.');
     if(!response.ok || result.ok !== true) throw new Error(result.message || "카페24 등록 결과를 확인하지 못했습니다.");
     return result;
   }
@@ -6842,10 +6843,6 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
         syncOrderRegistrationNotice_(source,code);
         if(!source)throw Error('작업지시서를 다시 열어주세요.');
         if(!options.manual && (!registrationStage_(source.status)||source.cafe24Done))return true;
-        if(options.manual && !registrationStage_(source.status) && source.status!=='sale' && source.status!=='sampling' && !source.cafe24Done){
-          registrationNotice_('샘플중·발주·PDP·판매 단계에서 등록할 수 있어요.',false,null,{pdp:true,code});
-          return false;
-        }
         fingerprint=registrationFingerprint_(source);
         stage=source.status;
         const noticeOptions={manual:!!options.manual,order:!options.manual&&stage==='order',pdp:options.manual||stage==='pdp',code,fingerprint};
@@ -18604,7 +18601,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-catalog-order.js?v=229"></script>
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
-<script src="aisel-editor-enhancements.js?v=usage-toggle-261208"></script>
+<script src="aisel-editor-enhancements.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

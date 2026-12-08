@@ -662,7 +662,7 @@
       font-family:inherit!important;font-weight:400!important;color:#555a5d!important;-webkit-text-fill-color:#555a5d!important
     }
     html:root body #editorView#editorView #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#fabricSampleColor,#blend,.fabric-variant-fields input){
-      background-color:#f7ecee!important;border-color:var(--workorder-editor-line)!important
+      border-color:var(--workorder-editor-line)!important
     }
     html:root body #editorView#editorView #productionOrderFlow .fabric-topline:has(>#selectedColors:empty)>:is(#productColors,.fabric-actions-bottom){grid-row:1}
     html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition input::placeholder{
@@ -689,7 +689,8 @@
     html:root body #editorView#editorView #orderFabricPosition :is(#blend,label[for="blend"]){grid-column:1!important}
     html:root body #editorView#editorView #orderFabricPosition :is(#fabricSampleColor,label[for="fabricSampleColor"]){grid-column:2!important}
     html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea){
-      box-sizing:border-box;width:100%!important;min-width:0!important;font-family:inherit!important;font-size:14px!important;line-height:1.35!important;border:1px solid #dedcd6!important;border-radius:3px!important;background:#f7ecee!important;padding:6px!important;height:36px!important}
+      box-sizing:border-box;width:100%!important;min-width:0!important;font-family:inherit!important;font-size:14px!important;line-height:1.35!important;border:1px solid #dedcd6!important;border-radius:3px!important;background:#fff!important;padding:6px!important;height:36px!important}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea):placeholder-shown {background-color:#f7ecee!important}
     html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSampleColor,.fabric-variant-fields textarea){
       height:auto!important;min-height:36px!important;max-height:none!important;resize:vertical;field-sizing:content}
     html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields{grid-template-columns:repeat(12,minmax(0,1fr))!important;align-items:start;gap:4px!important}
@@ -775,15 +776,16 @@
       grid-area:1/2/2/-1;justify-self:end;align-self:start;box-sizing:border-box;height:28px!important;min-height:28px!important;padding:6px 0!important;line-height:16px!important;min-width:0!important;width:min(124px,calc(100% - 62px))!important;
       max-width:100%!important;margin:0!important;text-align:right!important}
     html:root[data-app-edition] body #editorView#editorView #sheet #costCell>.lines-scroll {grid-area:3/1/4/-1;min-width:0;width:100%;margin:0!important}
-    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .size-cost-actions {display:block;margin-top:4px}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .size-cost-actions {display:block;margin-top:14px}
     html:root[data-app-edition] body #editorView#editorView #sheet #costCell .size-cost-actions>.size-cost-add {
       display:block!important;box-sizing:border-box;width:100%!important;max-width:none!important;min-width:0!important;white-space:nowrap!important;height:28px!important;margin:0!important;border:1px solid var(--workorder-editor-line)!important;
       border-radius:3px;background:#f5f5f4!important;color:var(--editor-text)!important;font:600 12px/16px var(--aisel-font);cursor:pointer}
-    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-table .h-nm #addLine {
-      display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle;width:24px!important;min-width:24px!important;
-      height:24px!important;min-height:24px!important;padding:0!important;margin:0 0 0 3px!important;background:white!important;
-      color:var(--editor-text)!important;border:1px solid var(--workorder-editor-line)!important;border-radius:3px;font-size:0!important}
-    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-table .h-nm #addLine::after {content:'＋';font:600 13px/1 var(--aisel-font)}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-table .h-nm #addLine,
+    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table .size-cost-add-line {
+      display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle;white-space:nowrap;
+      width:auto!important;min-width:0!important;height:20px!important;min-height:20px!important;margin:0 0 0 4px!important;padding:0 3px!important;
+      background:white!important;color:var(--editor-text)!important;border:1px solid var(--workorder-editor-line)!important;border-radius:3px;font:500 10px/1 var(--aisel-font,sans-serif)!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-table .h-nm #addLine::after {content:none!important}
     html:root[data-app-edition] body #editorView #sheet :is(#negotiationOrphans,.size-cost-list) {grid-column:1/-1}
     html:root[data-app-edition] body #editorView #sheet :is(#costCell,.size-cost-card) .cost-col-name {width:28%!important}
     html:root[data-app-edition] body #editorView #sheet :is(#costCell,.size-cost-card) .cost-col-unit {width:auto!important}
@@ -798,8 +800,9 @@
     html:root[data-app-edition] body #editorView #sheet #ph1>.tag,
     html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-field-heading strong {
       font-size:var(--editor-title-size)!important;font-weight:600!important;color:var(--editor-text)!important;line-height:1.5!important}
-    html:root[data-app-edition] body #editorView #sheet .cell.mat :is(#materials,#materialNoteDraft,#factorySupplies,#materialNoteHistory,#materialLegacyRecords),
-    html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-rich :is(textarea,pre) {font-family:inherit!important;font-size:var(--editor-hint-size)!important;line-height:1.5!important}
+    html:root[data-app-edition] body #editorView #sheet .cell.mat :is(#materialNoteHistory,#materialLegacyRecords) {font-family:inherit!important;font-size:var(--editor-hint-size)!important;line-height:1.5!important}
+    html:root[data-app-edition] body #editorView #sheet .cell.mat :is(#materials,#materialNoteDraft,#factorySupplies),
+    html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-rich :is(textarea,pre) {font-family:inherit!important;font-size:calc(var(--editor-hint-size) + 1pt)!important;line-height:1.5!important}
     html:root[data-app-edition] body #editorView #sheet .cell.mat :is(#materials,#materialNoteDraft,#factorySupplies) {color:var(--editor-text)!important}
     html:root[data-app-edition] body #editorView #sheet .cell.mat textarea::placeholder {font-size:var(--editor-hint-size)!important;opacity:1;color:var(--editor-muted)!important;-webkit-text-fill-color:var(--editor-muted)}
     html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields {gap:0!important;margin:6px calc(0px - var(--editor-inset)) 0!important;align-self:stretch;width:auto!important}
@@ -812,13 +815,13 @@
     #factoryInstructionFields .factory-ink-tools button[data-ink=blue] {color:#285b99}
     #factoryInstructionFields .factory-ink-tools button[data-ink=plain] {color:#414345}
     #factoryInstructionFields .factory-field-heading:has(.factory-usage-hint) {justify-content:flex-start;gap:6px}
-    #factoryInstructionFields .factory-usage-hint {min-width:0;margin-right:auto;padding:1px 4px;border-radius:2px;background:#e5f3cf;color:#48602c;font-size:11px;line-height:1.45;word-break:keep-all}
+    #factoryInstructionFields .factory-usage-hint {min-width:0;margin-right:auto;padding:1px 4px;border-radius:2px;background:#e5ecdc;color:#435239;font-size:11px;line-height:1.45;word-break:keep-all}
     #factoryInstructionFields .factory-usage-row {display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:4px;align-items:center;min-width:0;margin-top:0;padding:5px 0}
     #factoryInstructionFields .factory-usage-row+.factory-usage-row {border-top:1px solid #e9e8e6}
     #factoryInstructionFields .factory-size-choices {min-width:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
     html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields button,
     html:root[data-app-edition] body #editorView #sheet #addMaterialNote {font-size:var(--editor-hint-size)!important;min-height:28px!important}
-    #factoryInstructionFields .factory-usage-row label {display:inline-flex;align-items:center;gap:2px;margin:0;font-size:11px;color:var(--editor-muted)}
+    #factoryInstructionFields .factory-usage-row label {display:inline-flex;align-items:center;gap:2px;margin:0 0 0 6px;font-size:11px;color:var(--editor-muted)}
     #factoryInstructionFields .factory-usage-row input {width:36px;height:28px;text-align:center;font-size:12px}
     #factoryInstructionFields .factory-usage-row label>span {white-space:nowrap}
     html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-usage-row>button {width:20px;padding:0}
@@ -875,7 +878,7 @@
     html:root[data-app-edition] body #editorView #sheet .cell.mat :is(#materials,#materialNoteDraft) {
       box-sizing:border-box;height:147px!important;min-height:147px!important;overflow-y:auto}
     html:root[data-app-edition] body #editorView #sheet #factoryInstructionFields .factory-usage-row input {
-      box-sizing:border-box;height:24px!important;min-height:24px!important;max-height:24px!important;padding-block:0!important;line-height:20px!important}
+      box-sizing:border-box;height:24px!important;min-height:24px!important;max-height:24px!important;padding-block:0!important;line-height:20px!important;background-color:#f1efeb!important;border-color:#cec9c2!important}
     html:root[data-app-edition] body #editorView #sheet .sizespec:has(#sizeSpecRows)>.sec-title {
       display:flex!important;justify-content:space-between;align-items:center;gap:6px}
     html:root[data-app-edition] body #editorView #sheet .sizespec :is(.unit-note,#toggleUnitBtn) {display:none!important}
@@ -947,9 +950,6 @@
     html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-summary .cost-pair input {font-size:var(--aisel-cost-value-font)!important}
     html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table .cost-pair input::placeholder {font-size:11px}
     html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table .size-cost-qty::placeholder {font-size:9px}
-    html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-table .size-cost-add-line {
-      display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;min-width:24px;height:24px;
-      margin:0 0 0 3px;padding:0;border:1px solid var(--workorder-editor-line);border-radius:3px;font:600 13px/1 var(--aisel-font)}
     html:root[data-app-edition] body #editorView#editorView #sheet .size-cost-footer {
       display:flex;justify-content:flex-end;margin-top:4px}
     html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed :is(.k,#ownerRetailRow>:first-child),
@@ -1324,6 +1324,13 @@
         const width=val('workorderFabricWidth');
         const fabricInfo=[fabricName,width?width+'인치':''].filter(Boolean).join(' · ');
         fabricCell.replaceChildren(make('div','원단 · '+fabricInfo),make('div','혼용률 · '+withoutPrices(val('blend'))));
+      }
+      // Keep every named size in the staff copy, including a size awaiting measurements.
+      for(const heading of copy.querySelectorAll('.sizespec .colhead[data-empty-spec]')){
+        if(!heading.querySelector('.ss-colname')?.value.trim())continue;
+        const index=heading.cellIndex;
+        heading.removeAttribute('data-empty-spec');
+        for(const row of copy.querySelectorAll('#sizeSpecRows tr'))row.cells[index]?.removeAttribute('data-empty-spec');
       }
       const emptySize=copy.querySelector('.sizespec[data-no-measurements]');
       if(emptySize){
