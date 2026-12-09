@@ -15508,13 +15508,15 @@ function renderSwatches(){
   const grid = $("colorSwatches");
   grid.innerHTML = "";
   BASE_COLORS.forEach(c => {
+    const familyNames = COLOR_VARIANTS[c.key];
+    const chosen = selectedColors.find(name=>familyNames.includes(name) && selectedSwatches.has(name)) ||
+      selectedColors.find(name=>familyNames.includes(name));
     const btn = document.createElement("button");
     btn.className = "copygen-swatch-btn" + (openBase === c.key ? " copygen-selected-base" : "");
     const dot = document.createElement("span");
     dot.className = "color-dot";
-    dot.style.background = c.hex;
+    dot.style.background = selectedSwatches.get(chosen) || c.hex;
     dot.setAttribute("aria-hidden", "true");
-    const familyNames = COLOR_VARIANTS[c.key];
     btn.type='button';
     btn.title=(COLOR_FAMILY_LABELS[c.key] || c.key)+' 계열 색상 선택';
     btn.setAttribute('aria-label',btn.title);
@@ -15522,7 +15524,7 @@ function renderSwatches(){
     btn.append(dot);
     btn.addEventListener('click', () => {
       $('addColorRow').classList.remove('copygen-open');
-      const name=selectedColors.find(value=>familyNames.includes(value)) ||
+      const name=chosen ||
         (familyNames.includes(c.key)?c.key:familyNames[0]);
       openProductSwatch_(name, familyNames);
     });
@@ -15655,6 +15657,7 @@ function openProductSwatch_(name, familyNames) {
   }, familyNames, colorFor);
 }
 function renderSelectedColors(){
+  renderSwatches();
   const el = $("selectedColors");
   el.innerHTML = "";
   selectedColors.forEach(v => {
