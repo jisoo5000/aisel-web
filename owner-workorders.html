@@ -5511,7 +5511,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=product-swatches-261209"></script>
+<script src="aisel-editor-values.js?v=swatch-entry-261210"></script>
 <script src="aisel-fabric-variants.js?v=entry-fields-261208"></script>
 <script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
@@ -15491,6 +15491,7 @@ const COLOR_FAMILY_LABELS = {
 
 let selectedColors = [];
 let selectedSwatches = new Map();
+let swatchRecordCode = null;
 let openBase = null;
 
 const colorPicker=$("colorPicker");colorPicker.open=true;
@@ -15513,12 +15514,17 @@ function renderSwatches(){
     dot.className = "color-dot";
     dot.style.background = c.hex;
     dot.setAttribute("aria-hidden", "true");
-    btn.type='button';btn.title=c.key;btn.setAttribute('aria-label',(COLOR_FAMILY_LABELS[c.key] || c.key)+' 계열');btn.setAttribute('aria-expanded',String(openBase===c.key));btn.append(dot);
-    btn.addEventListener("click", () => {
-      $("addColorRow").classList.remove("copygen-open");
-      openBase = (openBase === c.key) ? null : c.key;
-      renderSwatches();
-      renderVariantPanel();
+    const familyNames = COLOR_VARIANTS[c.key];
+    btn.type='button';
+    btn.title=(COLOR_FAMILY_LABELS[c.key] || c.key)+' 계열 색상 선택';
+    btn.setAttribute('aria-label',btn.title);
+    btn.setAttribute('aria-haspopup','dialog');
+    btn.append(dot);
+    btn.addEventListener('click', () => {
+      $('addColorRow').classList.remove('copygen-open');
+      const name=selectedColors.find(value=>familyNames.includes(value)) ||
+        (familyNames.includes(c.key)?c.key:familyNames[0]);
+      openProductSwatch_(name, familyNames);
     });
     grid.appendChild(btn);
   });
@@ -15621,12 +15627,33 @@ window.workorderSwatch_ = (name, records) => {
   return custom ? customColorSwatch_(custom) : window.colorHex_(name);
 };
 window.setSelectedColors_ = (list, records) => {
-  window.AiselProductSwatches.close();
-  selectedColors = normalizeColorList_(list);
+  const code=window.AiselEditorAdapter?.state()?.code;
+  const names=normalizeColorList_(list);
+  if(code!==swatchRecordCode || selectedColors.some(name=>!names.includes(name)))window.AiselProductSwatches.close();
+  swatchRecordCode=code;
+  selectedColors = names;
   selectedSwatches = window.AiselProductSwatches.overrides(records, selectedColors);
   renderSelectedColors();
   renderVariantPanel();
 };
+function openProductSwatch_(name, familyNames) {
+  const code=window.AiselEditorAdapter?.state()?.code;
+  const colorFor=value=>selectedSwatches.get(value) || window.colorHex_(value)?.hex || '#808080';
+  window.AiselProductSwatches.open(name, colorFor(name), (hex, chosenName=name)=>{
+    if(window.AiselEditorAdapter?.state()?.code!==code)return;
+    if(!familyNames && !selectedColors.includes(chosenName))return;
+    selectedSwatches.set(chosenName,hex);
+    if(selectedColors.includes(chosenName)){
+      renderSelectedColors();
+      persistRows_();
+    }else{
+      addColor(chosenName);
+    }
+    for(const entry of $('selectedColors').querySelectorAll('.color-chip-name')){
+      if(entry.title===chosenName+' 색상 선택')entry.focus({preventScroll:true});
+    }
+  }, familyNames, colorFor);
+}
 function renderSelectedColors(){
   const el = $("selectedColors");
   el.innerHTML = "";
@@ -15636,20 +15663,15 @@ function renderSelectedColors(){
     const swatch = (selectedSwatches.has(v) ? customColorSwatch_(selectedSwatches.get(v)) : window.colorHex_(v)) || {hex:"#F3F6FA",text:"#2F3B52"};
     chip.style.setProperty('--workorder-color-bg', swatch.hex);
     chip.style.setProperty('--workorder-color-text', swatch.text);
-    chip.style.background = "#2F3B52";
-    chip.style.color = "#FFFFFF";
+    chip.style.background = swatch.hex;
+    chip.style.color = swatch.text;
     window.colorPatternDot_(chip, swatch);
     const label=document.createElement("span");label.className="color-chip-name";label.textContent=v === "아이보리·검정 스트라이프" ? "아검 st" : v;label.title=v+" 색상 선택";label.tabIndex=0;
     label.setAttribute('role','button');label.setAttribute('aria-label',label.title);label.setAttribute('aria-haspopup','dialog');
     chip.style.cursor='pointer';
     chip.addEventListener('click',event=>{
       if(event.target.closest('button'))return;
-      window.AiselProductSwatches.open(v, swatch.hex, hex=>{
-        if(!chip.isConnected || !selectedColors.includes(v))return;
-        selectedSwatches.set(v, hex);
-        renderSelectedColors();persistRows_();
-        for(const entry of el.querySelectorAll('.color-chip-name'))if(entry.title===v+' 색상 선택')entry.focus({preventScroll:true});
-      });
+      openProductSwatch_(v);
     });
     label.addEventListener('keydown',event=>{
       if(event.key==='Enter'||event.key===' '){event.preventDefault();label.click();}

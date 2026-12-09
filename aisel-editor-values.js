@@ -113,7 +113,7 @@
     dialog.remove();
     dialog = null;
   }
-  function open(name, current, onPick) {
+  function open(name, current, onPick, familyNames, colorFor) {
     close();
     const d = root.document;
     const box = d.createElement('dialog');
@@ -134,17 +134,46 @@
       el.addEventListener('click', action);
       return el;
     };
+    const choices = d.createElement('label');
+    let chosenName = name;
+    if (familyNames?.length) {
+      choices.textContent = '판매 색상명 ';
+      const select = d.createElement('select');
+      for (const value of familyNames) {
+        const option = d.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        select.append(option);
+      }
+      select.value = name;
+      select.addEventListener('change', () => {
+        chosenName = select.value;
+        current = colorFor(chosenName);
+        title.textContent = chosenName + ' 색상 선택';
+        box.setAttribute('aria-label', title.textContent);
+        input.value = current;
+        code.textContent = current.toUpperCase();
+        for (const tile of grid.children) mark(tile);
+      });
+      choices.append(select);
+      choices.style.cssText = 'display:block;margin-top:8px';
+    }
+    function mark(tile) {
+      const chosen = tile.dataset.hex === current.toUpperCase();
+      tile.setAttribute('aria-pressed', String(chosen));
+      tile.style.boxShadow = chosen ? 'inset 0 0 0 2px white,inset 0 0 0 4px #24272a' : '';
+    }
     function apply(value) {
       close();
-      onPick(value);
+      onPick(value, chosenName);
     }
     palette.forEach(({hex, label}) => {
       const tile = button('', () => apply(hex));
       tile.title = label + ' · ' + hex;
       tile.setAttribute('aria-label', tile.title);
-      tile.setAttribute('aria-pressed', String(hex === current));
+      tile.dataset.hex = hex;
       tile.style.cssText = 'min-width:0;width:100%;height:clamp(23px,4vh,29px);margin:0;padding:0;border:1px solid #0002;border-radius:3px;cursor:pointer;background:' + hex;
-      if (hex === current) tile.style.boxShadow = 'inset 0 0 0 2px white,inset 0 0 0 4px #24272a';
+      mark(tile);
       grid.append(tile);
     });
     const controls = d.createElement('div');
@@ -164,7 +193,9 @@
     const cancel = button('닫기', close);
     cancel.style.marginLeft = 'auto';
     controls.append(label, code, applyButton, cancel);
-    box.append(title, grid, controls);
+    box.append(title);
+    if (familyNames?.length) box.append(choices);
+    box.append(grid, controls);
     box.addEventListener('close', () => {
       box.remove();
       if (dialog === box) dialog = null;
