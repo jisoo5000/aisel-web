@@ -5569,11 +5569,17 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   // 그 품번에 연결돼서, 지나가는 번호에 실제 작지가 있으면 그 내용이 화면에 불려오고
   // 자동저장이 그 작지를 덮어쓰는 사고가 있었음.
   // 이제 화면 글자만 바꾸는 renderCodeText_ 와, 실제로 연결까지 하는 genCode 를 나눔.
+  function displayWorkorderCode_(value){
+    for(const id of ['codeView','mobileProductCode']){
+      const node=document.getElementById(id);
+      if(node && node.textContent!==value)node.textContent=value;
+    }
+  }
   function renderCodeText_(){
     const c = currentCat();
     const seq = String(num($("#seq").value) || 0).padStart(3,"0");
     const code = `AS-${$("#season").value}-${c.code}-${seq}`;
-    $("#codeView").textContent = code;
+    displayWorkorderCode_(code);
     applyCat();
     return code;
   }
@@ -5586,7 +5592,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
 
   function showPendingCode_(){
     codePending_ = true;
-    $("#codeView").textContent = "품번 미정";
+    displayWorkorderCode_("품번 미정");
     $("#codeView").classList.add("code-pending");
     // A new, unnumbered form has no server record or save receipt.
     resetEditorSaveFeedback_(false);
@@ -5644,7 +5650,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   };
 
   function genCode(){
-    if(codePending_){ $("#codeView").textContent = "품번 미정"; return; }
+    if(codePending_){ displayWorkorderCode_("품번 미정"); return; }
     const code = renderCodeText_();
     attachWoRef(code);
     updateCodeConflictUI_();
@@ -5680,11 +5686,27 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     const season=$("#season").value,category=currentCat().code,key=season+':'+category;
     if(accessSequenceRequest_?.key===key&&accessSequenceRequest_.flight)return accessSequenceRequest_.flight;
     const entry=accessSequenceRequest_?.key===key?accessSequenceRequest_:{key,requestId:crypto.randomUUID()};accessSequenceRequest_=entry;
-    loading=true;$("#codeView").textContent='품번 확인 중';
+    loading=true;
+    displayWorkorderCode_('품번 확인 중');
     entry.flight=window.AiselAccess.request('nextWorkorderCode',{season,category,requestId:entry.requestId}).then(result=>{
-      if(accessSequenceRequest_!==entry||!newOrderMode_||$("#season").value!==season||currentCat().code!==category)return;
-      $("#seq").value=String(result.sequence).padStart(3,'0');accessSequenceRequest_=null;genCode();
-    }).catch(error=>{if(accessSequenceRequest_===entry){$("#codeView").textContent='품번 확인 필요';const notice=document.getElementById('unifiedNotice');if(notice)notice.textContent=error.message;}}).finally(()=>{entry.flight=null;});
+      if(accessSequenceRequest_!==entry||!newOrderMode_||$("#season").value!==season||currentCat().code!==category)return false;
+      const sequence=Number(result?.sequence);
+      if(!Number.isSafeInteger(sequence)||sequence<1)throw Error('품번 응답을 확인하지 못했습니다.');
+      $("#seq").value=String(sequence).padStart(3,'0');
+      genCode();
+      if(!currentCode)throw Error('품번을 열 수 없습니다.');
+      accessSequenceRequest_=null;
+      return currentCode;
+    }).catch(error=>{
+      if(accessSequenceRequest_===entry&&newOrderMode_&&!currentCode){
+        // The same request ID recovers a reservation whose reply was lost.
+        loading=false;
+        showPendingCode_();
+        displayWorkorderCode_('품번 확인 필요');
+        setCodeChangeNotice_(error.message||'품번 설정에서 카테고리를 다시 선택해주세요.');
+      }
+      return false;
+    }).finally(()=>{entry.flight=null;});
     return entry.flight;
   }
 
@@ -5738,9 +5760,12 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     const task=(async()=>{
       clearTimeout(saveT);saveT=null;
       if(codePending_||!currentCode){
-        clearPendingCode_();await suggestSeq();
-        if(!currentCode)throw Error('품번을 생성하지 못했습니다. 다시 선택해주세요.');
-        await waitForClassificationLoad_(currentCode);
+        clearPendingCode_();
+        const assigned=await suggestSeq();
+        if(assigned===false||!currentCode||(assigned&&assigned!==currentCode))throw Error('품번을 확인하지 못했습니다. 같은 카테고리를 다시 선택해주세요.');
+        const code=currentCode;
+        await waitForClassificationLoad_(code);
+        if(currentCode!==code)throw Error('열린 작지가 바뀌었습니다.');
         if(await save()===false)throw Error('저장 확인 필요 · 선택한 내용을 유지했습니다.');
       }else{
         let target=proposedCodeForCurrentCat_();
@@ -5780,7 +5805,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     try{await saveClassification_();setCodeChangeNotice_('품번 저장됨 · '+currentCode);}
     catch(error){setCodeChangeNotice_(error.message||'품번 변경을 확인해주세요.');}
   }
-  $("#genBtn").addEventListener('click',()=>{if(!currentCode||codePending_)suggestSeq();else window.openMobileCodeSettings_?.();});
+  $("#genBtn").addEventListener('click',()=>{if(codePending_)assignCodeNow_();else if(!currentCode)suggestSeq();else window.openMobileCodeSettings_?.();});
   $("#season").addEventListener('change',updateClassification_);
   $("#seq").readOnly=true;
   catSel.addEventListener('change',updateClassification_);
@@ -8520,7 +8545,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
 
     loading = false;
     if(mobileUnifiedReady_)renderMobileSampleDate_();
-    if(currentCode) $("#codeView").textContent = currentCode;
+    if(currentCode) displayWorkorderCode_(currentCode);
     applyCat();
     updateRefLinkMode_(); if(typeof updateCoordiLinkMode_ === "function") updateCoordiLinkMode_();
     // 2026-08-21 추가: 작지를 열 때 기획 체크 버튼과 셀링포인트 요약도 그 작지 값으로 다시 그립니다.
@@ -9072,6 +9097,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   // 2026-08-25 추가: 화면을 떠날 때 예약된 자동저장을 취소하고 연결을 끊습니다.
   // 이 세 줄이 없어서 "작지가 사라짐 · 품명이 다른 이름으로 바뀜" 사고가 났습니다.
   function detachWoRefNow_(reason){
+    accessSequenceRequest_=null;
     window.dispatchEvent(new CustomEvent("aisel-workorder-detached"));
     window.AiselWorkorderMeetingPhotos?.clear();
     captureDraft_();activeDraft_=null;renderDraft_();
@@ -9107,6 +9133,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     priceException_ = null;   // 2026-09-20 추가: 새 스냅샷이 오기 전까지는 미확정으로 둡니다
     loading = true;
     currentCode = code;
+    displayWorkorderCode_(code);
     clearRegistrationNotice_();clearRegistrationNotice_('workorderActionNotice');
     closeOrderSizePanel_();
     window.AiselWorkorderMeetingPhotos?.beginLoading(code);
@@ -11302,12 +11329,12 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   });
 
   function startNewWorkOrder(){
-    accessSequenceRequest_=null;
     // 2026-08-25 추가 (중요): 직전 작지를 편집하다가 600ms 안에 새 작지를 누르면
     // 예약돼 있던 자동저장이 "비워진 화면"을 읽어서 직전 작지에 덮어쓰는 사고가 있었습니다.
     // (품명·사진·레퍼런스 링크가 동시에 사라지고 나중에 조립된 새 품명이 옛 작지에 박히던 원인)
     // 화면을 떠나는 이 시점에 예약된 저장을 취소하고 연결도 끊습니다.
     detachWoRefNow_("새 작지");
+    loading=false;
     // 2026-08-13 추가: 지금부터는 "새로 만드는 중"이라고 표시.
     // 이 상태에서는 품번이 겹쳐도 기존 작지 내용을 화면에 불러오지 않고, 그 품번으로 저장도 안 됨.
     newOrderMode_ = true;
@@ -11387,6 +11414,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     // 사진을 넣어 카테고리가 판별되거나, 카테고리를 직접 고르는 순간 번호가 매겨집니다.
     $("#seq").value = "";
     showPendingCode_();
+    renderMobileHeader_();
     try{const preset=localStorage.getItem('aisel_current_season');if([...document.getElementById('season').options].some(o=>o.value===preset))document.getElementById('season').value=preset;}catch(e){}
     if(typeof toggleMetaAccordion_ === "function") toggleMetaAccordion_(false);   // 2026-08-21 추가: 새 작지는 메타 정보를 접은 채로 시작
     if(typeof refreshMetaAccordionHead_ === "function") refreshMetaAccordionHead_();
@@ -13416,10 +13444,13 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   history.replaceState(appRoute_,"");
 
 
-  function renderMobileHeader_(){
+  function renderProductTitle_(){
     const name=document.getElementById("mobileProductName");if(!name)return;
     const title=document.getElementById("pumMyeong").value.trim()||"새 작업지시서";
     if(name.textContent!==title)name.textContent=title;
+  }
+  function renderMobileHeader_(){
+    renderProductTitle_();
     const code=document.getElementById("mobileProductCode"),value=document.getElementById("codeView").textContent.trim();
     if(code.textContent!==value)code.textContent=value;
     if(mobileUnifiedReady_)renderHeaderNames_();
@@ -13476,7 +13507,10 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
   window.addEventListener('beforeprint',finishMobileNameEdit_);
   const namePrintMedia=window.matchMedia('print');
   if(namePrintMedia.addEventListener)namePrintMedia.addEventListener('change',event=>{if(event.matches)finishMobileNameEdit_();});
-  document.getElementById("pumMyeong").addEventListener("input",renderMobileHeader_);
+  pumInput.addEventListener("input",()=>{
+    renderProductTitle_();
+    renderNameReview_();
+  });
   renderMobileHeader_();
 
   // v115: keep actions in their shared grid at every viewport; listeners stay unique.
@@ -13513,7 +13547,8 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
         return true;
       }catch(error){
         codeSettingsKey_=currentCode;correctionInput.value=currentCode||'';
-        codeCategory.value=catSel.value;codeSeason.value=document.getElementById('season').value;
+        codeCategory.value=codePending_?'':catSel.value;
+        codeSeason.value=document.getElementById('season').value;
         codeSettingsStatus.textContent=error.message||'품번 변경을 확인해주세요.';
         return false;
       }
@@ -18105,6 +18140,12 @@ AiselSheetSalesView.start();
 </style>
 
 <style id="aisel-v136-mobile-focus-size">
+@media screen {
+ html:root body #editorView :is(#mobileProductCode,#codeView):focus-visible {
+  outline:1px solid #8B949D!important;
+  outline-offset:2px!important;
+ }
+}
 /* One editing cue; screen placement keeps the original sheet and print DOM. */
 @media screen and (max-width:600px) {
  :root {--aisel-edit-focus:#CCD8E9;}
