@@ -71,3 +71,106 @@
  }
  const api={catalogSizeLabel,catalogSizePatch,categoryIndex,blend,catalogBlend,color,stripeColors,validCode,orderedMeasureRows,defaultMeasureParts,navy:'#2F3B52'};root.AiselEditorValues=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);
+
+// Each row runs from light to dark so a fabric can be compared within one hue.
+(function (root) {
+  'use strict';
+  const rows = [
+    ['그레이', 'FFFFFF F2F2F1 E0DFDD C3C3C2 A1A1A1 757576 4E5052 202123'],
+    ['차콜', 'ECEDEF D3D6D8 B4BBC0 91999F 727C83 56616A 38434D 262C33'],
+    ['아이보리·크림', 'FFFCF5 F8F4E9 F0EBDC E9E0CF DCCEB7 CEBC9F B3A083 948169'],
+    ['베이지', 'F8EFE4 EEE0D0 DFCCB7 CEB79C B9A185 A18C74 88725D 695747'],
+    ['카멜·브라운', 'F5E5D5 E7CDB4 D4AD88 BF946D A67A54 865F42 654531 432F26'],
+    ['핑크·로즈', 'FBEDEF F3DCE1 EAC3CF D6A7B7 BD889B A16D7E 845265 613D4D'],
+    ['레드·와인', 'FBE4E0 F1C7C1 E49D98 D57A75 C05553 A83C40 82313F 542732'],
+    ['옐로·오렌지', 'FFF5D9 FAE8B7 F0D48F EAC16F D9A458 C88B4C AA6939 865132'],
+    ['카키·올리브', 'EFF0E0 DFDFC9 C6C6AA AEAF8E 939678 797D60 60664E 434B3A'],
+    ['민트·그린', 'E4F1E9 CDE3D6 ADCFBE 8EB6A3 6D9987 517E6D 396253 264539'],
+    ['블루·네이비', 'EDF3F8 D6E5F0 B5CDE0 92B2CB 6D91B0 4D708E 344E6A 202D43'],
+    ['라벤더·퍼플', 'F3EFF7 E4DAED D1C0DF B7A4CA 9B87B0 806E94 675677 4A3D57']
+  ];
+  const palette = rows.flatMap(([family, series]) => series.split(' ').map((value, i) => ({
+    hex: '#' + value, label: family + ' ' + (i + 1)
+  })));
+  const valid = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  function overrides(records, names) {
+    const selected = new Set(names);
+    return new Map((Array.isArray(records) ? records : [])
+      .filter(item => item && item.custom === true && selected.has(item.name) && valid(item.hex))
+      .map(item => [item.name, item.hex.toUpperCase()]));
+  }
+  function serialize(names, custom, lookup) {
+    if (!names.some(name => custom.has(name))) return null;
+    return names.flatMap(name => {
+      const hex = custom.get(name) || lookup(name)?.hex;
+      return valid(hex) ? [{name, hex: hex.toUpperCase(), custom: custom.has(name)}] : [];
+    });
+  }
+  let dialog;
+  function close() {
+    if (!dialog) return;
+    if (dialog.open) dialog.close();
+    dialog.remove();
+    dialog = null;
+  }
+  function open(name, current, onPick) {
+    close();
+    const d = root.document;
+    const box = d.createElement('dialog');
+    dialog = box;
+    box.className = 'aisel-swatch-dialog';
+    box.style.cssText = 'box-sizing:border-box;width:min(94vw,370px);max-height:90dvh;overflow:auto;margin:auto;padding:16px;border:1px solid #d6d7d8;border-radius:10px;background:white;color:#26282a;box-shadow:0 8px 45px #0003;font:14px/1.45 system-ui,sans-serif';
+    const title = d.createElement('strong');
+    title.textContent = name + ' 색상 선택';
+    box.setAttribute('aria-label', title.textContent);
+    const grid = d.createElement('div');
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', '원단 색상 96개');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:12px 0';
+    const button = (text, action) => {
+      const el = d.createElement('button');
+      el.type = 'button';
+      el.textContent = text;
+      el.addEventListener('click', action);
+      return el;
+    };
+    function apply(value) {
+      close();
+      onPick(value);
+    }
+    palette.forEach(({hex, label}) => {
+      const tile = button('', () => apply(hex));
+      tile.title = label + ' · ' + hex;
+      tile.setAttribute('aria-label', tile.title);
+      tile.setAttribute('aria-pressed', String(hex === current));
+      tile.style.cssText = 'min-width:0;width:100%;height:clamp(23px,4vh,29px);margin:0;padding:0;border:1px solid #0002;border-radius:3px;cursor:pointer;background:' + hex;
+      if (hex === current) tile.style.boxShadow = 'inset 0 0 0 2px white,inset 0 0 0 4px #24272a';
+      grid.append(tile);
+    });
+    const controls = d.createElement('div');
+    controls.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:8px';
+    const label = d.createElement('label');
+    label.style.cssText = 'display:inline-flex;align-items:center;gap:5px';
+    label.textContent = '직접 조정';
+    const input = d.createElement('input');
+    input.type = 'color';
+    input.value = valid(current) ? current : '#808080';
+    input.style.cssText = 'width:36px;height:32px;padding:1px;cursor:pointer';
+    label.append(input);
+    const code = d.createElement('output');
+    code.textContent = input.value.toUpperCase();
+    input.addEventListener('input', () => { code.textContent = input.value.toUpperCase(); });
+    const applyButton = button('적용', () => apply(input.value.toUpperCase()));
+    const cancel = button('닫기', close);
+    cancel.style.marginLeft = 'auto';
+    controls.append(label, code, applyButton, cancel);
+    box.append(title, grid, controls);
+    box.addEventListener('close', () => {
+      box.remove();
+      if (dialog === box) dialog = null;
+    }, {once:true});
+    d.body.append(box);
+    box.showModal();
+  }
+  root.AiselProductSwatches = {overrides, serialize, open, close};
+})(typeof window === 'object' ? window : globalThis);

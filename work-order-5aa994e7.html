@@ -5188,8 +5188,8 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     const list = window.colorNames_ ? window.colorNames_(raw) : raw;
     if(!list.length) return null;
     return list.map(name=>{
-      const info = (window.colorHex_ ? window.colorHex_(name) : null) || null;
-      return info ? { n:name, h:info.hex, t:info.text } : { n:name };
+      const info = window.workorderSwatch_?.(name, s.productColorSwatches) || window.colorHex_?.(name) || null;
+      return info ? { n:name, h:info.hex, t:info.text, ...(s.productColorSwatches?.some(x=>x?.name===name&&x.custom===true)?{custom:true}:{}) } : { n:name };
     });
   }
   function shareColorsComparable_(list){
@@ -5202,7 +5202,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       // Compare recognized names with the same swatch on both sides; changed
       // selections still differ by name/order, and unknown entries stay intact.
       const info = window.colorHex_ ? window.colorHex_(name) : null;
-      if(!info){
+      if(!info || color.custom===true){
         result.push(color); return;
       }
       if(seen.has(name)) return;
@@ -5422,6 +5422,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     e.nameRequested=!!s.nameReview?.requestedName;
     e.status = normalizeLegacySampleStatus_(e.status);
     if(!e.priceConfirmed) e.targetThreshold = "";   // 2026-09-20: 버튼을 안 누르거나 직접 안 고친 가격은 밖으로 안 보낸다 (기본값 59,000 오인 방지)
+    if(Array.isArray(s.productColorSwatches)) e.productColorSwatches=s.productColorSwatches;
     e.selectedColors = Array.isArray(s.selectedColors) ? s.selectedColors : null;
     const sp = s.sellingPoints || null;
     e.hasSp   = !!sp;
@@ -5512,7 +5513,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=catalog-blend-261209"></script>
+<script src="aisel-editor-values.js?v=product-swatches-261209"></script>
 <script src="aisel-fabric-variants.js?v=entry-fields-261208"></script>
 <script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
@@ -6728,7 +6729,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   });
   function registrationFingerprint_(source){
     return JSON.stringify([source?.status,source?.pumMyeong,num(source?.targetThreshold),!!source?.priceConfirmed,source?.priceSource||'',
-      source?.initialOrderReceiptRequired===true,source?.initialOrder?.transport||'',source?.nameParts?.sel1||'',Array.isArray(source?.initialOrder?.items) ? source.initialOrder.items.map(item=>[item?.styleCode,item?.itemName]) : []]);
+      source?.initialOrderReceiptRequired===true,source?.initialOrder?.transport||'',source?.nameParts?.sel1||'',source?.productColorSwatches || null,Array.isArray(source?.initialOrder?.items) ? source.initialOrder.items.map(item=>[item?.styleCode,item?.itemName]) : []]);
   }
   function clearRegistrationNotice_(id='cafe24RegistrationNotice'){
     document.getElementById(id)?.remove();
@@ -6830,6 +6831,9 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     const result = await response.json();
     if(manual && result.errorCode==='WORKORDER_NOT_CONFIRMED')throw new Error('이 상태에서의 신규 상품 등록은 카페24 등록 서버 반영 대기 중입니다.');
     if(!response.ok || result.ok !== true) throw new Error(result.message || "카페24 등록 결과를 확인하지 못했습니다.");
+    if(source?.productColorSwatches?.some(row=>row?.custom) && result.swatchesVerified!==true){
+      result.message=(result.message||'상품 등록 확인')+' · 카페24 컬러칩 반영은 확인 전입니다.';
+    }
     return result;
   }
   async function confirmRegistrationPrice_(code,ref,expectedPrice,manual=false){
@@ -7726,6 +7730,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     st.spOrder = window.getSlimClickOrder_ ? window.getSlimClickOrder_() : null;   // 날씬을 누른 순서
     // 2026-08-25 추가: 셀링포인트 묶음마다 「자동 / 직접」 딱지도 함께 저장 (품명의 pumAuto 와 같은 방식)
     st.spManual = window.getSpManual_ ? window.getSpManual_() : null;
+    st.productColorSwatches = window.getProductColorSwatches_?.() || null;
     st.selectedColors = window.getSelectedColors_ ? window.getSelectedColors_() : null;   // 2026-08-13 추가: 컬러도 품번 단위로 저장
     st.nameParts = window.getNameParts_ ? window.getNameParts_() : null;   // 2026-08-13 추가: 고유명·원단·아이템명도 품번 단위로 저장
     st.cafe24Done = $("#cafe24Done").checked;   // 카페24 자체상품코드 입력 완료 여부
@@ -7959,7 +7964,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       if(path[0]==='lines')return (rowNames.get(path[1])||'원가 항목')+(path.length>2?' · '+(names[path.at(-1)]||'세부 내용'):'');
       if(path[0]==='costNegotiationLinesData')return (rowNames.get(path[2])||'보관된 원가 항목')+' · 협상 기록';
       if(path[0]==='costNegotiationData')return ({gongim:'공임',siyage:'시야게'}[path[1]]||'원가')+' · '+(names[path.at(-1)]||'협상 기록');
-      return ({costSizeNote:'원가 사이즈 메모',costVariantsData:'사이즈별 원가계산서',gongim:'공임 · 최초 가격',siyage:'시야게 · 최초 가격',designer:'디자이너',phone:'디자이너 연락처',factory:'공장',factoryPhone:'공장 연락처',documentCreatedDate:'작업지시서 작성일',modifiedDate:'작업지시서 수정일',pumMyeong:'품명',p1:'도식화',p1Thumb:'도식화 미리보기',meetingNotes:'수정사항',sizeSpec:'사이즈',selectedColors:'컬러',blend:'혼용률',materials:'원부자재'}[path[0]]||'변경 내용');
+      return ({costSizeNote:'원가 사이즈 메모',costVariantsData:'사이즈별 원가계산서',gongim:'공임 · 최초 가격',siyage:'시야게 · 최초 가격',designer:'디자이너',phone:'디자이너 연락처',factory:'공장',factoryPhone:'공장 연락처',documentCreatedDate:'작업지시서 작성일',modifiedDate:'작업지시서 수정일',pumMyeong:'품명',p1:'도식화',p1Thumb:'도식화 미리보기',meetingNotes:'수정사항',sizeSpec:'사이즈',selectedColors:'컬러',productColorSwatches:'컬러칩 색상',blend:'혼용률',materials:'원부자재'}[path[0]]||'변경 내용');
     }
     function choice(b,l,r,path){
       const id=JSON.stringify(identity(path));
@@ -8504,7 +8509,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     renderSampleRecovery_(); if(typeof refreshMetaAccordionHead_ === "function") refreshMetaAccordionHead_();
     if(window.setPdpRows_) window.setPdpRows_(st.pdpRows || []);
     if(window.setSellingPoints_) window.setSellingPoints_(st.sellingPoints || null, st.spOrder || null, st.spManual || null);
-    if(window.setSelectedColors_) window.setSelectedColors_(st.selectedColors || []);   // 2026-08-13 추가
+    if(window.setSelectedColors_) window.setSelectedColors_(st.selectedColors || [], st.productColorSwatches);   // 2026-08-13 추가
     if(window.setNameParts_) window.setNameParts_(st.nameParts || null);   // 2026-08-13 추가: 고유명·원단·아이템명 복원
     // 2026-08-13 추가: 핵심 키워드와 비고도 이 작지에 저장된 값으로 정확히 채웁니다(없으면 비움).
     // 자동 생성 신호를 걸지 않기 위해 이벤트를 발생시키지 않는 방식으로 값만 바꿉니다.
@@ -8764,11 +8769,11 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   function coordiIndexAll_(){
     try{ return (window.getAllWorkOrders_ && window.getAllWorkOrders_()) || {}; }catch(e){ return {}; }
   }
-  function coordiColorChips_(colors){
+  function coordiColorChips_(colors,records){
     const wrap = document.createElement("span");
     wrap.style.cssText = "display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:3px;";
     (window.colorNames_ ? window.colorNames_(colors) : (Array.isArray(colors) ? colors : [])).slice(0,4).forEach(c=>{
-      const info = window.colorHex_ ? window.colorHex_(c) : null;
+      const info = window.workorderSwatch_?.(c,records) || window.colorHex_?.(c);
       const chip = document.createElement("span");
       chip.className = "gcard-color-chip";
       if(info){ chip.style.background = info.hex; chip.style.color = info.text; }
@@ -8828,7 +8833,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     mid.appendChild(nameEl);
     mid.appendChild(subEl);
     if(e && Array.isArray(e.selectedColors) && e.selectedColors.length){
-      mid.appendChild(coordiColorChips_(e.selectedColors));
+      mid.appendChild(coordiColorChips_(e.selectedColors,e.productColorSwatches));
     }
     box.appendChild(mid);
 
@@ -12132,7 +12137,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
         const colorRow=card.querySelector(".gcard-colors-row");
         names.forEach((name,index)=>{
           const chip=document.createElement("span");chip.className="gcard-color-chip"+(index>=2?" gcard-color-mobile-extra":"");chip.textContent=name;
-          const info=window.colorHex_?window.colorHex_(name):null;
+          const info=window.workorderSwatch_?.(name,st.productColorSwatches) || window.colorHex_?.(name);
           if(info && /^#[0-9a-f]{3,8}$/i.test(info.hex)){chip.style.backgroundColor=info.hex;if(/^#[0-9a-f]{3,8}$/i.test(info.text))chip.style.color=info.text;}
           if(window.colorPatternDot_) window.colorPatternDot_(chip,info);
           colorRow.appendChild(chip);
@@ -15487,6 +15492,7 @@ const COLOR_FAMILY_LABELS = {
 };
 
 let selectedColors = [];
+let selectedSwatches = new Map();
 let openBase = null;
 
 const colorPicker=$("colorPicker");colorPicker.open=true;
@@ -15599,6 +15605,7 @@ function addColor(v){
 }
 function removeColor(v){
   v = normalizeColorName_(v);
+  selectedSwatches.delete(v);
   selectedColors = selectedColors.filter(c => normalizeColorName_(c) !== v);
   renderSelectedColors();
   renderVariantPanel();
@@ -15610,8 +15617,15 @@ function removeColor(v){
 // 안 비워지고 다음 작지를 저장할 때 그 값이 그대로 얹혀 저장됐습니다.
 // (A에서 고른 컬러가 B로, B에서 고른 컬러가 C로 밀리던 버그의 원인이었습니다)
 window.getSelectedColors_ = () => selectedColors.slice();
-window.setSelectedColors_ = (list) => {
+window.getProductColorSwatches_ = () => window.AiselProductSwatches.serialize(selectedColors, selectedSwatches, window.colorHex_);
+window.workorderSwatch_ = (name, records) => {
+  const custom = window.AiselProductSwatches.overrides(records, [name]).get(name);
+  return custom ? customColorSwatch_(custom) : window.colorHex_(name);
+};
+window.setSelectedColors_ = (list, records) => {
+  window.AiselProductSwatches.close();
   selectedColors = normalizeColorList_(list);
+  selectedSwatches = window.AiselProductSwatches.overrides(records, selectedColors);
   renderSelectedColors();
   renderVariantPanel();
 };
@@ -15621,13 +15635,28 @@ function renderSelectedColors(){
   selectedColors.forEach(v => {
     const chip = document.createElement("span");
     chip.className = "copygen-color-chip";
-    const swatch = window.colorHex_(v) || {hex:"#F3F6FA",text:"#2F3B52"};
+    const swatch = (selectedSwatches.has(v) ? customColorSwatch_(selectedSwatches.get(v)) : window.colorHex_(v)) || {hex:"#F3F6FA",text:"#2F3B52"};
     chip.style.setProperty('--workorder-color-bg', swatch.hex);
     chip.style.setProperty('--workorder-color-text', swatch.text);
     chip.style.background = "#2F3B52";
     chip.style.color = "#FFFFFF";
     window.colorPatternDot_(chip, swatch);
-    const label=document.createElement("span");label.className="color-chip-name";label.textContent=v === "아이보리·검정 스트라이프" ? "아검 st" : v;label.title=v;chip.appendChild(label);
+    const label=document.createElement("span");label.className="color-chip-name";label.textContent=v === "아이보리·검정 스트라이프" ? "아검 st" : v;label.title=v+" 색상 선택";label.tabIndex=0;
+    label.setAttribute('role','button');label.setAttribute('aria-label',label.title);label.setAttribute('aria-haspopup','dialog');
+    chip.style.cursor='pointer';
+    chip.addEventListener('click',event=>{
+      if(event.target.closest('button'))return;
+      window.AiselProductSwatches.open(v, swatch.hex, hex=>{
+        if(!chip.isConnected || !selectedColors.includes(v))return;
+        selectedSwatches.set(v, hex);
+        renderSelectedColors();persistRows_();
+        for(const entry of el.querySelectorAll('.color-chip-name'))if(entry.title===v+' 색상 선택')entry.focus({preventScroll:true});
+      });
+    });
+    label.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' '){event.preventDefault();label.click();}
+    });
+    chip.appendChild(label);
     const rm = document.createElement("button");
     rm.textContent = "×";
     rm.setAttribute("aria-label", v + " 삭제");
@@ -16146,6 +16175,7 @@ $("addBtn").addEventListener("click", () => {
   // reset for next entry
   sel1 = null; sel2 = []; sel3 = null;
   selectedColors = [];
+  selectedSwatches.clear();
   openBase = null;
   renderName1();
   renderFabricGroup("fabric", "chipsFabric");
