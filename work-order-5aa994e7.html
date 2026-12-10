@@ -331,6 +331,16 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <style media="screen">
 html:root body #galleryView #galleryActions{display:grid;grid-template-columns:1fr 1fr;gap:var(--aisel-list-gap,4px);margin:0 0 8px}
 html:root body #galleryView #galleryActions[hidden]{display:none}
+html:root body #galleryView #galleryTabs,html:root body #quickOrderView #qoStatusFilter{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html:root[data-app-edition] body #editorView #sheet #costCell #ownerRetailRow.owner-retail-row{grid-template-columns:44px minmax(0,1fr)!important;height:auto!important;row-gap:0!important}
+html:root[data-app-edition] body #editorView #sheet #costCell #ownerRetailRow .retail-price-field{grid-column:2;display:flex;align-items:center;box-sizing:border-box;min-width:0;width:100%;height:30px;padding:0 8px;border:1px solid var(--aisel-list-border,#dedcdd);border-radius:3px;background:#f5f3f4;color:#443e40}
+html:root[data-app-edition] body #editorView #sheet #costCell #ownerRetailRow .retail-price-field:focus-within{outline:2px solid #a88793;outline-offset:1px}
+html:root[data-app-edition] body #editorView #sheet #costCell #ownerRetailRow .retail-price-field :is(#targetThreshold,.mobile-retail-unit){height:100%!important;min-height:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;margin:0!important;padding:0!important;color:inherit!important}
+html:root[data-app-edition] body #editorView #sheet #costCell #ownerRetailRow .retail-price-field #targetThreshold{flex:1 1 0;min-width:0;width:0!important;text-align:right!important}
+html:root[data-app-edition] body #editorView #sheet #costCell #ownerRetailRow .retail-price-field .mobile-retail-unit{display:inline-flex!important;align-items:center;flex:none;margin-left:2px!important;width:auto!important}
+html:root body #editorView #ownerRetailRow #retailPriceHint{grid-column:2;min-width:0;margin:4px 0 0;text-align:right;font:400 11px/1.45 var(--aisel-font,system-ui,sans-serif);color:#805966;overflow-wrap:anywhere}
+html:root body #editorView #ownerRetailRow #retailPriceHint:empty{display:none}
+html:root[data-app-edition] body #editorView #sheet #addMaterialNote{background:#f5edef!important;border-color:#e3d5da!important;color:#59464e!important}
 html:root body #galleryView :is(#gallerySearchRow,#galleryFilters){margin:0 0 var(--aisel-list-gap,4px)!important;gap:var(--aisel-list-gap,4px)!important;padding:0}
 html:root body #galleryView #gallerySearchRow .aisel-search-field,
 html:root body #galleryView :is(#galleryActions button,#galleryTrashBtn,#galleryFilters>select,#galleryFilters .aisel-list-date-toggle){box-sizing:border-box;min-width:0;width:auto;height:var(--aisel-list-height,28px)!important;min-height:var(--aisel-list-height,28px)!important;margin:0!important;padding:0 8px!important;border:1px solid #dedcdd!important;border-radius:var(--aisel-list-radius,3px)!important;background-color:#fff!important;color:#443e40!important;font:500 var(--aisel-list-font,12px)/1.25 var(--aisel-font,system-ui,sans-serif)!important;text-align:center;cursor:pointer;box-shadow:none!important}
@@ -6059,15 +6069,23 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   function priceAllowed_(price, cost){
     return Number.isInteger(price) && price > 0 && price >= Math.ceil(Number(cost || 0) * 4);
   }
-  function showPriceReview_(cost){
-    const input = $("#targetThreshold"), price = num(input.value);
-    input.setCustomValidity(price && !priceAllowed_(price,cost) ? "판매가는 제조원가의 4배 이상이어야 합니다." : "");
+  function showPriceReview_(cost, price = num($("#targetThreshold").value), submitted = false){
+    const input = $("#targetThreshold"), hint = $("#retailPriceHint");
+    const invalid = price > 0 && !priceAllowed_(price,cost);
+    const minimum = Math.ceil(Number(cost || 0) * 4).toLocaleString("ko-KR");
+    const message = invalid ? "최소 판매가 " + minimum + "원 · 원가 × 4" : "";
+    input.setCustomValidity(message);
+    input.setAttribute("aria-invalid", String(invalid));
+    if(hint){
+      const visible = submitted || document.activeElement !== input || hint.textContent !== "";
+      const next = visible ? message : "";
+      if(hint.textContent !== next)hint.textContent = next;
+    }
   }
   function selectRetailPrice_(price){
     const cost = num($("#totalView").textContent);
     if(!priceAllowed_(price,cost)){
-      $("#targetThreshold").setCustomValidity("판매가는 제조원가의 4배 이상이어야 합니다.");
-      $("#targetThreshold").reportValidity();
+      showPriceReview_(cost,price,true);
       return false;
     }
     priceException_ = null;
@@ -17954,7 +17972,10 @@ AiselSheetSalesView.start();
 
  // One existing field/listener set, reused below cost. No copied price or new save path.
  const row=document.createElement('div');row.id='ownerRetailRow';row.className='owner-retail-row noprint';row.hidden=true;
- const label=document.createElement('label');label.htmlFor='targetThreshold';label.textContent='판매가';row.append(label,input);
+ const label=document.createElement('label');label.htmlFor='targetThreshold';label.textContent='판매가';
+ const field=document.createElement('div');field.className='retail-price-field';field.append(input);
+ const hint=document.createElement('span');hint.id='retailPriceHint';hint.setAttribute('aria-live','polite');
+ input.setAttribute('aria-describedby',hint.id);row.append(label,field,hint);
  const tools=document.createElement('details');tools.className='owner-retail-tools';
  const summary=document.createElement('summary');summary.textContent='판매가 계산';tools.append(summary);
  const calculated=document.createElement('p');calculated.id='ownerRetailCalculation';tools.append(calculated);
@@ -18937,7 +18958,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
-<script src="aisel-editor-enhancements.js?v=fabric-parts-261210-2"></script>
+<script src="aisel-editor-enhancements.js?v=print-price-261210c"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

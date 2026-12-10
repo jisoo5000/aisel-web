@@ -783,7 +783,7 @@
     html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>:is(.fixed-row,.total-row,#ownerRetailRow) {
       box-sizing:border-box;height:30px!important;min-height:30px!important;padding-block:0!important;margin:0!important;column-gap:0!important;
       grid-template-columns:44px minmax(0,1fr)!important;align-items:center!important}
-    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>#ownerRetailRow {grid-template-columns:44px minmax(0,1fr) 24px!important}
+    html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>#ownerRetailRow {grid-template-columns:44px minmax(0,1fr)!important;height:auto!important;row-gap:0!important}
     html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed>.fixed-loss-row {height:24px!important;min-height:24px!important}
     html:root[data-app-edition] body #editorView#editorView #sheet #costCell .cost-fixed :is(#totalView,#targetThreshold,.mobile-retail-unit,.nego-fixed,.cost-pair,.cost-pair input) {
       box-sizing:border-box;height:30px!important;min-height:30px!important;padding-block:0!important;margin-block:0!important}
@@ -1280,6 +1280,24 @@
     if(/(?:원가|공임|판매가|매입가|원단가|단가|네고가|견적|합계\s*금액|시야[게계]|로스\s*금액)/.test(line))return '';
     return line.replace(/(?:@\s*[\d,.]+(?:\s*원)?(?:\s*(?:→|->|~)\s*@?\s*[\d,.]+(?:\s*원)?)?|\d[\d,]*(?:\.\d+)?\s*원(?!단)|[×xX*]\s*[\d,]+\s*=\s*[\d,]+)/g,'').trim();
   }
+  function materialPrintText(factoryMode){
+    const {record}=adapter.state();
+    const draft=byId('materialNoteDraft');
+    const current=val('materials');
+    const blocks=[draft && !draft.hidden ? draft.value : '',current];
+    const history=Object.entries(record?.materialNoteHistory||{})
+      .filter(([id])=>id!==record?.materialNoteRevision)
+      .sort(([,a],[,b])=>(b?.archivedAt||b?.addedAt||0)-(a?.archivedAt||a?.addedAt||0));
+    for(const [,row] of history)blocks.push(row?.text);
+    const seen=new Set(),parts=[];
+    for(const raw of blocks){
+      if(typeof raw!=='string')continue;
+      const value=(factoryMode?raw.split(/\r?\n/).map(publicSpecLine).filter(Boolean).join('\n'):raw).trim();
+      if(!value||seen.has(value))continue;
+      seen.add(value);parts.push(parts.length?'이전 기록\n'+value:value);
+    }
+    return parts.join('\n\n');
+  }
   function factoryMaterials(){
     const data=root.AiselFabricVariants?.parse?.(val('fabricVariantsData'))||{};
     const fabrics=[{title:data.title,supplier:val('fabricSupplierField'),name:val('fabricNameField'),width:val('workorderFabricWidth'),blend:val('blend'),sampleColor:val('fabricSampleColor')||data.sampleColor},...(data.rows||[])];
@@ -1372,9 +1390,17 @@
     if(drawing)space.append(drawing);
     left.append(meta,space);
     const note=make('div');note.className='fm-notes';
+    const materialNotes=materialPrintText(true)||facts.notes;
+    if(materialNotes)note.append(make('div',materialNotes));
     if(instructions.has('factoryMessageData')){
-      for(const part of instructions.publicMessage()){const span=make('span',part.text);span.dataset.ink=part.color;note.append(span);}
-    }else note.textContent=facts.notes;
+      const message=instructions.publicMessage();
+      if(message.some(part=>part.text.trim())){
+        const block=make('div');
+        if(materialNotes)block.append(make('strong','공장 전달사항'),make('br'));
+        for(const part of message){const span=make('span',part.text);span.dataset.ink=part.color;block.append(span);}
+        note.append(block);
+      }
+    }
     left.append(note);
     const materials=factoryTable('fm-materials');
     for(const pair of [['원단',facts.fabrics],['요척',facts.usage],['부자재',facts.supplies]])factoryRow(materials,pair);
@@ -1452,31 +1478,25 @@
       root.dispatchEvent(new root.Event('beforeprint'));
       const copy=sheet.cloneNode(true);
       formatFinalSheet(copy);
-      copy.querySelectorAll('#factoryMainSheet,#costCell,.size-cost-print,.size-cost-list,.size-cost-base-print,.owner-retail-row').forEach(node=>node.remove());
-      // Print projections are disposable. Never rewrite the editable memo or its saved value.
-      for(const node of copy.querySelectorAll('.print-materials-value,.print-field-value,.fabric-variant-print div')){
-        node.textContent=node.textContent.split('\n').map(withoutPrices).join('\n').trim();
-      }
+      copy.querySelector('#factoryMainSheet')?.remove();
       copy.querySelector('.cell.mat .tip')?.remove();
-      const memo=copy.querySelector('#materials');
-      if(memo){memo.value=memo.value.split('\n').map(withoutPrices).join('\n').trim();memo.textContent=memo.value;}
-      const notes=copy.querySelector('.print-materials-value');
-      if(notes){
-        const facts=factoryMaterials();
-        const message=instructions.has('factoryMessageData')?instructions.publicMessage().map(run=>run.text).join(''):'';
-        const extra=[['공장 전달사항',message],['요척',instructions.has('factoryUsageData')?facts.usage:''],['부자재',instructions.has('factorySuppliesData')?facts.supplies:'']];
-        for(const [label,value] of extra)if(value)notes.append(make('div',label+' · '+value));
-      }
       if(drawing){const photo=copy.querySelector('#ph1 img');if(photo)photo.src=drawing.src;}
       return {sheet:copy,classes:d.body.className};
     }finally{root.dispatchEvent(new root.Event('afterprint'));}
   }
   const mobilePdf=()=>!!root.AiselWorkorderPdf?.mobile();
-  function openPdf(factoryMode){
+  async function openPdf(factoryMode){
     const {code}=adapter.state();
     if(!code||!adapter.ready())return;
     if(factoryMode){try{instructions.validate();}catch(error){root.alert(error.message);return;}}
-    const title=factoryMode?'공장용 PDF · 공임 표시':'최종 PDF · 원가 제외';
+    if(!factoryMode && !mobilePdf()){
+      try{
+        await adapter.preparePdf(code,false);
+        await systemPrint(false,code);
+      }catch(error){root.alert(error.message||'인쇄 화면을 열지 못했습니다. 다시 눌러주세요.');}
+      return;
+    }
+    const title=factoryMode?'공장용 PDF · 공임 표시':'최종 PDF · 원가 포함';
     const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
     const date=(val('manualCreatedDate')||today).replace(/-/g,'').slice(2);
     let drawing=null;
@@ -1545,7 +1565,18 @@
     if(d.body.classList.contains('factory-print-mode'))return;
     const {record}=adapter.state(), order=latest(record);
     const memo=byId('sheet').querySelector('.print-materials-value');
-    if(memo&&order){const line=['발주 수량 · 총 '+order.totalQty+'장',...compactRows(order)].join('\n');memo.textContent=[memo.textContent,line].filter(Boolean).join('\n\n');}
+    if(memo){
+      const facts=factoryMaterials();
+      const lines=[materialPrintText(false)];
+      if(instructions.has('factoryMessageData')){
+        const message=instructions.publicMessage().map(part=>part.text).join('');
+        if(message)lines.push('공장 전달사항 · '+message);
+      }
+      if(instructions.has('factoryUsageData')&&facts.usage)lines.push('요척 · '+facts.usage);
+      if(instructions.has('factorySuppliesData')&&facts.supplies)lines.push('부자재 · '+facts.supplies);
+      if(order)lines.push(['발주 수량 · 총 '+order.totalQty+'장',...compactRows(order)].join('\n'));
+      memo.textContent=lines.filter(Boolean).join('\n\n');
+    }
   });
   root.addEventListener('afterprint',()=>{placeFabric();factoryPage.replaceChildren();});
   root.addEventListener('aisel-session-change',()=>{nextFactoryPrint=null;factoryPage.replaceChildren();});
