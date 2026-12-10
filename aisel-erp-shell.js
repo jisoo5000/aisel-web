@@ -80,6 +80,10 @@
       caption.append(title,arrow);main.append(caption);
       const buttons=views.map(view=>main.querySelector('[data-main="'+view+'"]')).filter(Boolean);
       buttons.forEach(button=>{if(!button.id)button.id='erp-nav-item-'+encodeURIComponent(button.dataset.main);main.append(button);});
+      if(document.documentElement.dataset.appEdition==='staff'&&label==='작업지시서'){
+        const ideas=main.querySelector('[data-main="designIdeas"]');
+        if(ideas)main.append(ideas);
+      }
       caption.setAttribute('aria-controls',buttons.map(button=>button.id).join(' '));
       const group={caption,buttons,label};labels.push(group);
       caption.addEventListener('click',()=>{
