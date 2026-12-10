@@ -5531,8 +5531,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=palette-261210"></script>
-<script src="aisel-fabric-variants.js?v=fabric-parts-261210"></script>
+<script src="aisel-editor-values.js?v=grid-spectrum-261210"></script>
+<script src="aisel-fabric-variants.js?v=fabric-conditional-261210"></script>
 <script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
@@ -15735,13 +15735,6 @@ function renderSelectedColors(){
       if(event.key==='Enter'||event.key===' '){event.preventDefault();label.click();}
     });
     chip.appendChild(label);
-    if (selectedSwatch) {
-      const code = document.createElement("small");
-      code.className = "color-chip-hex";
-      const colors = selectedSwatch.pattern?.match(/#[0-9a-f]{6}/gi) || [selectedSwatch.hex];
-      code.textContent = [...new Set(colors.map(hex => hex.toUpperCase()))].join(" / ");
-      chip.appendChild(code);
-    }
     const rm = document.createElement("button");
     rm.textContent = "×";
     rm.setAttribute("aria-label", v + " 삭제");
@@ -17774,6 +17767,9 @@ AiselSheetSalesView.start();
 </style>
 
 <style id="aisel-v121-mobile-controls">
+ #editorView .fabric-variant-color:has(> .fabric-part-fields[hidden]):not(:has(> button)){display:none!important}
+ #editorView .fabric-part-fields[hidden]{display:none!important}
+
 @media screen and (max-width:600px) {
  #editorView .editor-mobile-head {grid-template-columns:minmax(0,1fr) auto;}
  body #editorView .editor-mobile-head #refPanel {
@@ -17795,9 +17791,6 @@ AiselSheetSalesView.start();
  #editorView #productColors #variantPanel .copygen-color-chip {
   background:var(--workorder-color-bg,#F3F6FA)!important;
   color:var(--workorder-color-text,#2F3B52)!important;
- }
- #editorView #productColors #selectedColors .color-chip-hex {
-  color:inherit;font:500 11px/1.2 ui-monospace,monospace;white-space:nowrap;
  }
  #editorView #productColors #selectedColors .copygen-color-chip {
   box-shadow:inset 0 0 0 1px rgba(47,59,82,.12);

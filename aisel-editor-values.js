@@ -115,38 +115,8 @@
  const api={catalogSizeLabel,catalogSizePatch,categoryIndex,blend,catalogBlend,editorBlend,storedBlend,color,stripeColors,validCode,orderedMeasureRows,defaultMeasureParts,navy:'#2F3B52'};root.AiselEditorValues=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);
 
-// Each row runs from light to dark so a fabric can be compared within one hue.
 (function (root) {
   'use strict';
-  const rows = [
-    ['그레이', 'FFFFFF F2F2F1 E0DFDD C3C3C2 A1A1A1 757576 4E5052 202123'],
-    ['차콜', 'ECEDEF D3D6D8 B4BBC0 91999F 727C83 56616A 38434D 262C33'],
-    ['아이보리·크림', 'FFFCF5 F8F4E9 F0EBDC E9E0CF DCCEB7 CEBC9F B3A083 948169'],
-    ['베이지', 'F8EFE4 EEE0D0 DFCCB7 CEB79C B9A185 A18C74 88725D 695747'],
-    ['카멜·브라운', 'F5E5D5 E7CDB4 D4AD88 BF946D A67A54 865F42 654531 432F26'],
-    ['핑크·로즈', 'FBEDEF F3DCE1 EAC3CF D6A7B7 BD889B A16D7E 845265 613D4D'],
-    ['레드·와인', 'FBE4E0 F1C7C1 E49D98 D57A75 C05553 A83C40 82313F 542732'],
-    ['옐로·오렌지', 'FFF5D9 FAE8B7 F0D48F EAC16F D9A458 C88B4C AA6939 865132'],
-    ['카키·올리브', 'EFF0E0 DFDFC9 C6C6AA AEAF8E 939678 797D60 60664E 434B3A'],
-    ['민트·그린', 'E4F1E9 CDE3D6 ADCFBE 8EB6A3 6D9987 517E6D 396253 264539'],
-    ['블루·네이비', 'EDF3F8 D6E5F0 B5CDE0 92B2CB 6D91B0 4D708E 344E6A 202D43'],
-    ['라벤더·퍼플', 'F3EFF7 E4DAED D1C0DF B7A4CA 9B87B0 806E94 675677 4A3D57'],
-    ['블랙', 'F6F5F4 DCDAD9 B9B7B7 908E8F 656365 413F42 19181A 000000'],
-    ['그레이지', 'F5F2EE E9E4DD DAD3C8 C8BFB2 B1A799 978D80 766D62 534C45'],
-    ['모카', 'F5EAE4 E6D4C8 D7BDAE C1A18E A58574 896B5C 6D5147 483630'],
-    ['더스티 핑크', 'F8F0F1 EFDFE2 E0C9D0 CEB0BB B996A3 A17D8C 805D6D 624554'],
-    ['코랄', 'FFF0EA FFDBCF F7BCAA ED9D86 DE816C C26858 9C5148 713C37'],
-    ['머스터드', 'FAF1D4 EFE2AE E3CD86 D4B75F C19E44 A38335 7D642A 58481F'],
-    ['세이지', 'EFF2EB DFE6D8 CBD5C3 B3C0AA 96A58D 7B8A75 5D6D5A 445040'],
-    ['포레스트', 'E9F1E9 CDDCCD B0C7AF 8EAA90 6C9073 4F745A 33543E 213D2E'],
-    ['청록', 'E4F3F0 C5E4DF A0D0C9 78B7B1 539C98 377F7D 285F60 194546'],
-    ['스카이 블루', 'F0F8FC DCEEF8 BFDDEE 9DCAE4 79B1D3 5D94B8 437797 30586F'],
-    ['데님', 'EBEFF3 CFDAE4 B0C1D1 91A8BC 6F8BA4 536E87 384F65 223445'],
-    ['플럼', 'F4EBF1 E7D6E1 D4BBCC B89BB3 9A7A96 805E7C 64465F 493247']
-  ];
-  const palette = rows.flatMap(([family, series]) => series.split(' ').map((value, i) => ({
-    family, hex: '#' + value, label: family + ' ' + (i + 1)
-  })));
   const valid = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   function overrides(records, names) {
     const selected = new Set(names);
@@ -168,110 +138,165 @@
     dialog.remove();
     dialog = null;
   }
+  function hslHex(hue, saturation, lightness) {
+    const a = saturation * Math.min(lightness, 1 - lightness);
+    const channel = offset => {
+      const k = (offset + hue / 30) % 12;
+      const value = lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return Math.round(255 * value).toString(16).padStart(2, '0');
+    };
+    return ('#' + [0, 8, 4].map(channel).join('')).toUpperCase();
+  }
+  const hues = [198, 220, 255, 285, 325, 2, 23, 39, 49, 60, 74, 96];
+  const tones = [.12, .2, .29, .38, .48, .6, .72, .83, .92];
   function open(name, current, onPick, familyNames, colorFor) {
     close();
     const d = root.document;
-    const box = d.createElement('dialog');
-    dialog = box;
-    box.className = 'aisel-swatch-dialog';
-    box.style.cssText = 'box-sizing:border-box;width:min(96vw,410px);max-height:94dvh;overflow:auto;margin:auto;padding:16px;border:1px solid #d6d7d8;border-radius:10px;background:white;color:#26282a;box-shadow:0 8px 45px #0003;font:14px/1.45 system-ui,sans-serif';
-    const title = d.createElement('strong');
-    title.textContent = name + ' 색상 선택';
-    box.setAttribute('aria-label', title.textContent);
-    const grid = d.createElement('div');
-    grid.setAttribute('role', 'group');
-    grid.setAttribute('aria-label', '원단 색상 ' + palette.length + '개');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:8px 0 12px;max-height:min(44dvh,360px);overflow-y:auto;overscroll-behavior:contain;align-content:start';
-    const button = (text, action) => {
-      const el = d.createElement('button');
+    function element(tag, css, text) {
+      const el = d.createElement(tag);
+      if (css) el.style.cssText = css;
+      if (text) el.textContent = text;
+      return el;
+    }
+    function button(text, action) {
+      const el = element('button', '', text);
       el.type = 'button';
-      el.textContent = text;
       el.addEventListener('click', action);
       return el;
-    };
-    const choices = d.createElement('label');
+    }
+    const box = dialog = element('dialog', 'box-sizing:border-box;width:min(94vw,410px);max-height:92dvh;overflow:auto;margin:auto;padding:16px;border:1px solid #d6d7d8;border-radius:12px;background:white;color:#26282a;font:14px/1.45 system-ui,sans-serif;box-shadow:0 8px 45px #0003');
     let chosenName = name;
+    const title = element('strong', '', name + ' 색상 선택');
+    box.setAttribute('aria-label', title.textContent);
+    box.append(title);
     if (familyNames?.length) {
-      choices.textContent = '판매 색상명 ';
-      const select = d.createElement('select');
-      for (const value of familyNames) {
-        const option = d.createElement('option');
-        option.value = value;
-        option.textContent = value;
-        select.append(option);
-      }
+      const label = element('label', 'display:flex;align-items:center;gap:8px;margin-top:8px', '판매 색상명');
+      const select = element('select');
+      for (const value of familyNames) select.add(new Option(value, value));
       select.value = name;
       select.addEventListener('change', () => {
         chosenName = select.value;
-        current = colorFor(chosenName);
         title.textContent = chosenName + ' 색상 선택';
         box.setAttribute('aria-label', title.textContent);
-        input.value = current;
-        code.textContent = current.toUpperCase();
-        for (const tile of grid.children) mark(tile);
+        setColor(colorFor(chosenName));
       });
-      choices.append(select);
-      choices.style.cssText = 'display:block;margin-top:8px';
+      label.append(select);
+      box.append(label);
     }
-    function mark(tile) {
-      const chosen = tile.dataset.hex === current.toUpperCase();
-      tile.setAttribute('aria-pressed', String(chosen));
-      tile.style.boxShadow = chosen ? 'inset 0 0 0 2px white,inset 0 0 0 4px #24272a' : '';
+    const tabs = element('div', 'display:flex;gap:3px;margin:12px 0 8px;padding:3px;background:#f1f1f2;border-radius:8px');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', '색상 선택 방식');
+    const grid = element('div', 'display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(10,1fr);overflow:hidden');
+    const spectrum = element('div', 'position:relative;touch-action:none;cursor:crosshair;overflow:hidden;background:linear-gradient(to right,#fff,transparent 50%,#000),linear-gradient(to bottom,red,#ff0,#0f0,#0ff,#00f,#f0f,red)');
+    const marker = element('span', 'position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #292929;transform:translate(-50%,-50%);pointer-events:none');
+    spectrum.append(marker);
+    spectrum.tabIndex = 0;
+    spectrum.setAttribute('aria-label', '스펙트럼 색상 선택. 방향키로 밝기와 색조 조절');
+    const panels = [grid, spectrum];
+    const names = ['격자', '스펙트럼'];
+    const switches = names.map((caption, index) => {
+      const tab = button(caption, () => show(index));
+      tab.id = 'swatch-tab-' + index;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', 'swatch-panel-' + index);
+      tab.style.cssText = 'flex:1;min-height:32px;padding:2px 8px;border:0;border-radius:6px;font:inherit;color:inherit;cursor:pointer';
+      tab.onkeydown = event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index;
+        show(next);
+        switches[next].focus();
+      };
+      const panel = panels[index];
+      panel.id = 'swatch-panel-' + index;
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', tab.id);
+      panel.style.cssText += ';box-sizing:border-box;width:100%;height:clamp(140px,min(69vw,36dvh),275px);border-radius:8px;border:1px solid #0002';
+      tabs.append(tab);
+      return tab;
+    });
+    function show(index) {
+      panels.forEach((panel, i) => {
+        panel.style.display = i !== index ? 'none' : i === 0 ? 'grid' : 'block';
+        switches[i].tabIndex = i === index ? 0 : -1;
+        switches[i].setAttribute('aria-selected', String(i === index));
+        switches[i].style.background = i === index ? 'white' : 'transparent';
+      });
     }
-    function apply(value) {
+    const controls = element('div', 'display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px');
+    const preview = element('span', 'width:24px;height:24px;border-radius:5px;border:1px solid #0003');
+    const code = element('input', 'width:82px;min-width:0;padding:4px 6px;font:13px/1.4 ui-monospace,monospace');
+    code.setAttribute('aria-label', '컬러 웹코드');
+    code.maxLength = 7;
+    code.spellcheck = false;
+    const apply = button('적용', () => {
+      if (!valid(code.value)) return;
+      const value = code.value.toUpperCase();
       close();
       onPick(value, chosenName);
-    }
-    const familyFilter = d.createElement('select');
-    familyFilter.setAttribute('aria-label', '색상 계열');
-    familyFilter.style.cssText = 'display:block;margin-top:8px;min-height:32px;max-width:100%';
-    for (const family of ['', ...rows.map(([family]) => family)]) {
-      const option = d.createElement('option');
-      option.value = family;
-      option.textContent = family || '전체 ' + palette.length + '색';
-      familyFilter.append(option);
-    }
-    familyFilter.addEventListener('change', () => {
-      for (const tile of grid.children) {
-        tile.hidden = !!familyFilter.value && tile.dataset.family !== familyFilter.value;
-      }
-      grid.scrollTop = 0;
     });
-    palette.forEach(({family, hex, label}) => {
-      const tile = button('', () => apply(hex));
-      tile.title = label + ' · ' + hex;
-      tile.setAttribute('aria-label', tile.title);
-      tile.dataset.hex = hex;
-      tile.dataset.family = family;
-      tile.style.cssText = 'min-width:0;width:100%;height:36px;touch-action:manipulation;margin:0;padding:0;border:1px solid #0002;border-radius:3px;cursor:pointer;background:' + hex;
-      mark(tile);
-      grid.append(tile);
-    });
-    const controls = d.createElement('div');
-    controls.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:8px';
-    const label = d.createElement('label');
-    label.style.cssText = 'display:inline-flex;align-items:center;gap:5px';
-    label.textContent = '직접 조정';
-    const input = d.createElement('input');
-    input.type = 'color';
-    input.value = valid(current) ? current : '#808080';
-    input.style.cssText = 'width:36px;height:32px;padding:1px;cursor:pointer';
-    label.append(input);
-    const code = d.createElement('output');
-    code.style.cssText = 'font:500 12px/1.4 ui-monospace,monospace';
-    code.textContent = input.value.toUpperCase();
-    input.addEventListener('input', () => {
-      current = input.value.toUpperCase();
-      code.textContent = current;
-      for (const tile of grid.children) mark(tile);
-    });
-    const applyButton = button('적용', () => apply(input.value.toUpperCase()));
     const cancel = button('닫기', close);
     cancel.style.marginLeft = 'auto';
-    controls.append(label, code, applyButton, cancel);
-    box.append(title);
-    if (familyNames?.length) box.append(choices);
-    box.append(familyFilter, grid, controls);
+    controls.append(preview, code, apply, cancel);
+    let point = {x:.5, y:0};
+    function setColor(value, position) {
+      current = valid(value) ? value.toUpperCase() : '#808080';
+      code.value = current;
+      apply.disabled = false;
+      code.removeAttribute('aria-invalid');
+      preview.style.backgroundColor = current;
+      for (const tile of grid.children) {
+        const chosen = tile.dataset.hex === current;
+        tile.setAttribute('aria-pressed', String(chosen));
+        tile.style.boxShadow = chosen ? 'inset 0 0 0 2px white,inset 0 0 0 4px #222' : '';
+      }
+      if (position) point = position;
+      marker.hidden = !position;
+      marker.style.left = (point.x * 100) + '%';
+      marker.style.top = (point.y * 100) + '%';
+    }
+    code.addEventListener('input', () => {
+      const value = code.value.startsWith('#') ? code.value : '#' + code.value;
+      if (valid(value)) setColor(value);
+      else { apply.disabled = true; code.setAttribute('aria-invalid', 'true'); }
+    });
+    for (let row = 0; row <= tones.length; row++) {
+      for (let col = 0; col < hues.length; col++) {
+        const value = !row ? hslHex(0, 0, 1 - col / (hues.length - 1)) : hslHex(hues[col], .81, tones[row - 1]);
+        const tile = button('', () => setColor(value));
+        tile.setAttribute('aria-label', (row + 1) + '행 ' + (col + 1) + '열 색상');
+        tile.dataset.hex = value;
+        tile.style.cssText = 'box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;cursor:pointer;background:' + value;
+        grid.append(tile);
+      }
+    }
+    const clamp = n => Math.max(0, Math.min(1, n));
+    function sample(x, y) {
+      x = clamp(x); y = clamp(y);
+      setColor(hslHex((360*y)%360, 1, 1-x), {x,y});
+    }
+    function sampleEvent(event) {
+      const rect = spectrum.getBoundingClientRect();
+      sample((event.clientX-rect.left)/rect.width, (event.clientY-rect.top)/rect.height);
+    }
+    spectrum.onpointerdown = event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      spectrum.setPointerCapture(event.pointerId);
+      sampleEvent(event);
+    };
+    spectrum.onpointermove = event => {
+      if (spectrum.hasPointerCapture(event.pointerId)) sampleEvent(event);
+    };
+    spectrum.onkeydown = event => {
+      const steps = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+      if (!Object.hasOwn(steps, event.key)) return;
+      event.preventDefault();
+      const [dx,dy] = steps[event.key], step = event.shiftKey ? .05 : .005;
+      sample(point.x + dx*step, point.y + dy*step);
+    };
+    box.append(tabs, grid, spectrum, controls);
+    show(0);
+    setColor(current);
     box.addEventListener('close', () => {
       box.remove();
       if (dialog === box) dialog = null;

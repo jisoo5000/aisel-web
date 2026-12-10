@@ -82,7 +82,7 @@
       remove.onclick = onRemove;
       fields.append(remove);
       group.append(fields);
-      return {group, title, color, remove};
+      return {group, fields, title, color, remove};
     }
 
     const primary = heading(true, () => data, removePrimary);
@@ -126,6 +126,7 @@
     }
 
     function draw() {
+      primary.fields.hidden = data.rows.length === 0;
       primary.title.value = data.title || '';
       primary.color.value = shade(data);
       for (const el of [add, primary.title, primary.color, primary.remove]) el.disabled = invalid;
