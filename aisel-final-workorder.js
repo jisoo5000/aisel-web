@@ -17,6 +17,16 @@
     @media screen and (max-width:670px){.overview.with-art{display:block}.art .diagram{margin:0}.art{margin:8px 0}main{margin:0;padding:16px 12px}body{font-size:9pt}th,td{padding:4px 3px}}
     @media print{html{background:white}main{margin:0;max-width:none;padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   `;
+  const coverLayout=`
+    .factory-cover{color:#111;break-after:page;font-size:10.5pt}.factory-cover table{margin:0}.factory-cover th{color:#121212;background:#fff}
+    .factory-cover .fm-grid{min-height:218mm}.factory-cover .fm-left .fm-space{min-height:55mm}.factory-cover .fm-swatches{min-height:42mm}
+    .factory-cover .fm-materials td{height:18mm}.factory-cover .fm-materials tr:last-child td,.factory-cover .fm-materials tr:last-child th{height:22mm}
+    .factory-cover .internal-cost{width:100%;border:1.2pt solid #111;border-top:0;border-collapse:collapse;table-layout:auto}
+    .factory-cover .internal-cost th,.factory-cover .internal-cost td{font-weight:600;padding:2mm 3mm;vertical-align:middle;border-bottom:0}
+    .factory-cover .internal-cost th{width:14%;text-align:center}.factory-cover .internal-cost td{text-align:left;font-variant-numeric:tabular-nums}
+    .factory-cover [data-ink=red]{color:#a3343b}.factory-cover [data-ink=blue]{color:#365c86}
+    @media screen{.factory-cover{border-bottom:1px solid #ddd;padding-bottom:16px;margin-bottom:20px}}
+  `;
   function render(doc,m){
     doc.documentElement.lang='ko';
     doc.title=m.code+'_최종작업지시서_'+m.date.replace(/\D/g,'').slice(-6);
@@ -49,23 +59,19 @@
     function note(value,empty='미입력'){
       const p=el('p',value||empty);p.className='note'+(value?'':' empty');return p;
     }
-    const style=el('style',css);doc.head.replaceChildren(el('title',doc.title),style);
+    const style=el('style',css+'\n'+m.coverStyles+coverLayout);doc.head.replaceChildren(el('title',doc.title),style);
     const main=el('main'),header=el('header');doc.body.replaceChildren(main);
-    header.append(el('h1','에이슬 최종 작업지시서'),el('p',[m.code,m.name].filter(Boolean).join(' · ')));
+    const cover=doc.importNode(m.cover,true);
+    cover.querySelector('h1').textContent='에이슬 메인 지시서';
+    cover.querySelector('.fm-date').append(doc.createTextNode('　'+m.code));
+    const strip=el('table'),body=el('tbody'),line=el('tr'),label=el('th','제조원가');
+    strip.className='internal-cost';line.append(label,el('td',m.costs.map(c=>c.size.replace(/[:：]\s*$/,'')+'　'+c.total).join('　　 ')));body.append(line);strip.append(body);cover.append(strip);main.append(cover);
+    header.append(el('h1','작업지시서 상세'),el('p',[m.code,m.name].filter(Boolean).join(' · ')));
     header.lastChild.className='product';main.append(header);
     const info=[['품번',m.code,'품명',m.name],['디자이너',m.designer,'공장',m.factory],['작성일',m.date,'제품 컬러',m.colors]];
     if(m.phone||m.supplierPhone)info.push(['공장 연락처',m.phone,'원단처 연락처',m.supplierPhone]);
     if(m.retail)info.push(['판매가',m.retail]);
-    const overview=el('section'),summaryBox=el('div'),art=el('div');
-    overview.className='overview'+(m.drawing?' with-art':'');art.className='art';
-    main.append(overview);overview.append(summaryBox);summaryBox.append(pairs(info));
-    const summary=table(['사이즈','제조원가'],m.costs.map(c=>[c.size,c.total]),'cost');
-    summaryBox.append(el('h2','사이즈별 원가'),summary);
-    let img=null;
-    if(m.drawing){
-      img=el('img');img.className='diagram';img.alt='도식화';img.src=m.drawing;
-      art.append(el('h2','도식화'),img);overview.append(art);
-    }else summaryBox.append(note('','도식화 미등록'));
+    main.append(pairs(info));
     main.append(el('h2','원단 및 혼용률'));
     const hasTitle=m.fabricRows.some(r=>r[0]);
     main.append(table(hasTitle?['용도','원단처','원단명','폭','혼용률','원단 컬러']:['원단처','원단명','폭','혼용률','원단 컬러'],m.fabricRows.map(r=>hasTitle?r:r.slice(1))));
@@ -102,15 +108,15 @@
       const names=cols.slice(start,start+6).map((name,i)=>name||String(start+i+1)+'번');
       main.append(table(['부위 ('+m.unit+')',...names],m.measures.filter(r=>r.part||r.values.some(Boolean)).map(r=>[r.part,...names.map((_,i)=>r.values[start+i]||'—')]),'spec'));
     }
-    return img;
+    return cover.querySelector('.fm-space img');
   }
   let active;
   function close(){active?.remove();active=null;}
   async function open({prepare,isCurrent,autoPrint}){
     close();
     const doc=root.document,dialog=doc.createElement('dialog'),bar=doc.createElement('div'),title=doc.createElement('strong'),print=doc.createElement('button'),dismiss=doc.createElement('button'),frame=doc.createElement('iframe'),status=doc.createElement('p');
-    dialog.setAttribute('aria-label','최종 PDF 인쇄');dialog.style.cssText='background:#fff;color:#302d30;border:1px solid #d9d6d8;border-radius:8px;padding:0;width:min(960px,96vw);max-width:96vw;max-height:94dvh;';
-    bar.style.cssText='display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #ddd;background:white';title.style.marginRight='auto';title.textContent='최종 PDF · 원가 포함';
+    dialog.setAttribute('aria-label','PDF 인쇄');dialog.style.cssText='background:#fff;color:#302d30;border:1px solid #d9d6d8;border-radius:8px;padding:0;width:min(960px,96vw);max-width:96vw;max-height:94dvh;';
+    bar.style.cssText='display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #ddd;background:white';title.style.marginRight='auto';title.textContent='에이슬 PDF · 원가 포함';
     for(const button of [print,dismiss]){button.type='button';button.style.cssText='width:auto;min-width:54px;padding:6px 12px;color:#383438;background:#f6f3f4;border:1px solid #ded9dc;border-radius:5px;font:inherit;cursor:pointer';}
     print.textContent='인쇄 / PDF 저장';print.disabled=true;dismiss.textContent='닫기';dismiss.onclick=close;
     status.style.cssText='margin:12px 16px';status.setAttribute('role','status');status.textContent='작업지시서를 준비하고 있습니다.';

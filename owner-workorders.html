@@ -7315,7 +7315,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   let currentInitialOrder_ = null;
   const STATUS_LABEL_MAP = {
     planned: "🧵 샘플중", sampling: "🧵 샘플중", samplemgmt: "🧵 샘플중", resampling: "🧵 재샘플",
-    order: "🏭 발주", pdp: "🖼️ PDP", sale: "🛍️ 판매", drop: "⏸️ 드롭"
+    order: "🏭 발주", pdp: "🛍️ 판매", sale: "🛍️ 판매", drop: "⏸️ 드롭"
   };
   // 2026-08-13 수정: 예전에는 "샘플중"일 때만 필수칸이 핑크색으로 표시됐음. 이제 "발주생산"일 때도 같이 표시됨.
   // 지연사유 3개는 이 목록에서 빼고 아래에서 따로 처리함 (지연이 없으면 비어 있는 게 정상이라
@@ -7356,7 +7356,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     paintAssignedTrash_();
     let selected=currentStatus;
     if(currentStatus==='resampling')selected='sampling';
-    if(window.AiselProductionFlow && ['pdp','sale'].includes(currentStatus))selected='order';
+    if(currentStatus==='pdp')selected='sale';
     document.querySelectorAll(".status-btn").forEach(btn=>{
       const isSample = btn.dataset.status === "sampling";
       const active = btn.dataset.status === selected;
@@ -7374,6 +7374,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(typeof refreshCafe24Bar_ === "function") refreshCafe24Bar_();
     if(typeof refreshWoCheckBar_ === "function") refreshWoCheckBar_();
     if(typeof refreshMetaAccordionHead_ === "function") refreshMetaAccordionHead_();
+  }
+  async function openSaleGallery_(){
+    galleryFilter="sale";
+    $("#galleryTabs").querySelectorAll(".gtab").forEach(button=>button.classList.toggle("active",button.dataset.status==="sale"));
+    await showGallery();
   }
   let statusChanging_ = false;
   document.querySelectorAll(".status-btn").forEach(btn=>{
@@ -7402,6 +7407,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         return;
       }
       if(next===currentStatus){
+        if(flow && next==="sale"){await openSaleGallery_();return;}
         if(next==='pdp' && !loading && woRef && currentCode && !codeConflictNow_()){
           const code=currentCode,ref=woRef;
           if(await settleEditorSave_() && currentCode===code && woRef===ref)await requestOrderRegistration_(code,ref,{force:true,stage:next});
@@ -7487,6 +7493,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
           saveSoon();
         }
       }
+      if(flow && next==="sale" && currentStatus===next && currentCode===code)await openSaleGallery_();
     });
   });
 
@@ -12127,7 +12134,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   $("#galleryExportSheetBtn")?.addEventListener("click", async ()=>{
     const q = ($("#gallerySearchInput").value || "").trim().toLowerCase();
     const list = Object.entries(allWorkOrders || {})
-      .filter(([code, st])=> q !== "" || galleryFilter === "all" || galleryStatus_(st) === galleryFilter)
+      .filter(([code, st])=> (q !== "" && galleryFilter !== "sale") || galleryFilter === "all" || galleryStatus_(st) === galleryFilter)
       .filter(([code, st])=>matchesGallerySearch_(code, st, q)&&(q !== "" || matchesGalleryOrganization_(code,st)))
       .filter(([,st])=>window.AiselSalesAvailability.matches(st,galleryOrganization_.salesAvailability));
     if(!list.length){ alert("지금 목록에 보이는 작지가 없습니다."); return; }
@@ -12238,7 +12245,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 
 
     const pageOrders=Object.entries(allWorkOrders || {})
-      .filter(([code, st])=> q !== "" || galleryFilter === "all" || galleryStatus_(st) === galleryFilter)
+      .filter(([code, st])=> (q !== "" && galleryFilter !== "sale") || galleryFilter === "all" || galleryStatus_(st) === galleryFilter)
       .filter(([code, st])=>matchesGallerySearch_(code, st, q)&&(q !== "" || matchesGalleryOrganization_(code,st)))
       .filter(([,st])=>window.AiselSalesAvailability.matches(st,galleryOrganization_.salesAvailability))
       .sort(compareRegisteredOrders_);
@@ -18957,8 +18964,8 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
-<script src="aisel-final-workorder.js?v=final-sheet-261210e"></script>
-<script src="aisel-editor-enhancements.js?v=final-sheet-261210e"></script>
+<script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
+<script src="aisel-editor-enhancements.js?v=sale-cover-261210g"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
