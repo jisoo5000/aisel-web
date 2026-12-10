@@ -67,7 +67,8 @@
       label.append(text,input);form.append(label);
     }
     const selectedWeek=week(activityDate(st,fallback)).key || currentWeek;
-    let weekSelect;
+    let weekSelect, orderDay;
+    const savedOrderDay = st.status === 'order' && st.galleryStage?.status === 'order' ? validDay(st.galleryStage.date) : '';
     if (['order','resampling'].includes(st.status)) {
       weekSelect=d.createElement('select');
       const start=week(dateOf(st,fallback)).key || selectedWeek;
@@ -79,6 +80,21 @@
       }
       weekSelect.value=selectedWeek;
       field('진행 주차',weekSelect);
+      if (st.status === 'order') {
+        orderDay=d.createElement('input');
+        orderDay.type='date';orderDay.max=today;orderDay.value=savedOrderDay;
+        field('발주일',orderDay);
+        orderDay.onchange=()=>{
+          const value=validDay(orderDay.value);
+          if (!value) return;
+          const w=week(value);
+          if (![...weekSelect.options].some(option=>option.value===w.key)) {
+            const option=d.createElement('option');option.value=w.key;option.textContent=w.title+' ('+w.range+')';weekSelect.append(option);
+          }
+          weekSelect.value=w.key;
+        };
+        weekSelect.onchange=()=>{if (orderDay.value && week(orderDay.value).key!==weekSelect.value) orderDay.value='';};
+      }
     }
     const samples = st.sampleCompletions || {}, sampleInputs = new Map();
     function addRound(key) {
@@ -101,7 +117,12 @@
     form.onsubmit=async e=>{
       e.preventDefault();if(apply.disabled)return;
       const changes={};
-      if(weekSelect && weekSelect.value!==selectedWeek) changes.galleryStage={status:st.status,week:weekSelect.value};
+      if (orderDay?.value && orderDay.value!==savedOrderDay) {
+        if (!validDay(orderDay.value) || orderDay.value>today) return;
+        changes.galleryStage={status:st.status,date:orderDay.value};
+      } else if (weekSelect && (weekSelect.value!==selectedWeek || (savedOrderDay && !orderDay.value))) {
+        changes.galleryStage={status:st.status,week:weekSelect.value};
+      }
       for(const [key,input] of sampleInputs) if(input.value!==validDay(samples[key])) changes['sampleCompletions/'+key]=input.value||null;
       if (!Object.keys(changes).length) {dialog.close();return;}
       apply.disabled=cancel.disabled=add.disabled=true;

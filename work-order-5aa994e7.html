@@ -352,6 +352,10 @@ html:root body #galleryView #galleryFilters>select{width:100%;background-color:#
 html:root body #galleryView #galleryFilters .aisel-list-date-toggle{width:100%}
 html:root body #galleryView #galleryActions button:hover,html:root body #galleryView #galleryActions button[aria-expanded=true]{background:#f6ecef!important;border-color:#d7c0c8!important}
 html:root body #galleryView#galleryView #galleryTabs .gtab.active{background:#f5e9ed!important;color:#563d46!important;border-color:#ddc6cf!important}
+#gallerySheetLinkRow:empty{display:none}
+#gallerySheetLinkRow{display:flex;justify-content:flex-end;margin:0 0 4px}
+#gallerySheetLinkRow #aiselWorkspaceSheet{position:static;display:inline-block;margin:0;padding:4px 0;color:#443e40;font:500 var(--aisel-list-font,12px)/1.25 var(--aisel-font,system-ui,sans-serif);text-decoration:underline;text-underline-offset:2px}
+html:root body #galleryView #galleryFilters :is(.aisel-list-date-toggle span,.aisel-select-trigger,.aisel-select-trigger span){color:#443e40!important;font:500 var(--aisel-list-font,12px)/1.25 var(--aisel-font,system-ui,sans-serif)!important}
 #galleryView .wo-week-title{flex-wrap:wrap}
 #galleryView .wo-week-samples{font-size:12px;font-weight:500;color:#705761}
 #galleryView .wo-record-date{border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#cdc5c8;text-underline-offset:3px}
@@ -373,7 +377,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 #weeklyOrderLedger:not([hidden]){display:grid;gap:4px;padding:10px 0}
 #weeklyOrderLedger .wo-ledger-row{border:0;border-bottom:1px solid #e5e5e5;background:#fff;text-align:left;padding:8px 4px;font:inherit;cursor:pointer}
 </style>
-<script src="aisel-weekly-workorders.js?v=activity-261210e"></script>
+<script src="aisel-weekly-workorders.js?v=order-day-261210"></script>
 <script src="aisel-access-core.js?v=app-editions-261203"></script>
 <script src="aisel-sales-availability.js?v=288"></script>
 <script src="aisel-name-review.js?v=order-name-20261201"></script>
@@ -3487,6 +3491,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   <div class="gallery-head">
     <h2>📋 작업지시서</h2>
   </div>
+  <div id="gallerySheetLinkRow" class="noprint"></div>
   <div class="gallery-tabs-row">
     <div class="gallery-tabs" id="galleryTabs">
       <button type="button" class="gtab active" aria-pressed="true" data-status="sampling">샘플중</button>
@@ -19078,7 +19083,7 @@ window.AiselUnifiedAdapter={
 
 <!-- ERP navigation: existing router and permissions remain authoritative. -->
 <link rel="stylesheet" href="aisel-erp-shell.css?v=ipad-pane-20261116" media="screen">
-<script src="aisel-erp-shell.js?v=brand-aisel-261204"></script>
+<script src="aisel-erp-shell.js?v=design-board-261210"></script>
 
 <!-- Company ERP: additive workspace; legacy menus and editor remain unchanged. -->
 

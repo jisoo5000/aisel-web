@@ -273,6 +273,11 @@
   const view=root.AiselUnified?.view,s=root.AiselAccess?.session;
   // A company-wide workbook must never expand a staff member's assigned-record access.
   if(!view||['home','company-links'].includes(view)||s?.active!==true||s.role!=='owner'||!s.uid||s.legacy||s.passwordChangeRequired)return null;
+  if(view==='orders'){
+   const account=root.AiselAuth?.currentUser?.();
+   if(account?.uid!==s.uid||!account?.emailVerified||root.AiselUnifiedAdapter?.isOwner?.()!==true)return null;
+   return {view,item:source('1cddRGUavMXIt-arYylrDhhXu4br20N_0eiLoo1nMK1A',2026121010,'에이슬 디자인 통합보드 / 주간 성과')};
+  }
   if(management.has(view)&&!root.AiselManagement?.unlocked)return null;
   const spec=root.AiselWorkflowDomain?.specs?.[String(view).replace(/^company-/,'')];
   let item=spec?.sheetId!==undefined?source(book,spec.sheetId,'ERP 운영대장 / '+spec.sheet):registry[view];
@@ -319,6 +324,8 @@
  });
  function refresh(){
   const result=selection();link.hidden=!result;
+  const parent=(result?.view==='orders' && document.getElementById('gallerySheetLinkRow')) || header;
+  if(link.parentElement!==parent)parent.append(link);
   updateDesignReview(result);
   const url=safeUrl(result?.item?.url),title=result?.item?.title;
   if(url){link.href=url;link.removeAttribute('aria-disabled');link.removeAttribute('tabindex');link.title=title;link.setAttribute('aria-label','구글시트 · '+title);}
