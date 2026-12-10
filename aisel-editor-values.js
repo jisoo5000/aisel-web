@@ -169,19 +169,33 @@
     const title = element('strong', '', name + ' 색상 선택');
     box.setAttribute('aria-label', title.textContent);
     box.append(title);
-    if (familyNames?.length) {
-      const label = element('label', 'display:flex;align-items:center;gap:8px;margin-top:8px', '판매 색상명');
-      const select = element('select');
-      for (const value of familyNames) select.add(new Option(value, value));
-      select.value = name;
-      select.addEventListener('change', () => {
-        chosenName = select.value;
-        title.textContent = chosenName + ' 색상 선택';
-        box.setAttribute('aria-label', title.textContent);
-        setColor(colorFor(chosenName));
-      });
-      label.append(select);
-      box.append(label);
+    if (familyNames?.length > 1) {
+      const names = element('div', 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px');
+      names.setAttribute('role','group');
+      names.setAttribute('aria-label','판매 색상명');
+      names.append(element('span','margin-right:3px','판매 색상명'));
+      function markNames() {
+        for (const option of names.querySelectorAll('button')) {
+          const selected = option.textContent === chosenName;
+          option.setAttribute('aria-pressed',String(selected));
+          option.style.backgroundColor = selected ? '#f5e9ed' : '#fff';
+          option.style.borderColor = selected ? '#d8bdc7' : '#dedcdd';
+        }
+      }
+      for (const value of familyNames) {
+        const option = button(value, () => {
+          if (chosenName === value) return;
+          chosenName = value;
+          title.textContent = value + ' 색상 선택';
+          box.setAttribute('aria-label', title.textContent);
+          setColor(colorFor(value));
+          markNames();
+        });
+        option.style.cssText = 'min-height:30px;padding:3px 8px;border:1px solid;border-radius:5px;font:inherit;color:inherit;cursor:pointer';
+        names.append(option);
+      }
+      markNames();
+      box.append(names);
     }
     const tabs = element('div', 'display:flex;gap:3px;margin:12px 0 8px;padding:3px;background:#f1f1f2;border-radius:8px');
     tabs.setAttribute('role', 'tablist');
