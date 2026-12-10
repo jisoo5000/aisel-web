@@ -3943,7 +3943,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
           <div class="cost-fixed">
             <div class="fixed-row">
               <span class="k">공임</span>
-              <input class="won tnum" id="gongim" type="text" inputmode="numeric" value="6,000" />
+              <input class="won tnum" id="gongim" type="text" inputmode="numeric" value="" />
               <div class="nego-fixed noprint" id="gongimNegotiation"></div>
             </div>
             <div class="fixed-row">
@@ -13816,7 +13816,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
     const current=()=>ref&&ref===woRef&&code===currentCode&&isCurrentSaveState_(state)&&!loading&&!codeConflictNow_()&&!statusChanging_&&isViewVisible_('editorView');
     if(!current())throw Error('작업지시서를 모두 불러온 뒤 다시 열어주세요.');
     if(!await waitForEditorComposition_()||!current())throw Error('입력을 마친 뒤 다시 열어주세요.');
-    // Both editor PDF outputs omit pricing. Incomplete cost rows do not block printing.
+    // The factory sheet can show the labor fee even when other costs are incomplete.
     if(!await confirmLatestPrintSave_()||!current())throw Error('저장 상태를 확인한 뒤 다시 열어주세요.');
   }
   function canAmendOrder_(){
@@ -18781,7 +18781,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
-<script src="aisel-editor-enhancements.js?v=order-amend-261209"></script>
+<script src="aisel-editor-enhancements.js?v=factory-labor-261210"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

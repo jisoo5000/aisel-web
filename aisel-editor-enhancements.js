@@ -314,7 +314,7 @@
   const receipt=make('section'),heading=make('strong'),details=make('div'),actions=make('div');
   receipt.id='workorderOutput';receipt.className='noprint';heading.tabIndex=-1;heading.setAttribute('role','status');
   details.className='order-output-lines';actions.className='order-output-actions';
-  factory.textContent='공장 PDF 인쇄 (원가X)';saveWorkorder.textContent='저장';
+  factory.textContent='공장 PDF 인쇄';saveWorkorder.textContent='저장';
   const finalPdf=make('button','최종 PDF 인쇄');
   finalPdf.id='finalPdfPrintBtn';finalPdf.type='button';finalPdf.className='btn ghost nav-btn';
   finalPdf.onclick=()=>openPdf(false);
@@ -574,12 +574,13 @@
     #factoryMainSheet .fm-materials{border-top:.8pt solid #222}#factoryMainSheet .fm-materials th{width:18%;font-size:13pt}
     #factoryMainSheet .fm-materials td{height:22mm;font-size:11pt}
     #factoryMainSheet .fm-materials tr:last-child td,#factoryMainSheet .fm-materials tr:last-child th{border-bottom:0;height:28mm}
-    #factoryMainSheet .fm-ruler-spacer{height:8.5mm;flex:none;border-bottom:.6pt solid #333}
     #factoryMainSheet .fm-measures td,#factoryMainSheet .fm-measures th{height:var(--fm-measure-row,9.8mm);padding:1mm .5mm;text-align:center;font-size:11.5pt}
     #factoryMainSheet .fm-measures tr>:first-child{width:30%;font-size:10pt;font-weight:600}
     #factoryMainSheet .fm-measures thead th{font-size:9pt}
     #factoryMainSheet .fm-grid.wide .fm-measures th{font-size:9pt}
     #factoryMainSheet .fm-grid.wide .fm-measures tr>:first-child{width:22%}
+    #factoryMainSheet .fm-measures .fm-labor>*{height:8.5mm;font-size:10pt}
+    #factoryMainSheet .fm-measures .fm-labor td{font-variant-numeric:tabular-nums}
     #factoryMainSheet .fm-swatch-title{text-align:center;font-weight:700;font-size:15pt;border-bottom:.8pt solid #222;padding:.8mm}
     #factoryMainSheet .fm-swatches{flex:1;min-height:68mm;padding:2mm;display:flex;flex-direction:column;justify-content:space-around;gap:1mm;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13pt;font-weight:600}
   }
@@ -1310,6 +1311,14 @@
     if(sources.length)throw Error('등록된 도식화를 불러오지 못했습니다. 연결을 확인한 뒤 다시 인쇄해주세요.');
     return null;
   }
+  function factoryLaborText(){
+    const record=adapter.state().record;
+    if(!record)return '';
+    let negotiation;
+    try{negotiation=JSON.parse(record.costNegotiationData||'{}')?.gongim;}catch{/* Older records may have only the original fee. */}
+    const {amount}=root.WorkOrderNegotiation.evaluate(record.gongim,negotiation,1,true);
+    return amount===null?'':amount.toLocaleString('ko-KR')+'원';
+  }
   function renderFactorySheet(page,drawing){
     const {columns,rows}=measurements(),facts=factoryMaterials();
     const nativeParts=root.AiselEditorValues.defaultMeasureParts;
@@ -1346,11 +1355,16 @@
     const materials=factoryTable('fm-materials');
     for(const pair of [['원단',facts.fabrics],['요척',facts.usage],['부자재',facts.supplies]])factoryRow(materials,pair);
     left.append(materials);
-    const spacer=make('div');spacer.className='fm-ruler-spacer';right.append(spacer);
     for(let start=0;start<sizes.length;start+=6){
       const numbered=sizes.length>=5?['1번','2번']:['1번 사이즈','2번 사이즈'];
       const names=sizes.slice(start,start+6).map((name,i)=>({'1(S M)':numbered[0],'2(L XL)':numbered[1]}[root.AiselEditorValues.catalogSizeLabel(name)]||name||String(start+i+1)+'번'));
       const table=factoryTable('fm-measures'),thead=make('thead'),tbody=make('tbody');table.append(thead,tbody);
+      if(start===0){
+        const labor=factoryRow(thead,['공임',factoryLaborText()]);
+        labor.className='fm-labor';
+        labor.cells[0].scope='row';
+        labor.cells[1].colSpan=names.length;
+      }
       factoryRow(thead,['부위 ('+unit+')',...names],true);
       for(const row of list)factoryRow(tbody,[row.part,...names.map((_,i)=>row.values[start+i]||'')]);
       right.append(table);
@@ -1427,7 +1441,7 @@
     const {code}=adapter.state();
     if(!code||!adapter.ready())return;
     if(factoryMode){try{instructions.validate();}catch(error){root.alert(error.message);return;}}
-    const title=factoryMode?'공장용 PDF · 원가 제외':'최종 PDF · 원가 제외';
+    const title=factoryMode?'공장용 PDF · 공임 표시':'최종 PDF · 원가 제외';
     const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
     const date=(val('manualCreatedDate')||today).replace(/-/g,'').slice(2);
     let drawing=null;
