@@ -12149,29 +12149,35 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     startNewWorkOrder();
   });
   async function saveGalleryWeek_(code, shown, changes){
-    const ref=woRoot.child(code), read=await ref.once("value");
-    if(!read.exists())throw Error("작업지시서를 다시 열어주세요.");
-    const result=await ref.transaction(current=>{
+    // A one-shot read releases Firebase's cache before a transaction can see it.
+    async function updateLoaded(ref,change){
+      const keep=()=>{};
+      ref.on("value",keep);
+      try{
+        const before=await ref.once("value");
+        if(!before.exists())throw Error("작업지시서를 다시 열어주세요.");
+        return await ref.transaction(change,undefined,false);
+      }finally{ref.off("value",keep);}
+    }
+    const result=await updateLoaded(woRoot.child(code),current=>{
       if(!current || current.status!==shown.status)return;
       const next={...current}, samples={...current.sampleCompletions};
       for(const [key,value] of Object.entries(changes)){
         if(key==="galleryStage"){
-          if(!sameValue_(current.galleryStage||null,shown.galleryStage||null))return;
+          if(!sameValue_(current.galleryStage||null,shown.galleryStage||null)&&!sameValue_(current.galleryStage,value))return;
           next.galleryStage=value;
         }else{
           const round=key.split("/")[1];
-          if((samples[round]||null)!==(shown.sampleCompletions?.[round]||null))return;
+          if((samples[round]||null)!==(shown.sampleCompletions?.[round]||null)&&(samples[round]||null)!==value)return;
           if(value)samples[round]=value;else delete samples[round];
           next.sampleCompletions=samples;
         }
       }
       return next;
-    },undefined,false);
+    });
     if(!result.committed)throw Error("작업지시서가 변경됐습니다. 주차 기록을 다시 열어주세요.");
     // Update only the week fields. Other index and sharing data may be changing in another editor.
-    const index=woIndexRoot.child(code);
-    await index.once("value");
-    const projected=await index.transaction(row=>{
+    const projected=await updateLoaded(woIndexRoot.child(code),row=>{
       if(!row)return;
       const next={...row}, samples={...row.sampleCompletions};
       for(const [key,value] of Object.entries(changes)){
@@ -12186,7 +12192,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         }
       }
       return next;
-    },undefined,false);
+    });
     if(!projected.committed)throw Error("기록은 저장됐습니다. 최신 작업지시서에서 목록을 다시 확인해주세요.");
     if(window.AiselAccess.ownOnly)await refreshAssignedIndex_();
   }
