@@ -329,9 +329,17 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <script src="aisel-protected-media.js?v=289"></script>
 <script src="aisel-workorder-images.js?v=289"></script>
 <style media="screen">
-html:root body #galleryView #galleryActions{display:grid;grid-template-columns:1fr 1fr;gap:var(--aisel-list-gap,4px);margin:6px 0 8px}
+html:root body #galleryView #galleryActions{display:grid;grid-template-columns:1fr 1fr;gap:var(--aisel-list-gap,4px);margin:0 0 8px}
 html:root body #galleryView #galleryActions[hidden]{display:none}
-html:root body #galleryView :is(#galleryActions button,#galleryTrashBtn){box-sizing:border-box;min-width:0;width:auto;height:var(--aisel-list-height,28px)!important;min-height:var(--aisel-list-height,28px)!important;margin:0!important;padding:0 8px!important;border:1px solid #dedcdd!important;border-radius:var(--aisel-list-radius,3px)!important;background:#fff!important;color:#443e40!important;font:500 var(--aisel-list-font,12px)/1.25 var(--aisel-font,system-ui,sans-serif)!important;text-align:center;cursor:pointer;box-shadow:none!important}
+html:root body #galleryView :is(#gallerySearchRow,#galleryFilters){margin:0 0 var(--aisel-list-gap,4px)!important;gap:var(--aisel-list-gap,4px)!important;padding:0}
+html:root body #galleryView #gallerySearchRow .aisel-search-field,
+html:root body #galleryView :is(#galleryActions button,#galleryTrashBtn,#galleryFilters>select,#galleryFilters .aisel-list-date-toggle){box-sizing:border-box;min-width:0;width:auto;height:var(--aisel-list-height,28px)!important;min-height:var(--aisel-list-height,28px)!important;margin:0!important;padding:0 8px!important;border:1px solid #dedcdd!important;border-radius:var(--aisel-list-radius,3px)!important;background-color:#fff!important;color:#443e40!important;font:500 var(--aisel-list-font,12px)/1.25 var(--aisel-font,system-ui,sans-serif)!important;text-align:center;cursor:pointer;box-shadow:none!important}
+html:root body #galleryView #gallerySearchRow .aisel-search-field{flex:1 1 0;padding:0!important;cursor:text}
+html:root body #galleryView #gallerySearchRow .search-icon{left:8px;color:#443e40}
+html:root body #galleryView #gallerySearchRow #gallerySearchInput{font:inherit!important;color:inherit!important;padding:0 8px 0 28px!important;text-align:left}
+html:root body #galleryView #gallerySearchInput::placeholder{font:inherit!important;color:inherit!important;opacity:1}
+html:root body #galleryView #galleryFilters>select{width:100%;background-color:#fff!important;background-position:right 8px center!important}
+html:root body #galleryView #galleryFilters .aisel-list-date-toggle{width:100%}
 html:root body #galleryView #galleryActions button:hover,html:root body #galleryView #galleryActions button[aria-expanded=true]{background:#f6ecef!important;border-color:#d7c0c8!important}
 html:root body #galleryView#galleryView #galleryTabs .gtab.active{background:#f5e9ed!important;color:#563d46!important;border-color:#ddc6cf!important}
 #galleryView .wo-week-title{flex-wrap:wrap}
@@ -1089,7 +1097,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   .gallery-head h2 { margin: 0; font-size: 20px; font-weight: 800; }
   .gallery-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
   .gallery-tabs-row { display: block; }
-  #galleryTabs, #qoStatusFilter { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  #galleryTabs, #qoStatusFilter { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
   :is(#galleryTabs, #qoStatusFilter) .gtab { width: 100%; min-width: 0; padding: 9px 2px; white-space: nowrap; border-radius: 9px; }
   .gallery-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; }
   .gallery-counts { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 12px; line-height: 1.6; }
@@ -3421,7 +3429,6 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     <button type="button" class="gtab" data-status="planned">📅 예정</button>
     <button type="button" class="gtab" data-status="sampling">🧵 샘플중</button>
     <button type="button" class="gtab" data-status="order">🏭 발주</button>
-    <button type="button" class="gtab" data-status="pdp">🖼️ PDP</button>
     <button type="button" class="gtab" data-status="sale">🛍️ 판매</button>
     <button type="button" class="gtab" data-status="drop">⏸️ 드롭</button>
   </div>
@@ -3474,7 +3481,6 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     <div class="gallery-tabs" id="galleryTabs">
       <button type="button" class="gtab active" aria-pressed="true" data-status="sampling">샘플중</button>
       <button type="button" class="gtab" data-status="order">발주</button>
-      <button type="button" class="gtab" data-status="pdp">PDP</button>
       <button type="button" class="gtab" data-status="sale">판매</button>
       <button type="button" class="gtab" data-status="drop">드롭</button>
       <button type="button" class="gtab" aria-pressed="false" data-status="all">전체</button>
@@ -12032,8 +12038,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     subscribe(fn){galleryFilterRefresh_=fn;fn();return()=>{if(galleryFilterRefresh_===fn)galleryFilterRefresh_=null;};}
   };
   let qoStatusFilterVal = "sampling";
+  function galleryCardStatus_(input){
+    const status = normalizeWorkOrderStatus_(input);
+    return status === "pdp" ? "sale" : status;
+  }
   function galleryStatus_(st){
-    const status = normalizeWorkOrderStatus_(st && st.status);
+    const status = galleryCardStatus_(st && st.status);
     return status === "resampling" ? "sampling" : status;
   }
   // 탭과 같은 상태 기준으로 집계합니다. 검색 중에도 상태별 전체 개수를 유지합니다.
@@ -12045,8 +12055,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       const status = galleryStatus_(st);
       counts[status] = (counts[status] || 0) + 1;
     });
-    const labels = [["sampling", "샘플중"], ["order", "발주"], ["pdp", "PDP"],
-      ["sale", "판매"], ["drop", "드롭"], ["all", "전체"]];
+    const labels = [["sampling", "샘플중"], ["order", "발주"], ["sale", "판매"], ["drop", "드롭"], ["all", "전체"]];
     const compact = box.id === "galleryCounts";
     if(compact){
       labels.forEach(([status,label])=>{
@@ -12229,7 +12238,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const sampleWeeks=['all','sampling'].includes(galleryFilter)?[...samples.keys()].filter(key=>!selectedWeek||key===selectedWeek):[];
     const weeks=weekly.grouped(pageOrders,{samples,sampleWeeks,fallback:galleryLegacyDate_,people,today:weekly.dateOf({createdAt:Date.now()}),includeCurrent:!q&&!galleryOrganization_.date&&!filter&&!galleryOrganization_.category&&["all","sampling"].includes(galleryFilter)});
     weekly.render(grid,weeks,visiblePage.length,([code, st], photoIndex)=>{
-        const statusInfo = STATUS_MAP[normalizeWorkOrderStatus_(st.status)] || STATUS_MAP.sampling;
+        const statusInfo = STATUS_MAP[galleryCardStatus_(st.status)] || STATUS_MAP.sampling;
         const thumb = st.thumb || "";   // 2026-08-25 수정: 색인의 압축 썸네일만 씁니다
         // 2026-08-13 수정: 카드 아래 표시를 품번에서 날짜로 변경.
         // v165: 왼쪽 작성일과 같은 날짜를 카드에 표시합니다.
@@ -12850,7 +12859,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   if($("#prevBtnEditor")) $("#prevBtnEditor").addEventListener("click", ()=> stepWorkOrder_(-1));
   if($("#nextBtnEditor")) $("#nextBtnEditor").addEventListener("click", ()=> stepWorkOrder_(1));
   // 목록 화면의 이전/다음은 화면에 보이는 상태 탭 순서대로 순환
-  const STATUS_TAB_ORDER = ["sampling","order","pdp","sale","drop","all"];
+  const STATUS_TAB_ORDER = ["sampling","order","sale","drop","all"];
   function stepGalleryTab_(direction){
     let idx = STATUS_TAB_ORDER.indexOf(galleryFilter);
     if(idx === -1) idx = 0;
@@ -13553,7 +13562,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   async function restoreRoute_(state){
     restoringRoute_=true;
     try{
-      galleryFilter=state.filter === "all" ? "all" : normalizeWorkOrderStatus_(state.filter);
+      galleryFilter=state.filter === "all" ? "all" : galleryStatus_({status:state.filter});
       $("#gallerySearchInput").value=state.query||"";
       galleryOrganization_={date:'',category:'',designer:'',...(state.organization||{}),salesAvailability:'all'};
       $("#galleryTabs").querySelectorAll(".gtab").forEach(b=>b.classList.toggle("active",b.dataset.status===galleryFilter));
