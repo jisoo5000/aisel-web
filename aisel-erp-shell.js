@@ -233,7 +233,7 @@
    This registry is navigation only: it never fetches or synchronizes Google data. */
 (function(root){
  'use strict';
- if(document.documentElement?.dataset?.appEdition==='staff')return;
+ const staffEdition=document.documentElement?.dataset?.appEdition==='staff';
  const header=document.getElementById('appBrandHeader');
  if(!header||document.getElementById('aiselWorkspaceSheet'))return;
  const book='1zkd_VXxnqw27LArmZ7lNfOhwQnTDjDGqnYrJrvRs-Xg';
@@ -273,6 +273,7 @@
   const view=root.AiselUnified?.view,s=root.AiselAccess?.session;
   // A company-wide workbook must never expand a staff member's assigned-record access.
   if(!view||['home','company-links'].includes(view)||s?.active!==true||s.role!=='owner'||!s.uid||s.legacy||s.passwordChangeRequired)return null;
+  if(staffEdition && view!=='orders')return null;
   if(view==='orders'){
    const account=root.AiselAuth?.currentUser?.();
    if(account?.uid!==s.uid||!account?.emailVerified||root.AiselUnifiedAdapter?.isOwner?.()!==true)return null;
@@ -325,8 +326,9 @@
  function refresh(){
   const result=selection();link.hidden=!result;
   const parent=(result?.view==='orders' && document.getElementById('gallerySheetLinkRow')) || header;
-  if(link.parentElement!==parent)parent.append(link);
-  updateDesignReview(result);
+  if(staffEdition&&!result)link.remove();
+  else if(link.parentElement!==parent)parent.append(link);
+  if(!staffEdition)updateDesignReview(result);
   const url=safeUrl(result?.item?.url),title=result?.item?.title;
   if(url){link.href=url;link.removeAttribute('aria-disabled');link.removeAttribute('tabindex');link.title=title;link.setAttribute('aria-label','구글시트 · '+title);}
   else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.tabIndex=-1;link.title='이 화면은 앱에서 관리하며 연결된 구글시트가 없습니다.';link.setAttribute('aria-label','구글시트 연결 없음');}
@@ -343,6 +345,7 @@
  function measure(){const height=Math.ceil(header.getBoundingClientRect().height);if(height>0)document.body.style.setProperty('--aisel-header-offset',(height+6)+'px');}
  if(root.ResizeObserver)new ResizeObserver(measure).observe(header);else root.addEventListener('resize',measure);
  refresh();measure();
+ if(staffEdition)return;
  function directory(){
   const s=root.AiselAccess?.session;
   if(s?.active!==true||s.role!=='owner'||!s.uid||s.legacy||s.passwordChangeRequired)return [];
