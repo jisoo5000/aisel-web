@@ -705,9 +705,9 @@
     html:root body #editorView#editorView #orderFabricPosition :is(#workorderFabricWidth,label[for="workorderFabricWidth"]){grid-column:3!important}
     html:root body #editorView#editorView #orderFabricPosition :is(#blend,label[for="blend"]){grid-column:1!important}
     html:root body #editorView#editorView #orderFabricPosition :is(#fabricSampleColor,label[for="fabricSampleColor"]){grid-column:2!important}
-    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea){
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-part-input){
       box-sizing:border-box;width:100%!important;min-width:0!important;font-family:inherit!important;font-size:14px!important;line-height:1.35!important;border:1px solid #dedcd6!important;border-radius:3px!important;background:#fff!important;padding:6px!important;height:36px!important}
-    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea):placeholder-shown {background-color:#f7ecee!important}
+    html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-part-input):placeholder-shown {background-color:#f7ecee!important}
     html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSampleColor,.fabric-variant-fields textarea){
       height:auto!important;min-height:36px!important;max-height:none!important;resize:vertical;field-sizing:content}
     html:root body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields{grid-template-columns:repeat(12,minmax(0,1fr))!important;align-items:start;gap:4px!important}
@@ -861,7 +861,7 @@
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-base {padding:6px var(--editor-inset)!important;gap:var(--editor-row-gap)!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer>:is(input,textarea) {grid-row:1!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow :is(#statusBar,.order-output-actions) button,
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-variant-color > select) {
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-part-input) {
       height:var(--editor-control-height)!important;min-height:var(--editor-control-height)!important;max-height:var(--editor-control-height)!important;box-sizing:border-box;padding-block:3px!important;line-height:1.35!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSampleColor,.fabric-variant-fields textarea) {overflow-y:auto;resize:none}
     /* All action and fabric rows share the same three tracks and edge inset. */
@@ -875,7 +875,7 @@
     }
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property] {grid-column:auto!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow :is(#statusBar,.order-output-actions) button,
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-variant-color > select) {
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-part-input) {
       font-size:var(--editor-hint-size)!important;
     }
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow .order-output-actions button {white-space:normal!important;line-height:1.2!important}
@@ -890,7 +890,7 @@
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property=blend] {grid-column:span 9!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property=sampleColor] {grid-column:span 6!important;padding-right:0}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property=width] {padding-right:0}
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-variant-color > select) {
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-part-input) {
       line-height:16px!important;padding-block:7px!important;box-sizing:border-box}
     html:root[data-app-edition] body #editorView #sheet .cell.mat :is(#materials,#materialNoteDraft) {
       box-sizing:border-box;height:147px!important;min-height:147px!important;overflow-y:auto}
@@ -997,7 +997,7 @@
     html:root[data-app-edition] body #editorView#editorView #sheet .manual-modified-date-row>.mod-label {
       width:auto!important;flex:0 0 auto!important;margin:0!important;color:#34383c!important;font-weight:700!important}
     html:root[data-app-edition] body #editorView#editorView #sheet .manual-modified-date-row>.header-date-control {padding-inline-start:0!important}
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-variant-color > select) {
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-part-input) {
       height:28px!important;min-height:28px!important;max-height:28px!important;padding-block:5px!important}
     html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(#sizeSpecRows) {grid-template-rows:auto auto;row-gap:4px!important}
     html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(#sizeSpecRows)>.sec-title {grid-row:1;margin-bottom:0!important;min-height:36px}
@@ -1045,6 +1045,22 @@
     #productionOrderFlow .order-history .order-output-lines{white-space:pre-line;font-size:13px;line-height:1.5}
     #productionOrderFlow .order-history .order-output-lines:empty{display:none}
 
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-fields {
+      display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px;align-items:center;
+      gap:var(--editor-column-gap);width:100%;min-width:0}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label {
+      display:flex;align-items:center;gap:4px;min-width:0;margin:0;padding:0;
+      color:#555a5d;font:400 var(--editor-hint-size)/16px var(--aisel-font)}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label span {flex:none}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label input.fabric-part-input {
+      flex:1;min-width:0!important;max-width:100%;margin:0!important;grid-column:auto!important;
+      text-align:left;letter-spacing:0;font-size:var(--editor-hint-size)!important;color:#555a5d!important;-webkit-text-fill-color:#555a5d!important}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label input.fabric-part-input::placeholder {
+      font-size:var(--editor-hint-size)!important;color:#787e84!important;-webkit-text-fill-color:#787e84!important;opacity:1}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-fields .fabric-variant-remove {
+      box-sizing:border-box;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:0!important}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .designer:has(>#blend) {grid-template-columns:minmax(0,1fr)!important}
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-fields>[data-property=blend] {grid-column:1/-1!important}
     @media(prefers-reduced-motion:reduce){#measureUnitSwitch::before,#productionOrderFlow #statusBar::before{transition:none}}
 
   }
@@ -1266,10 +1282,10 @@
   }
   function factoryMaterials(){
     const data=root.AiselFabricVariants?.parse?.(val('fabricVariantsData'))||{};
-    const fabrics=[{supplier:val('fabricSupplierField'),name:val('fabricNameField'),width:val('workorderFabricWidth'),blend:val('blend'),sampleColor:val('fabricSampleColor')||data.sampleColor},...(data.rows||[])];
+    const fabrics=[{title:data.title,supplier:val('fabricSupplierField'),name:val('fabricNameField'),width:val('workorderFabricWidth'),blend:val('blend'),sampleColor:val('fabricSampleColor')||data.sampleColor},...(data.rows||[])];
     const supplies=[],swatches=[],usage=[],notes=[];
-    const fabricNames=fabrics.map(row=>[row.name,row.width?'폭 '+String(row.width).replace(/\s*(?:인치|inch(?:es)?|["″”])\s*$/i,'')+'인치':'',row.blend].map(x=>publicSpecLine(String(x||''))).filter(Boolean).join(' · ')).filter(Boolean);
-    for(const row of fabrics)if(row.sampleColor)swatches.push(publicSpecLine(row.sampleColor));
+    const fabricNames=fabrics.map(row=>[row.title,row.name,row.width?'폭 '+String(row.width).replace(/\s*(?:인치|inch(?:es)?|["″”])\s*$/i,'')+'인치':'',row.blend].map(x=>publicSpecLine(String(x||''))).filter(Boolean).join(' · ')).filter(Boolean);
+    for(const row of fabrics){const shade=row.sampleColor ?? row.color;if(shade)swatches.push([row.title,shade].filter(Boolean).map(value=>publicSpecLine(String(value))).filter(Boolean).join(' · '));}
     for(const raw of val('materials').split(/\r?\n/)){
       const line=publicSpecLine(raw);if(!line)continue;
       if(/^(?:발주\s*(?:수량|내역)|총\s*\d+\s*장)/.test(line))continue;

@@ -1,51 +1,218 @@
-(function(root){
- 'use strict';
- function parse(raw){try{const data=JSON.parse(raw||'{}');return {...(data.sampleColor?{sampleColor:String(data.sampleColor)}:{}),primaryColor:root.AiselEditorValues?.color(String(data.primaryColor||''))||String(data.primaryColor||''),rows:Array.isArray(data.rows)?data.rows.map(r=>({id:String(r.id||''),...(r.width?{width:String(r.width)}:{}),...(r.sampleColor?{sampleColor:String(r.sampleColor)}:{}),color:root.AiselEditorValues?.color(String(r.color||''))||String(r.color||''),supplier:String(r.supplier||''),name:String(r.name||''),blend:(root.AiselEditorValues?.blend(String(r.blend||''))||String(r.blend||''))})):[]};}catch(_){return null;}}
- function mount({document,getKey,getColors}){
-  const base=document.getElementById('fabricSupplierField').closest('.cell'),editor=document.getElementById('editorView');
-  base.classList.add('fabric-variant-base');
-  const field=document.createElement('input');field.id='fabricVariantsData';field.type='hidden';editor.append(field);
-  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
-  const makeRemove=()=>{const button=make('button','fabric-variant-remove ref-icon-btn danger');button.type='button';button.title='삭제';button.innerHTML=document.getElementById('refLinkDelBtn').innerHTML;return button;};
-  const add=make('button','fabric-variant-add noprint','+');add.type='button';add.setAttribute('aria-label','컬러별 원단 추가');add.title='컬러별 원단 추가';
-  const primary=make('div','fabric-variant-color noprint'),primaryLabel=make('span','fabric-variant-title','원단'),primaryColorLabel=make('span','fabric-variant-color-label','컬러'),primarySelect=make('select');primarySelect.setAttribute('aria-label','기본 원단 컬러');const primaryRemove=makeRemove();primaryRemove.type='button';primaryRemove.setAttribute('aria-label','기본 원단 삭제');primary.append(primaryLabel,primaryColorLabel,primarySelect,primaryRemove,add);base.append(primary);
-  const list=make('div','fabric-variant-list noprint'),print=make('div','fabric-variant-print');base.append(list);document.querySelector('#sheet > .detail2 > .cell.mat > .sec-title').after(print);
-  let data={primaryColor:'',rows:[]},key='',signature='',invalid=false;
-  const published=['staff','owner'].includes(document.documentElement.dataset.appEdition);
-  let sampleInput,widthInput;
-  const storedWidth=document.getElementById('fabricWidth');
-  const examples={supplier:'원단처 예) 레전드',name:'원단명 예) 보카시울니트',width:'예) 58~60인치',blend:'예) P95 SP5',sampleColor:'예) #3 차콜'};
-  if(published){
-    const supplier=document.getElementById('fabricSupplierField'),name=document.getElementById('fabricNameField'),blend=document.getElementById('blend');
-    sampleInput=make('textarea','noprint');sampleInput.id='fabricSampleColor';sampleInput.rows=1;sampleInput.placeholder='예) #3 차콜';
-    widthInput=make('input','noprint');widthInput.id='workorderFabricWidth';widthInput.type='text';widthInput.placeholder='58~60';
-    for(const [input,key,label] of [[supplier,'supplier','원단처'],[name,'name','원단명'],[widthInput,'width','원단 폭 (인치)'],[blend,'blend','혼용률'],[sampleInput,'sampleColor','샘플 컬러']]){
-      input.setAttribute('aria-label',label);input.placeholder=examples[key];
-    }
-    name.after(widthInput);blend.after(sampleInput);
-    widthInput.oninput=()=>{storedWidth.value=widthInput.value;storedWidth.dispatchEvent(new Event('input',{bubbles:true}));};
-    storedWidth.addEventListener('input',()=>{widthInput.value=storedWidth.value;});
-    sampleInput.oninput=()=>{if(!invalid){data.sampleColor=sampleInput.value;commit();}};
+(function (root) {
+  'use strict';
+
+  function parse(raw) {
+    try {
+      const data = JSON.parse(raw || '{}');
+      const color = value => root.AiselEditorValues?.color(String(value || '')) || String(value || '');
+      const labels = item => ({
+        ...(item.title ? {title: String(item.title)} : {}),
+        ...(item.sampleColor != null ? {sampleColor: String(item.sampleColor)} : {})
+      });
+      return {
+        ...labels(data),
+        primaryColor: color(data.primaryColor),
+        rows: Array.isArray(data.rows) ? data.rows.map(row => ({
+          id: String(row.id || ''), ...labels(row),
+          ...(row.width ? {width: String(row.width)} : {}),
+          color: color(row.color), supplier: String(row.supplier || ''), name: String(row.name || ''),
+          blend: root.AiselEditorValues?.blend(String(row.blend || '')) || String(row.blend || '')
+        })) : []
+      };
+    } catch (_) { return null; }
   }
-  function options(select,value){select.replaceChildren(new Option('공통',''));for(const color of new Set([...(getColors()||[]),value].filter(Boolean)))select.append(new Option(color,color));select.value=value;}
-  function printText(){print.replaceChildren();if(!data.rows.length&&!data.sampleColor)return;print.append(make('strong','','컬러별 원단'),make('div','',[(data.primaryColor||'공통'),document.getElementById('fabricSupplierField').value,document.getElementById('fabricNameField').value,root.workorderOutputBlend_?.()??document.getElementById('blend').value,data.sampleColor].filter(Boolean).join(' · ')));for(const row of data.rows)print.append(make('div','',[(row.color||'공통'),row.supplier,row.name,row.blend,row.sampleColor].filter(Boolean).join(' · ')));}
-  function commit(){field.value=JSON.stringify(data);signature=field.value;printText();field.dispatchEvent(new Event('input',{bubbles:true}));}
-  function draw(){if(sampleInput){sampleInput.value=data.sampleColor||'';sampleInput.disabled=invalid;}primary.hidden=false;const single=data.rows.length===0;primary.classList.toggle('fabric-single',single);primaryColorLabel.hidden=single;primarySelect.hidden=single;options(primarySelect,data.primaryColor);list.replaceChildren();for(const row of data.rows){const block=make('div','fabric-variant-row'),heading=make('div','fabric-variant-color'),select=make('select'),remove=makeRemove();select.setAttribute('aria-label','추가 원단 컬러');options(select,row.color);select.onfocus=()=>options(select,row.color);select.onchange=()=>{row.color=select.value;commit();};remove.type='button';remove.setAttribute('aria-label','추가 원단 삭제');remove.onclick=()=>{if([row.supplier,row.name,row.blend,row.sampleColor,row.width].some(Boolean)&&!confirm('이 컬러의 원단 정보를 삭제할까요?'))return;data.rows=data.rows.filter(r=>r!==row);commit();draw();};const rowAdd=make('button','fabric-variant-add','+');if(published)rowAdd.textContent='+ 원단 추가';rowAdd.type='button';rowAdd.setAttribute('aria-label','컬러별 원단 추가');rowAdd.disabled=invalid;rowAdd.onclick=addRow;heading.append(make('span','fabric-variant-title','원단'),make('span','fabric-variant-color-label','컬러'),select,remove,rowAdd);block.append(heading);const line=make('div','fabric-variant-fields');for(const [prop,label]of [['supplier','원단처'],['name','원단명'],...(published?[['width','원단 폭 (인치)']]:[]),['blend','혼용률'],...(published?[['sampleColor','샘플 컬러']]:[])]){const input=make(prop==='sampleColor'?'textarea':'input');if(prop==='sampleColor')input.rows=1;else input.type='text';input.value=prop==='blend'?root.AiselEditorValues.editorBlend(row.blend,getKey()):row[prop]||'';input.placeholder=published?examples[prop]:prop==='blend'?'예) P95 SP5':label;input.setAttribute('aria-label','추가 원단 '+label);input.dataset.fabricField=prop;input.oninput=()=>{
-      row[prop]=prop==='blend'?root.AiselEditorValues.storedBlend(input.value,row.blend,getKey()):input.value;
-      commit();
+
+  function mount({document, getKey}) {
+    const byId = id => document.getElementById(id);
+    const supplier = byId('fabricSupplierField'), name = byId('fabricNameField'), blend = byId('blend');
+    const base = supplier.closest('.cell'), editor = byId('editorView'), storedWidth = byId('fabricWidth');
+    const published = ['staff', 'owner'].includes(document.documentElement.dataset.appEdition);
+    const examples = {supplier: '원단처 예) 레전드', name: '원단명 예) 보카시울니트', width: '예) 58~60인치', blend: '예) P95 SP5'};
+    const make = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text) el.textContent = text;
+      return el;
     };
-    if(prop==='blend'){
-      let composing=false;
-      const showBlend=()=>{if(!composing)input.value=root.AiselEditorValues.editorBlend(input.value,getKey());};
-      input.oncompositionstart=()=>{composing=true;};
-      input.oncompositionend=()=>{composing=false;if(document.activeElement!==input)showBlend();};
-      input.onblur=showBlend;
-    }if(published){const wrapper=make('label');wrapper.dataset.property=prop;wrapper.append(input);line.append(wrapper);}else line.append(input);}block.append(line);list.append(block);}printText();}
-  primarySelect.onfocus=()=>options(primarySelect,data.primaryColor);primarySelect.onchange=()=>{data.primaryColor=primarySelect.value;commit();};
-  function addRow(){if(invalid)return;data.rows.push({id:crypto.randomUUID(),color:'',supplier:'',name:'',blend:''});commit();draw();list.lastElementChild.querySelector('select').focus();}add.onclick=addRow;
-  primaryRemove.onclick=()=>{if(invalid)return;const ids=['fabricSupplierField','fabricNameField','blend'];if((ids.some(id=>document.getElementById(id).value.trim())||data.primaryColor||data.sampleColor||(published&&storedWidth.value))&&!root.confirm('이 원단 정보를 삭제할까요?'))return;const next=data.rows.shift();if(widthInput){storedWidth.value=next?.width||'';widthInput.value=storedWidth.value;}data.primaryColor=next?.color||'';if(next?.sampleColor)data.sampleColor=next.sampleColor;else delete data.sampleColor;ids.forEach((id,i)=>{const input=document.getElementById(id);const value=next?.[['supplier','name','blend'][i]]||'';input.value=id==='blend'?root.AiselEditorValues.editorBlend(value,getKey()):value;input.dispatchEvent(new Event('input',{bubbles:true}));});commit();draw();};
-  function refresh(){if(widthInput)widthInput.value=storedWidth.value;const nextKey=String(getKey()||''),raw=field.value;if(key===nextKey&&signature===raw)return;key=nextKey;signature=raw;const parsed=parse(raw);invalid=!parsed;add.disabled=invalid;primaryRemove.disabled=invalid;primarySelect.disabled=invalid;if(invalid){data={primaryColor:'',rows:[]};draw();return;}data=parsed;draw();}
-  root.addEventListener('beforeprint',printText);draw();return {refresh};
- }
- root.AiselFabricVariants={mount,parse};if(typeof module==='object'&&module.exports)module.exports=root.AiselFabricVariants;
-})(typeof window==='object'?window:globalThis);
+    const field = make('input');
+    field.type = 'hidden';
+    field.id = 'fabricVariantsData';
+    editor.append(field);
+    base.classList.add('fabric-variant-base');
+    const add = make('button', 'fabric-variant-add noprint', '+');
+    add.type = 'button';
+    add.title = '원단 추가';
+    add.setAttribute('aria-label', '원단 추가');
+    const list = make('div', 'fabric-variant-list noprint');
+    const print = make('div', 'fabric-variant-print');
+    document.querySelector('#sheet > .detail2 > .cell.mat > .sec-title').after(print);
+    let data = {primaryColor: '', rows: []}, key = '', signature = '', invalid = false;
+
+    // An older entry can have only a garment color. Keep it readable until a fabric shade is entered.
+    const shade = row => row.sampleColor ?? row.primaryColor ?? row.color ?? '';
+
+    function heading(isBase, record, onRemove) {
+      const group = make('div', 'fabric-variant-color noprint');
+      const fields = make('div', 'fabric-part-fields');
+      function entry(key, caption, placeholder) {
+        const label = make('label', 'fabric-part-label'), input = make('input', 'fabric-part-input');
+        label.append(make('span', '', caption), input);
+        input.type = 'text';
+        input.placeholder = placeholder;
+        input.setAttribute('aria-label', (isBase ? '기본' : '추가') + ' 원단 ' + caption);
+        input.value = key === 'sampleColor' ? shade(record()) : record().title || '';
+        input.disabled = invalid;
+        input.oninput = () => {
+          if (invalid) return;
+          record()[key] = input.value;
+          commit();
+        };
+        fields.append(label);
+        return input;
+      }
+      const title = entry('title', '제목', isBase ? '예) 몸판용' : '예) 에리용');
+      const color = entry('sampleColor', '컬러', '예) 메란지');
+      if (isBase) color.id = 'fabricSampleColor';
+      const remove = make('button', 'fabric-variant-remove ref-icon-btn danger');
+      remove.type = 'button';
+      remove.title = '삭제';
+      remove.setAttribute('aria-label', (isBase ? '기본' : '추가') + ' 원단 삭제');
+      remove.innerHTML = byId('refLinkDelBtn').innerHTML;
+      remove.disabled = invalid;
+      remove.onclick = onRemove;
+      fields.append(remove);
+      group.append(fields);
+      return {group, title, color, remove};
+    }
+
+    const primary = heading(true, () => data, removePrimary);
+    primary.group.append(add);
+    supplier.closest('.designer').before(primary.group);
+    base.append(list);
+    let widthInput;
+    if (published) {
+      widthInput = make('input', 'noprint');
+      widthInput.type = 'text';
+      widthInput.id = 'workorderFabricWidth';
+      for (const [el, prop, label] of [[supplier,'supplier','원단처'],[name,'name','원단명'],[widthInput,'width','원단 폭 (인치)'],[blend,'blend','혼용률']]) {
+        el.setAttribute('aria-label', label);
+        el.placeholder = examples[prop];
+      }
+      name.after(widthInput);
+      widthInput.oninput = () => {
+        storedWidth.value = widthInput.value;
+        storedWidth.dispatchEvent(new Event('input', {bubbles: true}));
+      };
+      storedWidth.addEventListener('input', () => { widthInput.value = storedWidth.value; });
+    }
+
+    function printText() {
+      print.replaceChildren();
+      if (!data.rows.length && !data.title && !shade(data)) return;
+      print.append(make('strong', '', '원단'));
+      const first = {...data, supplier: supplier.value, name: name.value, blend: root.workorderOutputBlend_?.() ?? blend.value};
+      for (const row of [first, ...data.rows]) {
+        const garmentColor = row.primaryColor || row.color;
+        const values = [row.title, shade(row), garmentColor && garmentColor !== shade(row) ? garmentColor : '', row.supplier, row.name, row.blend];
+        print.append(make('div', '', values.filter(Boolean).join(' · ')));
+      }
+    }
+
+    function commit() {
+      field.value = JSON.stringify(data);
+      signature = field.value;
+      printText();
+      field.dispatchEvent(new Event('input', {bubbles: true}));
+    }
+
+    function draw() {
+      primary.title.value = data.title || '';
+      primary.color.value = shade(data);
+      for (const el of [add, primary.title, primary.color, primary.remove]) el.disabled = invalid;
+      list.replaceChildren();
+      for (const row of data.rows) {
+        const block = make('div', 'fabric-variant-row');
+        const header = heading(false, () => row, () => {
+          if (invalid) return;
+          if ([row.title, shade(row), row.color, row.supplier, row.name, row.blend, row.width].some(Boolean) && !root.confirm('이 원단 정보를 삭제할까요?')) return;
+          data.rows = data.rows.filter(item => item !== row);
+          commit();
+          draw();
+        });
+        const line = make('div', 'fabric-variant-fields');
+        const properties = [['supplier','원단처'],['name','원단명'],...(published ? [['width','원단 폭 (인치)']] : []),['blend','혼용률']];
+        for (const [prop, caption] of properties) {
+          const input = make('input');
+          input.type = 'text';
+          input.value = prop === 'blend' ? root.AiselEditorValues.editorBlend(row.blend, getKey()) : row[prop] || '';
+          input.placeholder = published ? examples[prop] : prop === 'blend' ? '예) P95 SP5' : caption;
+          input.setAttribute('aria-label', '추가 원단 ' + caption);
+          input.dataset.fabricField = prop;
+          input.oninput = () => {
+            row[prop] = prop === 'blend' ? root.AiselEditorValues.storedBlend(input.value, row.blend, getKey()) : input.value;
+            commit();
+          };
+          if (prop === 'blend') {
+            let composing = false;
+            const show = () => { if (!composing) input.value = root.AiselEditorValues.editorBlend(input.value, getKey()); };
+            input.oncompositionstart = () => { composing = true; };
+            input.oncompositionend = () => { composing = false; if (document.activeElement !== input) show(); };
+            input.onblur = show;
+          }
+          if (published) {
+            const label = make('label');
+            label.dataset.property = prop;
+            label.append(input);
+            line.append(label);
+          } else line.append(input);
+        }
+        block.append(header.group, line);
+        list.append(block);
+      }
+      printText();
+    }
+
+    add.onclick = () => {
+      if (invalid) return;
+      data.rows.push({id: root.crypto.randomUUID(), color: '', supplier: '', name: '', blend: ''});
+      commit();
+      draw();
+      list.lastElementChild.querySelector('.fabric-part-input').focus();
+    };
+
+    function removePrimary() {
+      if (invalid) return;
+      const values = [supplier.value, name.value, blend.value, widthInput?.value, data.title, data.primaryColor, shade(data)];
+      if (values.some(Boolean) && !root.confirm('이 원단 정보를 삭제할까요?')) return;
+      const next = data.rows.shift();
+      data.primaryColor = next?.color || '';
+      if (next?.title) data.title = next.title; else delete data.title;
+      if (next?.sampleColor != null) data.sampleColor = next.sampleColor; else delete data.sampleColor;
+      if (widthInput) widthInput.value = storedWidth.value = next?.width || '';
+      supplier.value = next?.supplier || '';
+      name.value = next?.name || '';
+      blend.value = root.AiselEditorValues.editorBlend(next?.blend || '', getKey());
+      commit();
+      for (const el of [supplier, name, blend]) el.dispatchEvent(new Event('input', {bubbles: true}));
+      draw();
+    }
+
+    function refresh() {
+      if (widthInput) widthInput.value = storedWidth.value;
+      const nextKey = String(getKey() || ''), raw = field.value;
+      if (key === nextKey && signature === raw) return;
+      key = nextKey;
+      signature = raw;
+      const parsed = parse(raw);
+      invalid = !parsed;
+      data = parsed || {primaryColor: '', rows: []};
+      draw();
+    }
+    root.addEventListener('beforeprint', printText);
+    draw();
+    return {refresh};
+  }
+
+  root.AiselFabricVariants = {mount, parse};
+  if (typeof module === 'object' && module.exports) module.exports = root.AiselFabricVariants;
+})(typeof window === 'object' ? window : globalThis);
