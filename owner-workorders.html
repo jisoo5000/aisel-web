@@ -3472,7 +3472,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   <div class="gallery-search" id="gallerySearchRow">
     <label class="aisel-search-field">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-      <input type="search" id="gallerySearchInput" placeholder="검색" aria-label="검색" autocomplete="off">
+      <input type="search" id="gallerySearchInput" placeholder="품명·품번 검색" aria-label="검색" autocomplete="off">
     </label>
     <button type="button" class="btn ghost nav-btn" id="weeklyOrderLedgerBtn" aria-controls="weeklyOrderLedger" aria-expanded="false">발주 현황</button>
     <button type="button" class="btn ghost nav-btn" id="galleryTrashBtn" aria-expanded="false" aria-controls="workOrderTrashPanel">삭제 복원</button>
@@ -12040,12 +12040,26 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   // v130: a shared predicate keeps gallery and sheet export in agreement.
   // Older lightweight indexes lack cat; their product-code category is the fallback.
   // Persist cat on normal saves, without migrating or fetching all original orders.
+  function matchesPartialWorkorderCode_(code, query){
+    const compact = value => String(value || "").normalize("NFKC").toUpperCase().replace(/[\s\u002D\u2010-\u2015\u2212]/g, "");
+    const term = compact(query).replace(/(\d)(?:번|호)$/, "$1");
+    if(!/^[A-Z0-9]+$/.test(term)) return false;
+    const normalizedCode = compact(code);
+    if(normalizedCode.includes(term)) return true;
+    // SK 2 and SK 02 can also refer to the exact zero-padded serial SK-002.
+    const serial = /^([A-Z]+)(\d{1,2})$/.exec(term);
+    if(!serial) return false;
+    const parts = String(code || "").toUpperCase().split("-");
+    return parts.at(-2) === serial[1] && /^\d+$/.test(parts.at(-1)) && Number(parts.at(-1)) === Number(serial[2]);
+  }
+
   function matchesGallerySearch_(code, st, query){
     const q = String(query || "").trim().toLocaleLowerCase("ko");
     if(!q) return true;
     const hasCat = st.cat !== undefined && st.cat !== null && String(st.cat).trim() !== "";
     const category = (hasCat ? CATS[Number(st.cat)] : null)
       || CATS.find(cat=>cat.code === String(code).split("-")[2]);
+    if(matchesPartialWorkorderCode_(code,q)) return true;
     return [st.pumMyeong, st.nameAliases, code, st.designer, st.currentAssigneeName, category?.name].some(value=>
       String(value || "").toLocaleLowerCase("ko").includes(q));
   }
