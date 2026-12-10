@@ -549,11 +549,19 @@
   }
   #factoryMainSheet{display:none}
   @media print{
+    #sheet.final-workorder-sheet>.detail2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+    #sheet.final-workorder-sheet>.detail2>:is(.cell.mat,.sizespec){box-sizing:border-box;min-width:0;min-height:145mm!important;height:auto!important;overflow:visible!important}
+    #sheet.final-workorder-sheet .sizespec .ss-table-wrap{flex:0 0 auto;width:100%;min-width:0}
+    #sheet.final-workorder-sheet .sizespec table{width:100%!important;table-layout:fixed}
+    #sheet.final-workorder-sheet>.meta>.final-fabric{padding:0!important;row-gap:0;grid-template-rows:repeat(2,minmax(0,1fr))}
+    #sheet.final-workorder-sheet .final-fabric-line{display:grid;grid-template-columns:48px minmax(0,1fr);min-height:24px;align-items:stretch}
+    #sheet.final-workorder-sheet .final-fabric-line+.final-fabric-line{border-top:1px solid #000}
+    #sheet.final-workorder-sheet .final-fabric-line>*{align-content:center;padding:3px 5px;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+    #sheet.final-workorder-sheet .final-fabric-line>strong{border-right:1px solid #000;text-align:center;white-space:nowrap}
     #sheet .sizespec [data-empty-spec]{display:none!important}
-    body.aisel-print-ready #sheet.final-workorder-sheet>.detail2>:is(.cell.mat,.sizespec){min-height:0!important;height:auto!important}
     #sheet .sizespec[data-no-measurements] .ss-table-wrap{display:none!important}
-    body.aisel-print-ready:not(.factory-print-mode):not(.meeting-print-mode) #sheet .sizespec[data-no-measurements]{display:none!important}
-    body.aisel-print-ready:not(.factory-print-mode):not(.meeting-print-mode) #sheet .detail2:not(:has(.sizespec:not([data-no-measurements])))>.cell.mat{grid-column:1/-1!important}
+    body.aisel-print-ready:not(.factory-print-mode):not(.meeting-print-mode) #sheet:not(.final-workorder-sheet) .sizespec[data-no-measurements]{display:none!important}
+    body.aisel-print-ready:not(.factory-print-mode):not(.meeting-print-mode) #sheet:not(.final-workorder-sheet) .detail2:not(:has(.sizespec:not([data-no-measurements])))>.cell.mat{grid-column:1/-1!important}
     body.factory-print-mode:not(.meeting-print-mode) #sheet#sheet{width:190mm!important;max-width:190mm!important;padding:0!important;border:0!important;overflow:visible!important;box-shadow:none!important;background:white!important}
     body.factory-print-mode:not(.meeting-print-mode) #sheet#sheet:has(>#factoryMainSheet)>:not(#factoryMainSheet){display:none!important}
     body.factory-print-mode:not(.meeting-print-mode) #sheet #factoryMainSheet{display:block!important;box-sizing:border-box;width:100%;font:11pt/1.3 "Noto Sans CJK KR","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#000}
@@ -1392,6 +1400,30 @@
     d.body.classList.toggle('factory-print-mode',factoryMode);
     try{root.print();}catch(error){nextFactoryPrint=null;d.body.classList.remove('factory-print-mode');throw error;}
   }
+  function formatFinalSheet(copy){
+    copy.classList.add('final-workorder-sheet');
+    const fabricCell=copy.querySelector('#fabricSupplierField')?.closest('.cell');
+    if(fabricCell){
+      const width=val('workorderFabricWidth');
+      const fabricInfo=[val('fabricSupplierField'),val('fabricNameField'),width?width+'인치':''].map(publicSpecLine).filter(Boolean).join(' · ');
+      fabricCell.classList.add('final-fabric');
+      fabricCell.replaceChildren();
+      for(const [label,value] of [['원단',fabricInfo],['혼용률',publicSpecLine(val('blend'))]]){
+        const row=make('div');
+        row.className='final-fabric-line';
+        row.append(make('strong',label),make('span',value));
+        fabricCell.append(row);
+      }
+    }
+    const sizes=copy.querySelector('.sizespec');
+    if(!sizes)return;
+    sizes.querySelectorAll('button,.noprint,[data-empty-spec]').forEach(node=>node.remove());
+    if(sizes.hasAttribute('data-no-measurements'))sizes.querySelector('.ss-table-wrap')?.remove();
+    sizes.toggleAttribute('data-many-sizes',sizes.querySelectorAll('.colhead').length>=5);
+    for(const value of sizes.querySelectorAll('.ss-val + .print-table-value')){
+      if(/^[-–—−]+$/.test(value.textContent.trim()))value.textContent='';
+    }
+  }
   function pdfSnapshot(factoryMode,drawing){
     const sheet=byId('sheet');
     if(factoryMode){
@@ -1403,26 +1435,13 @@
     try{
       root.dispatchEvent(new root.Event('beforeprint'));
       const copy=sheet.cloneNode(true);
-      copy.classList.add('final-workorder-sheet');
+      formatFinalSheet(copy);
       copy.querySelectorAll('#factoryMainSheet,#costCell,.size-cost-print,.size-cost-list,.size-cost-base-print,.owner-retail-row').forEach(node=>node.remove());
       // Print projections are disposable. Never rewrite the editable memo or its saved value.
       for(const node of copy.querySelectorAll('.print-materials-value,.print-field-value,.fabric-variant-print div')){
         node.textContent=node.textContent.split('\n').map(withoutPrices).join('\n').trim();
       }
       copy.querySelector('.cell.mat .tip')?.remove();
-      const fabricCell=copy.querySelector('#fabricSupplierField')?.closest('.cell');
-      if(fabricCell){
-        const fabricName=[val('fabricSupplierField'),val('fabricNameField')].filter(Boolean).map(withoutPrices).join(' · ');
-        const width=val('workorderFabricWidth');
-        const fabricInfo=[fabricName,width?width+'인치':''].filter(Boolean).join(' · ');
-        fabricCell.replaceChildren(make('div','원단 · '+fabricInfo),make('div','혼용률 · '+withoutPrices(val('blend'))));
-      }
-      const sizes=copy.querySelector('.sizespec');
-      if(sizes?.hasAttribute('data-no-measurements'))sizes.remove();
-      else if(sizes){
-        sizes.querySelectorAll('[data-empty-spec]').forEach(node=>node.remove());
-        sizes.toggleAttribute('data-many-sizes',sizes.querySelectorAll('.colhead').length>=5);
-      }
       const memo=copy.querySelector('#materials');
       if(memo){memo.value=memo.value.split('\n').map(withoutPrices).join('\n').trim();memo.textContent=memo.value;}
       const notes=copy.querySelector('.print-materials-value');
