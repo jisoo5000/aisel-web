@@ -343,7 +343,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 #weeklyOrderLedger:not([hidden]){display:grid;gap:4px;padding:10px 0}
 #weeklyOrderLedger .wo-ledger-row{border:0;border-bottom:1px solid #e5e5e5;background:#fff;text-align:left;padding:8px 4px;font:inherit;cursor:pointer}
 </style>
-<script src="aisel-weekly-workorders.js?v=261210c"></script>
+<script src="aisel-weekly-workorders.js?v=261210d"></script>
 <script src="aisel-access-core.js?v=app-editions-261203"></script>
 <script src="aisel-sales-availability.js?v=288"></script>
 <script src="aisel-name-review.js?v=order-name-20261201"></script>
@@ -12127,7 +12127,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       .sort(compareRegisteredOrders_);
     const visiblePage=window.AiselListPagination.take("workorders",pageOrders,{host:grid,filter:JSON.stringify([q,galleryFilter,galleryOrganization_]),onMore:()=>{lastGallerySig_=null;renderGallery();}});
     const weekly=window.AiselWeeklyWorkorders, filter=galleryOrganization_.designer;
-    const people=window.AiselAccess.isOwner?['장은영','강혜주'].filter(name=>!filter||filter===name):[];
+    const account=window.AiselAccess.session;
+    const people=(window.AiselAccess.isOwner?['장은영','강혜주']:account?.active&&account.role==='designer'&&account.displayName?[account.displayName]:[]).filter(name=>!filter||filter===name);
     const weeks=weekly.grouped(pageOrders,{fallback:galleryLegacyDate_,people,today:weekly.dateOf({createdAt:Date.now()}),includeCurrent:!q&&!galleryOrganization_.date&&!filter&&!galleryOrganization_.category&&galleryFilter==="all"});
     weekly.render(grid,weeks,visiblePage.length,([code, st], photoIndex)=>{
         const statusInfo = STATUS_MAP[normalizeWorkOrderStatus_(st.status)] || STATUS_MAP.sampling;

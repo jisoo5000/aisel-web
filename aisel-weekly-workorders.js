@@ -13,6 +13,7 @@
     return {key:new Date(monday).toISOString().slice(0,10),title:(thursday.getUTCMonth()+1)+'월 '+Math.ceil(thursday.getUTCDate()/7)+'주차',range:short(monday)+'–'+short(monday+6*day)};
   }
   const designer=record=>String(record.designer||record.currentAssigneeName||'').trim()||'담당자 미지정';
+  function displayName(name){return name==='So lo'?'대표':name;}
   function missing(st){
     if(st.status==='drop')return [];
     return [['pumMyeong','품명'],['factory','공장'],['fabricNameField','원단명'],['blend','혼용률']].filter(([key])=>!String(st[key]||'').trim()).map(([,name])=>name);
@@ -41,7 +42,7 @@
       if(w.range){const dates=d.createElement('small');dates.textContent=w.range;heading.append(dates);}
       for(const [name,rows] of w.groups){
         if(rows.length&&shown>=visibleCount)break;
-        header('wo-designer-title',name+' · '+rows.length+'건');
+        header('wo-designer-title',displayName(name)+' · '+rows.length+'건');
         for(const pair of rows){if(shown>=visibleCount)break;makeCard(pair,shown++);}
       }
     }
@@ -84,12 +85,13 @@
       if(generation!==token||scope()!==uid)return;
       host.replaceChildren();
       const d=host.ownerDocument,title=d.createElement('strong');
-      const done=rows.filter(r=>r.state==='confirmed').length;
-      title.textContent='발주 현황 · 완료 '+done+'건'+(rows.length>done?' · 확인 중 '+(rows.length-done)+'건':'');host.append(title);
+      const first=rows.filter(r=>r.key==='initialOrder').length;
+      const legacy=rows.filter(r=>r.key==='legacy').length;
+      title.textContent='발주 현황 · 초도 '+first+'건 · 리오더 '+(rows.length-first-legacy)+'건'+(legacy?' · 수량 미기록 '+legacy+'건':'');host.append(title);
       for(const r of rows.sort((a,b)=>b.at-a.at||a.code.localeCompare(b.code)||a.key.localeCompare(b.key,undefined,{numeric:true}))){
         const line=d.createElement('button');line.type='button';line.className='wo-ledger-row';
         const date=dateOf({createdAt:r.at},'날짜 미기록');
-        line.textContent=date+'　'+designer(r.st)+'　'+(r.st.pumMyeong||r.code)+'　'+r.label+' · '+(r.qty===null?'수량 미기록':r.qty+'장')+(r.state==='confirmed'?'':' · 확인 중');
+        line.textContent=date+'　'+displayName(designer(r.st))+'　'+(r.st.pumMyeong||r.code)+'　'+r.label+' · '+(r.qty===null?'수량 미기록':r.qty+'장')+(r.key==='legacy'?'':r.state==='confirmed'?' · 시트 반영 완료':' · 시트 반영 확인 중');
         line.onclick=()=>open(r.code);host.append(line);
       }
       if(failed){const retry=d.createElement('button');retry.type='button';retry.textContent=failed+'개 품번 조회 실패 · 다시 확인';retry.onclick=show;host.append(retry);}
