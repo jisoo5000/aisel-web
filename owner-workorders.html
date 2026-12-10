@@ -334,7 +334,7 @@ html:root body #galleryGrid>.wo-week-title,html:root body #galleryGrid>.wo-desig
 #galleryGrid>.wo-designer-title{background:#f2f3f5;padding:5px 10px;font-size:12px;font-weight:600}
 html:root body #galleryView #galleryGrid>.gcard.newcard{grid-column:1/-1;justify-self:start;min-height:30px;height:auto;width:auto}
 html:root body #galleryView #galleryGrid>.gcard.newcard .gcard-title{padding:5px 10px}
-html:root body #galleryView #galleryGrid .wo-missing{width:fit-content;max-width:100%;border-radius:3px;padding:2px 5px;background:#fff0f4;color:#8e3150;font-size:11px;line-height:16px;white-space:normal}
+html:root body #galleryView #galleryGrid .wo-missing{width:fit-content;max-width:100%;border-radius:3px;padding:2px 5px;background:#f4ebed;color:#754f5c;font-size:11px;line-height:16px;white-space:normal}
 html:root body #editorView .editor-mobile-title>#deleteBtn{flex:0 0 44px;width:44px;min-width:44px;font-size:12px;white-space:nowrap}
 html:root body #editorView #deleteBtn svg{display:none}
 html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assigned-delete]{display:inline-flex!important}
@@ -3472,7 +3472,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   <div class="gallery-search" id="gallerySearchRow">
     <label class="aisel-search-field">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-      <input type="search" id="gallerySearchInput" placeholder="품명·품번 검색" aria-label="검색" autocomplete="off">
+      <input type="search" id="gallerySearchInput" placeholder="검색" aria-label="검색" autocomplete="off">
     </label>
     <button type="button" class="btn ghost nav-btn" id="weeklyOrderLedgerBtn" aria-controls="weeklyOrderLedger" aria-expanded="false">발주 현황</button>
     <button type="button" class="btn ghost nav-btn" id="galleryTrashBtn" aria-expanded="false" aria-controls="workOrderTrashPanel">삭제 복원</button>
@@ -5529,7 +5529,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=fiber-short-261210"></script>
+<script src="aisel-editor-values.js?v=palette-261210"></script>
 <script src="aisel-fabric-variants.js?v=fiber-short-261210"></script>
 <script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
@@ -15715,7 +15715,8 @@ function renderSelectedColors(){
   selectedColors.forEach(v => {
     const chip = document.createElement("span");
     chip.className = "copygen-color-chip";
-    const swatch = (selectedSwatches.has(v) ? customColorSwatch_(selectedSwatches.get(v)) : window.colorHex_(v)) || {hex:"#F3F6FA",text:"#2F3B52"};
+    const selectedSwatch = selectedSwatches.has(v) ? customColorSwatch_(selectedSwatches.get(v)) : window.colorHex_(v);
+    const swatch = selectedSwatch || {hex:"#F3F6FA",text:"#2F3B52"};
     chip.style.setProperty('--workorder-color-bg', swatch.hex);
     chip.style.setProperty('--workorder-color-text', swatch.text);
     chip.style.background = swatch.hex;
@@ -15732,6 +15733,13 @@ function renderSelectedColors(){
       if(event.key==='Enter'||event.key===' '){event.preventDefault();label.click();}
     });
     chip.appendChild(label);
+    if (selectedSwatch) {
+      const code = document.createElement("small");
+      code.className = "color-chip-hex";
+      const colors = selectedSwatch.pattern?.match(/#[0-9a-f]{6}/gi) || [selectedSwatch.hex];
+      code.textContent = [...new Set(colors.map(hex => hex.toUpperCase()))].join(" / ");
+      chip.appendChild(code);
+    }
     const rm = document.createElement("button");
     rm.textContent = "×";
     rm.setAttribute("aria-label", v + " 삭제");
@@ -17785,6 +17793,9 @@ AiselSheetSalesView.start();
  #editorView #productColors #variantPanel .copygen-color-chip {
   background:var(--workorder-color-bg,#F3F6FA)!important;
   color:var(--workorder-color-text,#2F3B52)!important;
+ }
+ #editorView #productColors #selectedColors .color-chip-hex {
+  color:inherit;font:500 11px/1.2 ui-monospace,monospace;white-space:nowrap;
  }
  #editorView #productColors #selectedColors .copygen-color-chip {
   box-shadow:inset 0 0 0 1px rgba(47,59,82,.12);

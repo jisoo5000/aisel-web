@@ -130,10 +130,22 @@
     ['카키·올리브', 'EFF0E0 DFDFC9 C6C6AA AEAF8E 939678 797D60 60664E 434B3A'],
     ['민트·그린', 'E4F1E9 CDE3D6 ADCFBE 8EB6A3 6D9987 517E6D 396253 264539'],
     ['블루·네이비', 'EDF3F8 D6E5F0 B5CDE0 92B2CB 6D91B0 4D708E 344E6A 202D43'],
-    ['라벤더·퍼플', 'F3EFF7 E4DAED D1C0DF B7A4CA 9B87B0 806E94 675677 4A3D57']
+    ['라벤더·퍼플', 'F3EFF7 E4DAED D1C0DF B7A4CA 9B87B0 806E94 675677 4A3D57'],
+    ['블랙', 'F6F5F4 DCDAD9 B9B7B7 908E8F 656365 413F42 19181A 000000'],
+    ['그레이지', 'F5F2EE E9E4DD DAD3C8 C8BFB2 B1A799 978D80 766D62 534C45'],
+    ['모카', 'F5EAE4 E6D4C8 D7BDAE C1A18E A58574 896B5C 6D5147 483630'],
+    ['더스티 핑크', 'F8F0F1 EFDFE2 E0C9D0 CEB0BB B996A3 A17D8C 805D6D 624554'],
+    ['코랄', 'FFF0EA FFDBCF F7BCAA ED9D86 DE816C C26858 9C5148 713C37'],
+    ['머스터드', 'FAF1D4 EFE2AE E3CD86 D4B75F C19E44 A38335 7D642A 58481F'],
+    ['세이지', 'EFF2EB DFE6D8 CBD5C3 B3C0AA 96A58D 7B8A75 5D6D5A 445040'],
+    ['포레스트', 'E9F1E9 CDDCCD B0C7AF 8EAA90 6C9073 4F745A 33543E 213D2E'],
+    ['청록', 'E4F3F0 C5E4DF A0D0C9 78B7B1 539C98 377F7D 285F60 194546'],
+    ['스카이 블루', 'F0F8FC DCEEF8 BFDDEE 9DCAE4 79B1D3 5D94B8 437797 30586F'],
+    ['데님', 'EBEFF3 CFDAE4 B0C1D1 91A8BC 6F8BA4 536E87 384F65 223445'],
+    ['플럼', 'F4EBF1 E7D6E1 D4BBCC B89BB3 9A7A96 805E7C 64465F 493247']
   ];
   const palette = rows.flatMap(([family, series]) => series.split(' ').map((value, i) => ({
-    hex: '#' + value, label: family + ' ' + (i + 1)
+    family, hex: '#' + value, label: family + ' ' + (i + 1)
   })));
   const valid = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
   function overrides(records, names) {
@@ -162,14 +174,14 @@
     const box = d.createElement('dialog');
     dialog = box;
     box.className = 'aisel-swatch-dialog';
-    box.style.cssText = 'box-sizing:border-box;width:min(94vw,370px);max-height:90dvh;overflow:auto;margin:auto;padding:16px;border:1px solid #d6d7d8;border-radius:10px;background:white;color:#26282a;box-shadow:0 8px 45px #0003;font:14px/1.45 system-ui,sans-serif';
+    box.style.cssText = 'box-sizing:border-box;width:min(96vw,410px);max-height:94dvh;overflow:auto;margin:auto;padding:16px;border:1px solid #d6d7d8;border-radius:10px;background:white;color:#26282a;box-shadow:0 8px 45px #0003;font:14px/1.45 system-ui,sans-serif';
     const title = d.createElement('strong');
     title.textContent = name + ' 색상 선택';
     box.setAttribute('aria-label', title.textContent);
     const grid = d.createElement('div');
     grid.setAttribute('role', 'group');
-    grid.setAttribute('aria-label', '원단 색상 96개');
-    grid.style.cssText = 'display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:12px 0';
+    grid.setAttribute('aria-label', '원단 색상 ' + palette.length + '개');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:8px 0 12px;max-height:min(44dvh,360px);overflow-y:auto;overscroll-behavior:contain;align-content:start';
     const button = (text, action) => {
       const el = d.createElement('button');
       el.type = 'button';
@@ -210,12 +222,28 @@
       close();
       onPick(value, chosenName);
     }
-    palette.forEach(({hex, label}) => {
+    const familyFilter = d.createElement('select');
+    familyFilter.setAttribute('aria-label', '색상 계열');
+    familyFilter.style.cssText = 'display:block;margin-top:8px;min-height:32px;max-width:100%';
+    for (const family of ['', ...rows.map(([family]) => family)]) {
+      const option = d.createElement('option');
+      option.value = family;
+      option.textContent = family || '전체 ' + palette.length + '색';
+      familyFilter.append(option);
+    }
+    familyFilter.addEventListener('change', () => {
+      for (const tile of grid.children) {
+        tile.hidden = !!familyFilter.value && tile.dataset.family !== familyFilter.value;
+      }
+      grid.scrollTop = 0;
+    });
+    palette.forEach(({family, hex, label}) => {
       const tile = button('', () => apply(hex));
       tile.title = label + ' · ' + hex;
       tile.setAttribute('aria-label', tile.title);
       tile.dataset.hex = hex;
-      tile.style.cssText = 'min-width:0;width:100%;height:clamp(23px,4vh,29px);margin:0;padding:0;border:1px solid #0002;border-radius:3px;cursor:pointer;background:' + hex;
+      tile.dataset.family = family;
+      tile.style.cssText = 'min-width:0;width:100%;height:36px;touch-action:manipulation;margin:0;padding:0;border:1px solid #0002;border-radius:3px;cursor:pointer;background:' + hex;
       mark(tile);
       grid.append(tile);
     });
@@ -230,15 +258,20 @@
     input.style.cssText = 'width:36px;height:32px;padding:1px;cursor:pointer';
     label.append(input);
     const code = d.createElement('output');
+    code.style.cssText = 'font:500 12px/1.4 ui-monospace,monospace';
     code.textContent = input.value.toUpperCase();
-    input.addEventListener('input', () => { code.textContent = input.value.toUpperCase(); });
+    input.addEventListener('input', () => {
+      current = input.value.toUpperCase();
+      code.textContent = current;
+      for (const tile of grid.children) mark(tile);
+    });
     const applyButton = button('적용', () => apply(input.value.toUpperCase()));
     const cancel = button('닫기', close);
     cancel.style.marginLeft = 'auto';
     controls.append(label, code, applyButton, cancel);
     box.append(title);
     if (familyNames?.length) box.append(choices);
-    box.append(grid, controls);
+    box.append(familyFilter, grid, controls);
     box.addEventListener('close', () => {
       box.remove();
       if (dialog === box) dialog = null;
