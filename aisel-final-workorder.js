@@ -11,8 +11,10 @@
     th{color:#3c383b;background:#f4f2f2;font-weight:600}tr{break-inside:avoid}.pairs th{width:15%}.pairs td{width:35%}
     .cost td:nth-child(n+2),.cost th:nth-child(n+2),.spec td:nth-child(n+2),.spec th:nth-child(n+2){text-align:right}
     .total td{font-weight:700;background:#f5f1f2}.note{white-space:pre-wrap;margin:0;padding:5px 0;line-height:1.6}.empty{color:#666169}
+    .overview.with-art{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:5mm;align-items:start}.art h2{margin-top:0}.art{break-inside:avoid}.art .diagram{margin:0 auto}
+    .cost-block{break-inside:avoid}.cost td,.cost th{padding-top:3px;padding-bottom:3px}.spec td,.spec th{padding-top:2px;padding-bottom:2px}
     .diagram{display:block;max-width:100%;width:auto;height:auto;max-height:58mm;object-fit:contain;margin:4px 0}
-    @media screen and (max-width:670px){main{margin:0;padding:16px 12px}body{font-size:9pt}th,td{padding:4px 3px}}
+    @media screen and (max-width:670px){.overview.with-art{display:block}.art .diagram{margin:0}.art{margin:8px 0}main{margin:0;padding:16px 12px}body{font-size:9pt}th,td{padding:4px 3px}}
     @media print{html{background:white}main{margin:0;max-width:none;padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   `;
   function render(doc,m){
@@ -54,9 +56,17 @@
     const info=[['품번',m.code,'품명',m.name],['디자이너',m.designer,'공장',m.factory],['작성일',m.date,'제품 컬러',m.colors]];
     if(m.phone||m.supplierPhone)info.push(['공장 연락처',m.phone,'원단처 연락처',m.supplierPhone]);
     if(m.retail)info.push(['판매가',m.retail]);
-    main.append(pairs(info));
+    const overview=el('section'),summaryBox=el('div'),art=el('div');
+    overview.className='overview'+(m.drawing?' with-art':'');art.className='art';
+    main.append(overview);overview.append(summaryBox);summaryBox.append(pairs(info));
     const summary=table(['사이즈','제조원가'],m.costs.map(c=>[c.size,c.total]),'cost');
-    main.append(el('h2','사이즈별 원가'),summary,el('h2','원단 및 혼용률'));
+    summaryBox.append(el('h2','사이즈별 원가'),summary);
+    let img=null;
+    if(m.drawing){
+      img=el('img');img.className='diagram';img.alt='도식화';img.src=m.drawing;
+      art.append(el('h2','도식화'),img);overview.append(art);
+    }else summaryBox.append(note('','도식화 미등록'));
+    main.append(el('h2','원단 및 혼용률'));
     const hasTitle=m.fabricRows.some(r=>r[0]);
     main.append(table(hasTitle?['용도','원단처','원단명','폭','혼용률','원단 컬러']:['원단처','원단명','폭','혼용률','원단 컬러'],m.fabricRows.map(r=>hasTitle?r:r.slice(1))));
     if(m.fabricNotes)main.append(note(m.fabricNotes));
@@ -83,7 +93,7 @@
     for(const sheet of m.costs){
       const t=table(['항목','적용 단가','수량','금액'],sheet.rows,'cost');
       const tr=el('tr'),label=el('td','제조원가');tr.className='total';label.colSpan=3;tr.append(label,el('td',sheet.total));t.tBodies[0].append(tr);
-      main.append(el('h3',sheet.size),t);
+      const block=el('section');block.className='cost-block';block.append(el('h3',sheet.size),t);main.append(block);
     }
     main.append(el('h2','사이즈 실측표'));
     const cols=m.columns.length?m.columns:['1번 사이즈','2번 사이즈'];
@@ -92,11 +102,7 @@
       const names=cols.slice(start,start+6).map((name,i)=>name||String(start+i+1)+'번');
       main.append(table(['부위 ('+m.unit+')',...names],m.measures.filter(r=>r.part||r.values.some(Boolean)).map(r=>[r.part,...names.map((_,i)=>r.values[start+i]||'—')]),'spec'));
     }
-    main.append(el('h2','도식화'));
-    if(m.drawing){
-      const img=el('img');img.className='diagram';img.alt='도식화';img.src=m.drawing;main.append(img);return img;
-    }
-    main.append(note('','도식화 미등록'));return null;
+    return img;
   }
   let active;
   function close(){active?.remove();active=null;}
