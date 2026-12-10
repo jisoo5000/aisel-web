@@ -1,0 +1,58 @@
+.design-idea-sheet {
+  box-sizing: border-box;
+  width: min(100%, 920px);
+  margin: 0 auto;
+  padding: 16px;
+  color: var(--ink, #453e41);
+  background: white;
+}
+#designIdeasView[hidden] { display: none !important; }
+#designIdeasView .idea-status { min-height: 1.3em; font-size: 13px; }
+#designIdeasView .gallery-head { justify-content: flex-start; }
+#designIdeasView .gcard { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px; text-align: left; }
+#designIdeasView .gcard img { width: 100%; height: 120px; object-fit: contain; }
+.design-idea-sheet .title-row { display: block; text-align: center; }
+.design-idea-sheet .title-row h1 { margin: 2px 0 14px; }
+.design-idea-sheet .idea-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.design-idea-sheet .idea-block {
+  min-width: 0;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line, #e4dfe1);
+  border-radius: 8px;
+}
+.design-idea-sheet .idea-block h3 { margin: 0 0 9px; font-size: 14px; }
+.design-idea-sheet .idea-field { display: grid; gap: 4px; min-width: 0; }
+.design-idea-sheet .idea-field .k { width: auto; font-size: 12px; }
+.design-idea-sheet :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--line, #e4dfe1);
+  border-radius: 5px;
+}
+.design-idea-sheet textarea { resize: vertical; }
+.design-idea-sheet .idea-main { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; }
+.design-idea-sheet .idea-photos img { width: 100%; max-height: 440px; object-fit: contain; }
+.design-idea-sheet .idea-grid-scroll { max-width: 100%; overflow-x: auto; }
+.design-idea-sheet .idea-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.design-idea-sheet .idea-table :is(th,td) { padding: 3px; font-size: 12px; border: 0; }
+.design-idea-sheet .idea-table th { font-weight: 500; }
+.design-idea-sheet .idea-table :is(td,th):last-child { width: 24px; }
+.design-idea-sheet .idea-table td button { padding: 2px; min-width: 20px; }
+.design-idea-sheet .idea-total { display: block; margin-top: 8px; text-align: right; font-weight: 600; }
+.design-idea-sheet .idea-grid-scroll + button { margin: 3px 0 8px; }
+.design-idea-sheet .idea-block > .idea-field + .idea-field { margin-top: 8px; }
+@media (max-width: 680px) {
+  .design-idea-sheet { padding: 8px; }
+  .design-idea-sheet .idea-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .design-idea-sheet .idea-main { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

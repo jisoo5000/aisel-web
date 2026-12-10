@@ -131,7 +131,7 @@
 html[data-app-edition]:not([data-entry-ready]) body > :not(#appBrandHeader):not(#aiselStartupNotice):not(#unifiedNotice):not(#aiselHomeView):not(#aiselAccountDialog){display:none!important}
 html[data-app-edition]:not([data-entry-ready]) #aiselErpMenuToggle,
 html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#aiselSessionButton){display:none!important}
-html[data-app-edition="staff"] #mainBar [data-main]:not([data-main="orders"]):not([data-main="retailOrders"]):not([data-main="company-myLeave"]):not([data-main="products"]):not([data-main="samples"]),
+html[data-app-edition="staff"] #mainBar [data-main]:not([data-main="orders"]):not([data-main="retailOrders"]):not([data-main="designIdeas"]):not([data-main="company-myLeave"]):not([data-main="products"]):not([data-main="samples"]),
 html[data-app-edition="staff"]:not([data-entry-editor]) :is(#editorView,#galleryView),
 html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceCollectionView,#quickOrderView,#aiselMeetingTools){display:none!important}
 </style>
@@ -258,7 +258,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <script>window.addEventListener('popstate',function(event){window.AiselUnifiedNavigationPreflight?.(event);},true);</script>
 <meta charset="utf-8">
 <!-- v267: parallel downloads without changing script execution order -->
-<link rel="preload" as="script" href="unified-app.js?v=brand-aisel-261204">
+<link rel="preload" as="script" href="unified-app.js?v=design-ideas-261211">
 <link rel="preload" as="script" href="design-meeting.js?v=app-speed-20261116">
 <link rel="preload" as="script" href="reference-collection.js?v=quick-save-mobile-261124">
 <link rel="preload" as="style" href="workorder-screen.css?v=cafe24-toolbar-20261126">
@@ -19026,8 +19026,11 @@ window.AiselUnifiedAdapter={
 
 
 <script src="retail-workorders.js?v=editor-compact-261208"></script>
+<link rel="stylesheet" href="design-idea-sheet.css?v=261211">
+<script src="design-idea-sheet.js?v=261211"></script>
+<script src="design-ideas.js?v=261211"></script>
 <script src="staff-personal-work.js?v=personal-work-261203"></script>
-<script src="unified-app.js?v=brand-aisel-261204"></script>
+<script src="unified-app.js?v=design-ideas-261211"></script>
 
 <link rel="stylesheet" href="workorder-screen.css?v=cafe24-toolbar-20261126" media="screen">
 <link rel="stylesheet" href="unified-app.css?v=title-navigation-20261112">
@@ -19087,7 +19090,7 @@ window.AiselUnifiedAdapter={
 
 <!-- ERP navigation: existing router and permissions remain authoritative. -->
 <link rel="stylesheet" href="aisel-erp-shell.css?v=ipad-pane-20261116" media="screen">
-<script src="aisel-erp-shell.js?v=design-board-261210b"></script>
+<script src="aisel-erp-shell.js?v=design-ideas-261211"></script>
 
 <!-- Company ERP: additive workspace; legacy menus and editor remain unchanged. -->
 
