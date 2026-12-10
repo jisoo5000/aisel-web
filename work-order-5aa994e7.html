@@ -263,7 +263,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <link rel="preload" as="script" href="reference-collection.js?v=quick-save-mobile-261124">
 <link rel="preload" as="style" href="workorder-screen.css?v=cafe24-toolbar-20261126">
 <link rel="preload" as="style" href="unified-app.css?v=title-navigation-20261112">
-<link rel="preload" as="style" href="aisel-list-controls.css?v=nav-lines-20261111b">
+<link rel="preload" as="style" href="aisel-list-controls.css?v=gallery-tones-261211">
 <script id="aisel-ipad-layout-mode">
 /* All screens share the 390px mobile composition. Native print rules are preserved. */
 (function(root){
@@ -3772,6 +3772,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     </div>
     <div id="orderSizePanel" class="noprint" hidden>
       <div id="orderSizeContext"></div>
+      <button type="button" id="returnToOrderStage" data-status="order" class="small-btn" hidden>발주 상태로 이동</button>
       <div id="orderColorEntry" hidden>
         <label for="orderColorName">발주 컬러</label>
         <input id="orderColorName" type="text" maxlength="60" placeholder="컬러명 입력" autocomplete="off">
@@ -7375,6 +7376,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         btn.title = currentStatus === "sampling" ? "재샘플로 변경" : "샘플중으로 변경";
       }
     });
+    document.getElementById("returnToOrderStage").hidden = !["pdp", "sale"].includes(currentStatus);
     renderOrderCompletedButton_();
     renderMobileHeader_();
     updateSampleFieldHighlights_();
@@ -7388,12 +7390,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     await showGallery();
   }
   let statusChanging_ = false;
-  document.querySelectorAll(".status-btn").forEach(btn=>{
+  document.querySelectorAll(".status-btn, #returnToOrderStage").forEach(btn=>{
     btn.addEventListener("click", async ()=>{
       const flow=window.AiselProductionFlow;
       const next = btn.dataset.status === "sampling" && currentStatus === "sampling" ? "resampling" : btn.dataset.status;
-      if(statusChanging_)return;
-      if(flow && next==="order" && ["order","pdp","sale"].includes(currentStatus)){
+      const returningToOrder = btn.id === "returnToOrderStage";
+      if(statusChanging_ || (returningToOrder && !["pdp", "sale"].includes(currentStatus)))return;
+      if(flow && !returningToOrder && next==="order" && ["order","pdp","sale"].includes(currentStatus)){
         if(!loading && woRef && currentCode && !codeConflictNow_()){
           if(!flow.toggleQuantity())return;
           if(currentStatus==="order" && !initialOrderLocked_() && !lastSavedState_?.cafe24Done && !lastSavedState_?.catalogRequestAt){
@@ -7434,7 +7437,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       }
       const code = currentCode;
       statusChanging_ = true;
-      if(flow && next==="order")flow.openQuantity();
+      if(flow && !returningToOrder && next==="order")flow.openQuantity();
       document.querySelectorAll(".status-btn").forEach(b=> b.disabled = true);
       try{
         if(!await waitForEditorComposition_())throw Error('한글 입력을 마쳐주세요.');
@@ -7454,13 +7457,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
           ["workorderIndex/" + code + "/status"]: next,
           ["workorderIndex/" + code + "/updatedAt"]: now
         };
-        const trackStage=next==="order"||next==="resampling";
+        const trackStage=!returningToOrder && (next==="order"||next==="resampling");
         const galleryStage=trackStage?{status:next,date:window.AiselWeeklyWorkorders.dateOf({createdAt:now})}:null;
         if(trackStage || next==="sampling"){
           updates["workorders/"+code+"/galleryStage"]=galleryStage;
           updates["workorderIndex/"+code+"/galleryStage"]=galleryStage;
         }
-        if(flow && next==="order" && !lastSavedState_?.cafe24Done){
+        if(flow && !returningToOrder && next==="order" && !lastSavedState_?.cafe24Done){
           updates["workorders/"+code+"/catalogRequestAt"]=now;
           updates["workorderIndex/"+code+"/catalogRequestAt"]=now;
         }
@@ -7477,14 +7480,14 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         if(currentCode !== code) return;
         currentStatus = next;
         if(trackStage || next==="sampling")for(const base of [lastSavedState_,editorContentBaseline_])if(base)base.galleryStage=galleryStage;
-        if(flow&&next==="order"&&lastSavedState_&&!lastSavedState_.cafe24Done)lastSavedState_.catalogRequestAt=now;
+        if(flow&&!returningToOrder&&next==="order"&&lastSavedState_&&!lastSavedState_.cafe24Done)lastSavedState_.catalogRequestAt=now;
         if(lastSavedState_)lastSavedState_={...lastSavedState_,status:next,updatedAt:now,...modifiedParts};
         if(editorContentBaseline_)editorContentBaseline_={...editorContentBaseline_,status:next,updatedAt:now,...modifiedParts};
         for(const [key,value] of Object.entries(modifiedParts))document.getElementById(key).value=value;
         updateStatusButtons();
         refreshCafe24Bar_();
         if(next === "sampling" || next === "resampling") ensureSampleMgmtRow_(code, pumInput.value.trim());
-        if(registrationStage_(next))void requestOrderRegistration_(code,woRef,{stage:next});
+        if(!returningToOrder && registrationStage_(next))void requestOrderRegistration_(code,woRef,{stage:next});
         // PDP 진입 시 기존 상세설명 생성 동작은 유지합니다.
         if(next === "pdp" && window.onPdpStageReached_) window.onPdpStageReached_();
       }catch(err){
@@ -7493,7 +7496,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         statusChanging_ = false;
         document.querySelectorAll(".status-btn").forEach(b=> b.disabled = false);
         if(currentCode === code){
-          if(flow && currentStatus===next){
+          if(flow && returningToOrder && currentStatus===next){flow.closeQuantity();flow.paint();}
+          else if(flow && currentStatus===next){
             if(next==="order"){flow.openQuantity();updateOrderQuantityTotal_();}
             else{flow.closeQuantity();flow.paint();}
           }else if(flow && next==="order")updateOrderQuantityTotal_();
@@ -19027,7 +19031,7 @@ window.AiselUnifiedAdapter={
 
 <link rel="stylesheet" href="workorder-screen.css?v=cafe24-toolbar-20261126" media="screen">
 <link rel="stylesheet" href="unified-app.css?v=title-navigation-20261112">
-<link rel="stylesheet" href="aisel-list-controls.css?v=nav-lines-20261111b" media="screen">
+<link rel="stylesheet" href="aisel-list-controls.css?v=gallery-tones-261211" media="screen">
 
 <style id="aisel-v198-sales-column-balance">
 @media screen {
