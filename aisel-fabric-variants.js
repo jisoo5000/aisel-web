@@ -113,7 +113,7 @@
       const first = {...data, supplier: supplier.value, name: name.value, blend: root.workorderOutputBlend_?.() ?? blend.value};
       for (const row of [first, ...data.rows]) {
         const garmentColor = row.primaryColor || row.color;
-        const values = [row.title, shade(row), garmentColor && garmentColor !== shade(row) ? garmentColor : '', row.supplier, row.name, row.blend];
+        const values = [row.title, shade(row), garmentColor && garmentColor !== shade(row) ? garmentColor : '', row.supplier, row.name, root.AiselEditorValues.koreanBlend(row.blend, getKey())];
         print.append(make('div', '', values.filter(Boolean).join(' · ')));
       }
     }
@@ -145,7 +145,7 @@
         for (const [prop, caption] of properties) {
           const input = make('input');
           input.type = 'text';
-          input.value = prop === 'blend' ? root.AiselEditorValues.editorBlend(row.blend, getKey()) : row[prop] || '';
+          input.value = prop === 'blend' ? root.AiselEditorValues.koreanBlend(row.blend, getKey()) : row[prop] || '';
           input.placeholder = published ? examples[prop] : prop === 'blend' ? '예) P95 SP5' : caption;
           input.setAttribute('aria-label', '추가 원단 ' + caption);
           input.dataset.fabricField = prop;
@@ -155,7 +155,7 @@
           };
           if (prop === 'blend') {
             let composing = false;
-            const show = () => { if (!composing) input.value = root.AiselEditorValues.editorBlend(input.value, getKey()); };
+            const show = () => { if (!composing) input.value = root.AiselEditorValues.koreanBlend(input.value, getKey()); };
             input.oncompositionstart = () => { composing = true; };
             input.oncompositionend = () => { composing = false; if (document.activeElement !== input) show(); };
             input.onblur = show;
@@ -192,7 +192,7 @@
       if (widthInput) widthInput.value = storedWidth.value = next?.width || '';
       supplier.value = next?.supplier || '';
       name.value = next?.name || '';
-      blend.value = root.AiselEditorValues.editorBlend(next?.blend || '', getKey());
+      blend.value = root.AiselEditorValues.koreanBlend(next?.blend || '', getKey());
       commit();
       for (const el of [supplier, name, blend]) el.dispatchEvent(new Event('input', {bubbles: true}));
       draw();

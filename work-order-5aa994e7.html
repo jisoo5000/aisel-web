@@ -5565,8 +5565,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=inline-color-names-261210"></script>
-<script src="aisel-fabric-variants.js?v=fabric-conditional-261210"></script>
+<script src="aisel-editor-values.js?v=final-sheet-261210e"></script>
+<script src="aisel-fabric-variants.js?v=final-sheet-261210e"></script>
 <script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
@@ -7177,7 +7177,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   window.setEditLog_ = (v) => { editLog_ = Array.isArray(v) ? v : []; };
 
   const fabricVariants_=window.AiselFabricVariants.mount({document,getKey:()=>currentCode,getColors:()=>window.getSelectedColors_?.()||[]});
-  const sizeCosts_=window.AiselSizeCosts.mount({document,getKey:()=>currentCode,negotiation:negotiation_,getBase:()=>({lines:[...linesWrap.querySelectorAll(".line")].map(readCostRow_),gongim:$("#gongim").value,siyage:$("#siyage").value,fixedNegotiations:fixedNegotiations_()})});
+  const baseCostSheet_=()=>({lines:[...linesWrap.querySelectorAll(".line")].map(readCostRow_),gongim:$("#gongim").value,siyage:$("#siyage").value,fixedNegotiations:fixedNegotiations_()});
+  const sizeCosts_=window.AiselSizeCosts.mount({document,getKey:()=>currentCode,negotiation:negotiation_,getBase:baseCostSheet_});
   const TXT_IDS = ["salesAvailability","salesUnavailableReason","costSizeNote","costVariantsData","fabricVariantsData","supplierQualityData","costNegotiationData","costNegotiationLinesData","yy","mm","dd","myy","mmm","mdd","designer","phone","factory","factoryPhone","fabricSupplierField","fabricNameField","blend","gongim","siyage","seq","pumMyeong","targetThreshold","fabricExpectedArrivalDate","fabricActualArrivalDate","fabricDelayReason","factoryExpectedShipDate","factoryActualShipDate","factoryDelayReason","productExpectedArrivalDate","productActualArrivalDate","productDelayReason","output",
     "predExpectedQty","predExpectedDays","predNote","predActualQty","predActualDays","predReflection",
     "planChecksData","planGrade","planWhy","planCheckCustom",
@@ -8522,7 +8523,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       // 코디가 다른 작지로 새던 원인이 이것이었습니다 — v50 이전에 만든 작지에는
       // 코디 품번 칸 자체가 저장돼 있지 않아 매번 건너뛰었습니다.
       // 이 작지에 없는 값이면 비우는 것이 맞습니다.
-      const v = id==="blend" ? englishBlend_(st[id]??"") : st[id]??"";
+      const v = id==="blend" ? workorderDisplayBlend_(st[id]??"") : st[id]??"";
       // 2026-08-13 추가: 값이 지금과 같으면 건드리지 않습니다. 또한 지금 그 칸에서
       // 타이핑 중이면(포커스가 가 있으면) 절대 덮어쓰지 않습니다. 여러 사람이 같은 작지를
       // 동시에 보고 있을 때 한 사람이 저장할 때마다 다른 모든 칸까지 값이 재대입되면서
@@ -9783,7 +9784,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   modifiedDateInput.addEventListener('blur',refreshModifiedDateInput_);
 
   // Only complete known fiber expressions are rewritten. Product names and notes remain exact.
-  function englishBlend_(value){return window.AiselEditorValues.editorBlend(value,currentCode);}
+  function workorderDisplayBlend_(value){return window.AiselEditorValues.koreanBlend(value,currentCode);}
   function storedEditorBlend_(){
     return window.AiselEditorValues.storedBlend(document.getElementById("blend").value,lastSavedState_?.blend,currentCode);
   }
@@ -9791,7 +9792,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   function normalizePendingBlend_(){
     const input=document.getElementById('blend');
     if(!blendNormalizePending_||!mobileBlendInputMode_()||isEditorComposing_()||document.activeElement===input)return false;
-    blendNormalizePending_=false;const converted=englishBlend_(input.value);if(converted===input.value)return false;
+    blendNormalizePending_=false;const converted=workorderDisplayBlend_(input.value);if(converted===input.value)return false;
     input.value=converted;return true;
   }
   function mobileBlendInputMode_(){return true;}
@@ -9803,7 +9804,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   document.getElementById('blend').addEventListener('click',()=>{
     if(!blendFocusUntouched_||loading||!mobileBlendInputMode_()||isEditorComposing_())return;
     blendFocusUntouched_=false;
-    const input=document.getElementById('blend'),converted=englishBlend_(input.value);
+    const input=document.getElementById('blend'),converted=workorderDisplayBlend_(input.value);
     if(converted!==input.value){input.value=converted;saveSoon();}
   });
   document.getElementById('blend').addEventListener('input',()=>{blendFocusUntouched_=false;if(!loading&&mobileBlendInputMode_())blendNormalizePending_=true;});
@@ -12949,7 +12950,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     $("#qoSelFabricSupplier").textContent = selectedQO_.fabricSupplierField || "-";
     $("#qoSelFabricName").textContent = selectedQO_.fabricNameField || "-";
     $("#qoSelFactoryPhone").textContent = st.factoryPhone || "-";
-    $("#qoSelBlend").textContent = window.AiselEditorValues.editorBlend(st.blend,code) || "-";
+    $("#qoSelBlend").textContent = window.AiselEditorValues.koreanBlend(st.blend,code) || "-";
     $("#qoSelFabricEta").textContent = st.fabricExpectedArrivalDate || "-";
     $("#qoSelFactoryEta").textContent = st.factoryExpectedShipDate || "-";
     $("#qoSelectedInfo").style.display = "flex";
@@ -14022,7 +14023,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     window.AiselProductionFlow?.paint();
     await writeIndexIfChanged_(code,saved);
   }
-  window.AiselEditorAdapter={canAmendOrder:canAmendOrder_,amendOrder:amendOrder_,preparePdf:prepareWorkorderPdf_,openQuantities:openOrderSizePanel_,resetQuantity:sequence=>{
+  window.AiselEditorAdapter={baseCost:baseCostSheet_,canAmendOrder:canAmendOrder_,amendOrder:amendOrder_,preparePdf:prepareWorkorderPdf_,openQuantities:openOrderSizePanel_,resetQuantity:sequence=>{
     if(orderQuantityDraft_().reorderSequence!==sequence){
       orderQuantityDrafts_.delete(currentCode);orderQuantityDraft_().reorderSequence=sequence;
     }
@@ -18958,7 +18959,8 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
-<script src="aisel-editor-enhancements.js?v=print-price-261210d"></script>
+<script src="aisel-final-workorder.js?v=final-sheet-261210e"></script>
+<script src="aisel-editor-enhancements.js?v=final-sheet-261210e"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

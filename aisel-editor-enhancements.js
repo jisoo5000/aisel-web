@@ -304,7 +304,7 @@
       return merge(parts);
     }
     refresh();
-    return {refresh,usage,validate,publicMessage,supplies:()=>supplies.value,has:id=>byId(id).value!==''};
+    return {refresh,usage,validate,publicMessage,messageRuns:()=>runs.map(({text,color})=>({text,color})),supplies:()=>supplies.value,has:id=>byId(id).value!==''};
   }
 
   const instructions=mountFactoryInstructions();root.AiselFactoryInstructions=instructions;
@@ -1300,10 +1300,11 @@
   }
   function factoryMaterials(){
     const data=root.AiselFabricVariants?.parse?.(val('fabricVariantsData'))||{};
-    const fabrics=[{title:data.title,supplier:val('fabricSupplierField'),name:val('fabricNameField'),width:val('workorderFabricWidth'),blend:val('blend'),sampleColor:val('fabricSampleColor')||data.sampleColor},...(data.rows||[])];
+    const fabrics=[{title:data.title,supplier:val('fabricSupplierField')||val('fabricSupplier'),name:val('fabricNameField')||val('fabricName'),width:val('workorderFabricWidth')||val('fabricWidth'),blend:val('blend')||val('fabricBlend'),primaryColor:data.primaryColor,sampleColor:val('fabricSampleColor')||data.sampleColor||data.color},...(data.rows||[])];
     const supplies=[],swatches=[],usage=[],notes=[];
-    const fabricNames=fabrics.map(row=>[row.title,row.name,row.width?'폭 '+String(row.width).replace(/\s*(?:인치|inch(?:es)?|["″”])\s*$/i,'')+'인치':'',row.blend].map(x=>publicSpecLine(String(x||''))).filter(Boolean).join(' · ')).filter(Boolean);
+    const fabricNames=fabrics.map(row=>[row.title,row.name,row.width?'폭 '+String(row.width).replace(/\s*(?:인치|inch(?:es)?|["″”])\s*$/i,'')+'인치':'',root.AiselEditorValues.koreanBlend(row.blend,adapter.state().code)].map(x=>publicSpecLine(String(x||''))).filter(Boolean).join(' · ')).filter(Boolean);
     for(const row of fabrics){const shade=row.sampleColor ?? row.color;if(shade)swatches.push([row.title,shade].filter(Boolean).map(value=>publicSpecLine(String(value))).filter(Boolean).join(' · '));}
+    const fabricCount=fabricNames.length;
     for(const raw of val('materials').split(/\r?\n/)){
       const line=publicSpecLine(raw);if(!line)continue;
       if(/^(?:발주\s*(?:수량|내역)|총\s*\d+\s*장)/.test(line))continue;
@@ -1315,6 +1316,7 @@
       else if(/^(?:단추|라벨|지퍼|고무밴드|부자재)(?:\s|[0-9])/.test(line))supplies.push(line);
       else notes.push(line);
     }
+    const hasUsageNote=usage.length>0;
     const costLines=[...d.querySelectorAll('#costLines .line')].map(row=>({name:publicSpecLine(row.querySelector('.nm')?.value.trim()||''),perPiece:row.querySelector('.qty')?.value.trim()||''}));
     if(!usage.length)for(const item of costLines.filter(x=>/^원단(?:\s|\(|$)/.test(x.name)&&x.perPiece)){
       usage.push((item.name==='원단'?'':item.name+' ')+item.perPiece);
@@ -1327,7 +1329,7 @@
     const correction=last.split(/\r?\n/).map(publicSpecLine).filter(Boolean).join('\n');
     if(!byId('materials').dataset.noteRevision&&correction&&!notes.includes(correction))notes.unshift(correction);
     const unique=items=>[...new Set(items.filter(Boolean))].join('\n');
-    return {supplier:unique(fabrics.map(row=>row.supplier)),fabrics:unique(fabricNames),usage:instructions.has('factoryUsageData')?instructions.usage():unique(usage),supplies:instructions.has('factorySuppliesData')?instructions.supplies().split(/\r?\n/).map(publicSpecLine).filter(Boolean).join('\n'):unique(supplies),swatches:unique(swatches),notes:unique(notes)};
+    return {hasUsageNote,fabricRows:fabrics,fabricNotes:unique(fabricNames.slice(fabricCount)),supplier:unique(fabrics.map(row=>row.supplier)),fabrics:unique(fabricNames),usage:instructions.has('factoryUsageData')?instructions.usage():unique(usage),supplies:instructions.has('factorySuppliesData')?instructions.supplies().split(/\r?\n/).map(publicSpecLine).filter(Boolean).join('\n'):unique(supplies),swatches:unique(swatches),notes:unique(notes)};
   }
   async function loadFactoryDrawing(forPdf){
     const box=byId('ph1'),image=box.querySelector('img');
@@ -1442,73 +1444,78 @@
     d.body.classList.toggle('factory-print-mode',factoryMode);
     try{root.print();}catch(error){nextFactoryPrint=null;d.body.classList.remove('factory-print-mode');throw error;}
   }
-  function formatFinalSheet(copy){
-    copy.classList.add('final-workorder-sheet');
-    const fabricCell=copy.querySelector('#fabricSupplierField')?.closest('.cell');
-    if(fabricCell){
-      const width=val('workorderFabricWidth');
-      const fabricInfo=[val('fabricSupplierField'),val('fabricNameField'),width?width+'인치':''].map(publicSpecLine).filter(Boolean).join(' · ');
-      fabricCell.classList.add('final-fabric');
-      fabricCell.replaceChildren();
-      for(const [label,value] of [['원단',fabricInfo],['혼용률',publicSpecLine(val('blend'))]]){
-        const row=make('div');
-        row.className='final-fabric-line';
-        row.append(make('strong',label),make('span',value));
-        fabricCell.append(row);
+  function finalSheetModel(code,drawing){
+    const {record}=adapter.state(), facts=factoryMaterials(), specs=measurements();
+    const money=value=>value===null||value===undefined?'미입력':value.toLocaleString('ko-KR')+'원';
+    const base={...adapter.baseCost(),size:val('costSizeNote')||'기본 사이즈'};
+    const extra=root.AiselSizeCosts.parse(val('costVariantsData'));
+    if(!extra)throw Error('추가 사이즈 원가표를 불러오지 못했습니다. 저장 상태를 확인해주세요.');
+    const negotiation=root.WorkOrderNegotiation, supplies=new Set(), usage=new Set();
+    const costs=[base,...extra.rows].map(sheet=>{
+      const size=sheet.size||'사이즈 미입력';
+      const rows=[];
+      for(const item of sheet.lines.filter(line=>!negotiation.isFixedLossLine(line))){
+        const result=negotiation.evaluate(item.unit,item.negotiation,item.qty);
+        if(!item.nm&&!item.unit&&!item.qty&&!item.negotiation)continue;
+        rows.push([item.nm||'항목명 미입력',result.included?'포함':money(result.applied),String(item.qty??'').trim()||'1 (기본)',money(result.amount)]);
+        const name=String(item.nm||'').trim(), qty=String(item.qty??'').trim();
+        if(item.negotiation?.category==='notions'||/^(?:단추|고리|라벨|지퍼|밴드|고무밴드|심지|스냅|후크|안감)/.test(name))
+          supplies.add(size+' · '+name+' · '+(qty||'수량 미입력'));
+        if(qty&&/^원단(?:\s|\(|$)/.test(name))usage.add(size+' · '+(name==='원단'?'':name+' ')+qty+'야드');
       }
-    }
-    const sizes=copy.querySelector('.sizespec');
-    if(!sizes)return;
-    sizes.querySelectorAll('button,.noprint,[data-empty-spec]').forEach(node=>node.remove());
-    if(sizes.hasAttribute('data-no-measurements'))sizes.querySelector('.ss-table-wrap')?.remove();
-    sizes.toggleAttribute('data-many-sizes',sizes.querySelectorAll('.colhead').length>=5);
-    for(const value of sizes.querySelectorAll('.ss-val + .print-table-value')){
-      if(/^[-–—−]+$/.test(value.textContent.trim()))value.textContent='';
-    }
-  }
-  function pdfSnapshot(factoryMode,drawing){
-    const sheet=byId('sheet');
-    if(factoryMode){
-      const copy=sheet.cloneNode(false),page=factoryPage.cloneNode(false);
-      renderFactorySheet(page,drawing);copy.append(page);
-      return {sheet:copy,classes:'aisel-print-ready factory-print-mode'};
-    }
-    nextFactoryPrint=null;
-    try{
-      root.dispatchEvent(new root.Event('beforeprint'));
-      const copy=sheet.cloneNode(true);
-      formatFinalSheet(copy);
-      copy.querySelector('#factoryMainSheet')?.remove();
-      copy.querySelector('.cell.mat .tip')?.remove();
-      if(drawing){const photo=copy.querySelector('#ph1 img');if(photo)photo.src=drawing.src;}
-      return {sheet:copy,classes:d.body.className};
-    }finally{root.dispatchEvent(new root.Event('afterprint'));}
+      for(const [key,label] of [['gongim','공임'],['siyage','시아게']]){
+        const result=negotiation.evaluate(sheet[key],sheet.fixedNegotiations?.[key],1,true);
+        rows.push([label,result.included?'포함':money(result.applied),'1',money(result.amount)]);
+      }
+      rows.push(['로스',money(negotiation.FIXED_LOSS),'1',money(negotiation.FIXED_LOSS)]);
+      return {size,rows,total:money(negotiation.assessment(sheet.lines,sheet,sheet.fixedNegotiations).amount)};
+    });
+    const orderHistory=root.AiselOrderHistory;
+    const orders=orderHistory.entries(record).map(entry=>({name:entry.name,...orderHistory.effective(entry.order)}));
+    const selected=root.colorNames_?.(record?.selectedColors||[])||[];
+    const join=items=>[...new Set(items.filter(Boolean))].join('\n');
+    const fabricRows=facts.fabricRows.map(row=>[row.title||'',row.supplier,row.name,row.width,root.AiselEditorValues.koreanBlend(row.blend,code),join([row.sampleColor,row.color,row.primaryColor])]);
+    const date=val('manualCreatedDate')||['yy','mm','dd'].map(val).filter(Boolean).join('.');
+    const retailInput=byId('targetThreshold'),retailVisible=byId('ownerRetailRow')?.hidden===false&&!retailInput?.disabled;
+    return {code,name:val('pumMyeong'),designer:val('designer'),factory:val('factory'),date,phone:val('factoryPhone'),supplierPhone:val('fabricSupplierPhone'),
+      colors:selected.join(' · '),drawing:drawing?.src,retail:retailVisible&&val('targetThreshold')?val('targetThreshold').replace(/[^\d]/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,',')+'원':'',
+      costs,orders,fabricRows,fabricNotes:facts.fabricNotes,
+      usage:instructions.usage()||(facts.hasUsageNote?facts.usage:join([...usage])||facts.usage),supplies:join([instructions.supplies()||facts.supplies,...supplies]),
+      swatches:join([facts.swatches,val('fabricSwatchNo')]),notes:materialPrintText(false)||facts.notes,
+      message:val('factoryMessage'),messageRuns:instructions.messageRuns(),
+      columns:specs.columns,measures:specs.rows.map(({part,values})=>({part,values})),unit:byId('unitLabel')?.textContent.trim()||'cm',
+      schedule:[['원단 입고',val('fabricExpectedArrivalDate'),val('fabricActualArrivalDate')],['공장 출고',val('factoryExpectedShipDate'),val('factoryActualShipDate')],['제품 입고',val('productExpectedArrivalDate'),val('productActualArrivalDate')]]};
   }
   const mobilePdf=()=>!!root.AiselWorkorderPdf?.mobile();
   async function openPdf(factoryMode){
     const {code}=adapter.state();
     if(!code||!adapter.ready())return;
-    if(factoryMode){try{instructions.validate();}catch(error){root.alert(error.message);return;}}
-    if(!factoryMode && typeof root.print==='function'){
-      try{
+    const uid=root.AiselAccess?.session?.uid;
+    const isCurrent=()=>adapter.ready()&&adapter.state().code===code&&root.AiselAccess?.session?.uid===uid&&root.AiselAccess?.session?.active!==false;
+    if(!factoryMode){
+      return root.AiselFinalWorkorder.open({isCurrent,autoPrint:!mobilePdf(),prepare:async()=>{
         await adapter.preparePdf(code,false);
-        await systemPrint(false,code);
-      }catch(error){root.alert(error.message||'인쇄 화면을 열지 못했습니다. 다시 눌러주세요.');}
-      return;
+        const drawing=await loadFactoryDrawing(true);
+        if(!isCurrent())throw Error('작업지시서를 다시 열어주세요.');
+        return finalSheetModel(code,drawing);
+      }});
     }
-    const title=factoryMode?'공장용 PDF · 공임 표시':'최종 PDF · 원가 포함';
+    try{instructions.validate();}catch(error){root.alert(error.message);return;}
     const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
     const date=(val('manualCreatedDate')||today).replace(/-/g,'').slice(2);
     let drawing=null;
     root.AiselWorkorderPdf.open({
-      title,printPreview:!factoryMode,filename:code+'_'+(factoryMode?'공장작업지시서':'최종작업지시서')+'_'+date+'.pdf',
-      isCurrent:()=>adapter.ready()&&adapter.state().code===code&&root.AiselAccess?.session?.active!==false,
+      title:'공장용 PDF · 공임 표시',filename:code+'_공장작업지시서_'+date+'.pdf',isCurrent,
       prepare:async()=>{
-        await adapter.preparePdf(code,factoryMode);
-        if(adapter.ready()&&adapter.state().code===code)drawing=await loadFactoryDrawing(true);
+        await adapter.preparePdf(code,true);
+        if(isCurrent())drawing=await loadFactoryDrawing(true);
       },
-      snapshot:()=>pdfSnapshot(factoryMode,drawing),
-      print:()=>systemPrint(factoryMode,code)
+      snapshot:()=>{
+        const sheet=byId('sheet').cloneNode(false),page=factoryPage.cloneNode(false);
+        renderFactorySheet(page,drawing);sheet.append(page);
+        return {sheet,classes:'aisel-print-ready factory-print-mode'};
+      },
+      print:()=>systemPrint(true,code)
     });
   }
   root.AiselProductionFlow={paint,mobilePdf,openPdf,positionNotice,updateNotice,openQuantity,closeQuantity,toggleQuantity,reorderFor:code=>reorder?.code===code?reorder:null,

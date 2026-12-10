@@ -15,6 +15,7 @@
   ['L','LINEN','린넨','리넨'],
   ['TENCEL','TENCEL','텐셀']
  ];
+ const koreanFiberNames={P:'폴리에스터',A:'아크릴',N:'나일론',W:'울',SP:'스판덱스',C:'면',R:'레이온',L:'린넨',TENCEL:'텐셀'};
  const blendNames = new Map();
  for(const [short,name,...aliases] of blendFibers){
   for(const alias of [short,name,...aliases])blendNames.set(alias.toLowerCase(),{short,name});
@@ -40,7 +41,8 @@
    const fiber=alias==='t'&&code==='AS-26F-PT-042'?blendNames.get('tencel'):blendNames.get(alias);
    if(!fiber||percent<=0||percent>100)return value;
    const short=fiber.short==='TENCEL'&&code==='AS-26F-PT-042'?'T':fiber.short;
-   parts.push(style==='editor'?short+amount:fiber.name+' '+amount+'%');
+   const name=style==='korean'?koreanFiberNames[fiber.short]:fiber.name;
+   parts.push(style==='editor'?short+amount:name+' '+amount+'%');
    total+=percent;
    offset=tokens.lastIndex;
    const separator=source.slice(offset).match(/^[\s/,+·]+/);
@@ -50,11 +52,13 @@
    }
   }
   if((style==='catalog'||style==='full')&&Math.abs(total-100)>=0.01)return value;
+  if(style==='korean')return parts.join(' · ');
   return parts.join(style==='catalog'?', ':' ');
  }
  function blend(value){return formatBlend(value,'full');}
  function catalogBlend(value,code){return formatBlend(value,code?'catalog':'full',code);}
  function editorBlend(value,code){return formatBlend(value,'editor',code);}
+ function koreanBlend(value,code){return formatBlend(value,'korean',code);}
  function storedBlend(value,previous,code){
   const original=String(previous??'');
   if(editorBlend(value,code)===editorBlend(original,code))return original;
@@ -112,7 +116,7 @@
   const labels=cols.map(catalogSizeLabel);
   return labels.some((name,i)=>name!==cols[i])?labels:null;
  }
- const api={catalogSizeLabel,catalogSizePatch,categoryIndex,blend,catalogBlend,editorBlend,storedBlend,color,stripeColors,validCode,orderedMeasureRows,defaultMeasureParts,navy:'#2F3B52'};root.AiselEditorValues=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={catalogSizeLabel,catalogSizePatch,categoryIndex,blend,catalogBlend,editorBlend,koreanBlend,storedBlend,color,stripeColors,validCode,orderedMeasureRows,defaultMeasureParts,navy:'#2F3B52'};root.AiselEditorValues=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);
 
 (function (root) {
