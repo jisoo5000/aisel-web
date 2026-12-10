@@ -1489,7 +1489,7 @@
     const {code}=adapter.state();
     if(!code||!adapter.ready())return;
     if(factoryMode){try{instructions.validate();}catch(error){root.alert(error.message);return;}}
-    if(!factoryMode && !mobilePdf()){
+    if(!factoryMode && typeof root.print==='function'){
       try{
         await adapter.preparePdf(code,false);
         await systemPrint(false,code);
