@@ -2,21 +2,64 @@
  'use strict';
  const aliases={5:4,9:8,11:10};
  function categoryIndex(value){const n=Number(value);return Object.hasOwn(aliases,n)?aliases[n]:n;}
- function formatBlend(value,catalogCode){
-  const source=String(value||'').trim();if(!source)return '';
-  const fibers={polyester:'폴리에스터',poly:'폴리에스터','폴리에스터':'폴리에스터','폴리':'폴리에스터',p:'폴리에스터',cotton:'면',cot:'면','코튼':'면','면':'면',c:'면',polyurethane:'폴리우레탄',spandex:'폴리우레탄',elastane:'폴리우레탄','폴리우레탄':'폴리우레탄','스판덱스':'폴리우레탄','스판':'폴리우레탄',nylon:'나일론','나일론':'나일론',n:'나일론',rayon:'레이온','레이온':'레이온',r:'레이온',wool:'울','울':'울',w:'울',linen:'린넨','린넨':'린넨',acrylic:'아크릴','아크릴':'아크릴'};
-  if(catalogCode){
-   Object.assign(fibers,{sp:'폴리우레탄',tencel:'텐셀','텐셀':'텐셀'});
-   // This workorder's T was confirmed as Tencel. Other suppliers can use T differently.
-   if(catalogCode==='AS-26F-PT-042')fibers.t='텐셀';
-  }
-  const english={'텐셀':'TENCEL','폴리에스터':'POLYESTER','면':'COTTON','폴리우레탄':'SPANDEX','나일론':'NYLON','레이온':'RAYON','울':'WOOL','린넨':'LINEN','아크릴':'ACRYLIC'};
-  const re=new RegExp('('+Object.keys(fibers).sort((a,b)=>b.length-a.length).join('|')+')\\s*(\\d+(?:\\.\\d+)?)\\s*%?','igy');const parts=[];let at=0,total=0;
-  while(at<source.length){re.lastIndex=at;const m=re.exec(source);if(!m)return value;const n=Number(m[2]);if(n<=0||n>100)return value;total+=n;parts.push(english[fibers[m[1].toLowerCase()]]+' '+m[2]+'%');at=re.lastIndex;const sep=source.slice(at).match(/^[\s/,+·]+/);if(sep)at+=sep[0].length;if(at===source.length&&sep&&/[\/,+·]/.test(sep[0]))return value;}
-  return Math.abs(total-100)<0.01?parts.join(catalogCode?', ':' '):value;
+ // Compact editor labels and full material names share one parser. Only a complete
+ // list of recognised fiber/amount pairs is formatted; free text stays verbatim.
+ const blendFibers = [
+  ['P','POLYESTER','poly','폴리','폴리에스터','폴리에스테르'],
+  ['A','ACRYLIC','아크릴','아크릴릭'],
+  ['N','NYLON','나일론'],
+  ['W','WOOL','울','모'],
+  ['SP','SPANDEX','polyurethane','elastane','스판','스판덱스','폴리우레탄'],
+  ['C','COTTON','cot','면','코튼'],
+  ['R','RAYON','레이온'],
+  ['L','LINEN','린넨','리넨'],
+  ['TENCEL','TENCEL','텐셀']
+ ];
+ const blendNames = new Map();
+ for(const [short,name,...aliases] of blendFibers){
+  for(const alias of [short,name,...aliases])blendNames.set(alias.toLowerCase(),{short,name});
  }
- function blend(value){return formatBlend(value);}
- function catalogBlend(value,code){return formatBlend(value,code);}
+ // Keep the catalog's existing vocabulary when reading previously registered data.
+ const editorOnlyAliases=new Set(['a','l','모','아크릴릭','리넨','폴리에스테르']);
+ const catalogAliases=new Set(['sp','tencel','텐셀','t']);
+ const blendPattern = [...blendNames.keys(),'t'].sort((a,b)=>b.length-a.length).join('|');
+ function formatBlend(value,style,code){
+  const source=String(value??'').trim();
+  if(!source)return '';
+  const tokens=new RegExp('('+blendPattern+')\\s*(\\d+(?:\\.\\d+)?)\\s*%?','igy');
+  const parts=[];
+  let total=0,offset=0;
+  while(offset<source.length){
+   tokens.lastIndex=offset;
+   const pair=tokens.exec(source);
+   if(!pair)return value;
+   const alias=pair[1].toLowerCase(),amount=pair[2],percent=Number(amount);
+   if((style==='full'||style==='catalog')&&editorOnlyAliases.has(alias))return value;
+   if(style==='full'&&catalogAliases.has(alias))return value;
+   // This workorder's supplier specifically confirmed that T stands for Tencel.
+   const fiber=alias==='t'&&code==='AS-26F-PT-042'?blendNames.get('tencel'):blendNames.get(alias);
+   if(!fiber||percent<=0||percent>100)return value;
+   const short=fiber.short==='TENCEL'&&code==='AS-26F-PT-042'?'T':fiber.short;
+   parts.push(style==='editor'?short+amount:fiber.name+' '+amount+'%');
+   total+=percent;
+   offset=tokens.lastIndex;
+   const separator=source.slice(offset).match(/^[\s/,+·]+/);
+   if(separator){
+    offset+=separator[0].length;
+    if(offset===source.length&&/[\/,+·]/.test(separator[0]))return value;
+   }
+  }
+  if((style==='catalog'||style==='full')&&Math.abs(total-100)>=0.01)return value;
+  return parts.join(style==='catalog'?', ':' ');
+ }
+ function blend(value){return formatBlend(value,'full');}
+ function catalogBlend(value,code){return formatBlend(value,code?'catalog':'full',code);}
+ function editorBlend(value,code){return formatBlend(value,'editor',code);}
+ function storedBlend(value,previous,code){
+  const original=String(previous??'');
+  if(editorBlend(value,code)===editorBlend(original,code))return original;
+  return formatBlend(value,'stored',code);
+ }
  // Workroom shorthand is normalized only when both stripe colors are explicit.
  const stripeAliases={아이보리:'아이보리',아이:'아이보리',아:'아이보리',ivory:'아이보리',검정:'검정',블랙:'검정',검:'검정',black:'검정',화이트:'화이트',흰색:'화이트',흰:'화이트',white:'화이트',크림:'크림',cream:'크림',베이지:'베이지',베:'베이지',beige:'베이지',네이비:'네이비',곤색:'네이비',곤:'네이비',navy:'네이비',딥네이비:'딥 네이비',그레이:'그레이',회색:'그레이',gray:'그레이',grey:'그레이',차콜:'차콜',먹색:'차콜',charcoal:'차콜',블루:'블루',blue:'블루',핑크:'핑크',pink:'핑크',브라운:'브라운',brown:'브라운'};
  function stripeColors(value){
@@ -69,7 +112,7 @@
   const labels=cols.map(catalogSizeLabel);
   return labels.some((name,i)=>name!==cols[i])?labels:null;
  }
- const api={catalogSizeLabel,catalogSizePatch,categoryIndex,blend,catalogBlend,color,stripeColors,validCode,orderedMeasureRows,defaultMeasureParts,navy:'#2F3B52'};root.AiselEditorValues=api;if(typeof module==='object'&&module.exports)module.exports=api;
+ const api={catalogSizeLabel,catalogSizePatch,categoryIndex,blend,catalogBlend,editorBlend,storedBlend,color,stripeColors,validCode,orderedMeasureRows,defaultMeasureParts,navy:'#2F3B52'};root.AiselEditorValues=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);
 
 // Each row runs from light to dark so a fabric can be compared within one hue.

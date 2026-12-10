@@ -3923,7 +3923,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         </div>
         <div class="designer">
           <span class="k">혼용률 :</span>
-          <input id="blend" placeholder="예) 폴리 100%" />
+          <input id="blend" placeholder="예) P95 SP5" />
         </div>
       </div>
     </div>
@@ -5531,8 +5531,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=swatch-entry-261210"></script>
-<script src="aisel-fabric-variants.js?v=entry-fields-261208"></script>
+<script src="aisel-editor-values.js?v=fiber-short-261210"></script>
+<script src="aisel-fabric-variants.js?v=fiber-short-261210"></script>
 <script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
 <script>
@@ -6495,7 +6495,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       factoryPhone: $("#factoryPhone").value.trim(),
       fabricSupplier: $("#fabricSupplierField").value.trim(),
       fabricName: $("#fabricNameField").value.trim(),
-      blend: $("#blend").value.trim(),
+      blend: window.workorderOutputBlend_().trim(),
       salePrice: $("#targetThreshold").value.trim(),
       detailCopy: (function(){
         const outputEl = document.getElementById("output");
@@ -7704,6 +7704,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(lastSavedState_?.catalogRequestAt)st.catalogRequestAt=lastSavedState_.catalogRequestAt;
     st.fabricMemoSync = JSON.parse(JSON.stringify(fabricMemoSync_));
     TXT_IDS.forEach(id=> st[id] = document.getElementById(id).value);
+    st.blend=storedEditorBlend_();
     st.modifiedDate = manualModifiedDate_;
     if(nameReviewState_)st.nameReview=JSON.parse(JSON.stringify(nameReviewState_));
     if(workorderPlanning_){
@@ -8472,7 +8473,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       // 코디가 다른 작지로 새던 원인이 이것이었습니다 — v50 이전에 만든 작지에는
       // 코디 품번 칸 자체가 저장돼 있지 않아 매번 건너뛰었습니다.
       // 이 작지에 없는 값이면 비우는 것이 맞습니다.
-      const v = st[id] ?? "";
+      const v = id==="blend" ? englishBlend_(st[id]??"") : st[id]??"";
       // 2026-08-13 추가: 값이 지금과 같으면 건드리지 않습니다. 또한 지금 그 칸에서
       // 타이핑 중이면(포커스가 가 있으면) 절대 덮어쓰지 않습니다. 여러 사람이 같은 작지를
       // 동시에 보고 있을 때 한 사람이 저장할 때마다 다른 모든 칸까지 값이 재대입되면서
@@ -8581,7 +8582,6 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     // 여기서만 기준을 갱신하므로, 입력 중이라 반영을 미뤄둔 남의 수정은 기준에 들어가지
     // 않고 따라서 내 패치가 그 칸을 덮어쓰지 않습니다.
     lastSavedState_ = st;
-    document.getElementById("blend").value=englishBlend_(document.getElementById("blend").value);
     fabricVariants_.refresh();sizeCosts_.refresh();
     // Optional view decoration must not prevent a received workorder from finishing its load.
     try{window.AiselEditorEnhancements?.refresh(st,currentCode,{loaded:true});}
@@ -9734,7 +9734,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   modifiedDateInput.addEventListener('blur',refreshModifiedDateInput_);
 
   // Only complete known fiber expressions are rewritten. Product names and notes remain exact.
-  function englishBlend_(value){return window.AiselEditorValues.blend(value);}
+  function englishBlend_(value){return window.AiselEditorValues.editorBlend(value,currentCode);}
+  function storedEditorBlend_(){
+    return window.AiselEditorValues.storedBlend(document.getElementById("blend").value,lastSavedState_?.blend,currentCode);
+  }
+  window.workorderOutputBlend_=()=>window.AiselEditorValues.blend(storedEditorBlend_());
   function normalizePendingBlend_(){
     const input=document.getElementById('blend');
     if(!blendNormalizePending_||!mobileBlendInputMode_()||isEditorComposing_()||document.activeElement===input)return false;
@@ -12830,7 +12834,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     $("#qoSelFabricSupplier").textContent = selectedQO_.fabricSupplierField || "-";
     $("#qoSelFabricName").textContent = selectedQO_.fabricNameField || "-";
     $("#qoSelFactoryPhone").textContent = st.factoryPhone || "-";
-    $("#qoSelBlend").textContent = st.blend || "-";
+    $("#qoSelBlend").textContent = window.AiselEditorValues.editorBlend(st.blend,code) || "-";
     $("#qoSelFabricEta").textContent = st.fabricExpectedArrivalDate || "-";
     $("#qoSelFactoryEta").textContent = st.factoryExpectedShipDate || "-";
     $("#qoSelectedInfo").style.display = "flex";
@@ -16038,7 +16042,7 @@ async function generateDescription(){
   // 2026-08-13 추가: 작지에 입력된 원단정보를 함께 전달합니다.
   // 비어 있으면 아무것도 보내지 않고, 규칙에 따라 소재 이름 없이 성질만 서술됩니다.
   const fabricName = (document.getElementById("fabricNameField") || {}).value || "";
-  const fabricBlendVal = (document.getElementById("blend") || {}).value || "";
+  const fabricBlendVal = window.workorderOutputBlend_();
   const fabricLines = [];
   if(fabricName.trim()) fabricLines.push("원단명: " + fabricName.trim());
   if(fabricBlendVal.trim()) fabricLines.push("혼용률: " + fabricBlendVal.trim());
@@ -18831,7 +18835,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-designers.js?v=20261108-staff-names"></script>
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
-<script src="aisel-editor-enhancements.js?v=final-layout-261210"></script>
+<script src="aisel-editor-enhancements.js?v=fiber-short-261210"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

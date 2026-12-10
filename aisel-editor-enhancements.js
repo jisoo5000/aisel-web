@@ -1250,7 +1250,7 @@
   }
   // Factory stationery follows the supplied main instruction sheet. The drawing is optional; the swatch space stays available for fabric.
   const factoryPage=make('article');factoryPage.id='factoryMainSheet';byId('sheet').append(factoryPage);
-  const val=id=>String(byId(id)?.value??'').trim();
+  const val=id=>String((id==='blend'?root.workorderOutputBlend_?.():undefined)??byId(id)?.value??'').trim();
   function factoryTable(cls){const node=make('table');node.className=cls;return node;}
   function factoryRow(parent,fields,head=false){
     const row=make('tr');fields.forEach((field,index)=>row.append(make(head||index===0?'th':'td',field)));parent.append(row);return row;
