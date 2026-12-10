@@ -328,6 +328,22 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <script>window.AiselSheetSalesMode=true;</script>
 <script src="aisel-protected-media.js?v=289"></script>
 <script src="aisel-workorder-images.js?v=289"></script>
+<style media="screen">
+html:root body #galleryGrid>.wo-week-title,html:root body #galleryGrid>.wo-designer-title{grid-column:1/-1;min-width:0;text-align:left;font-family:inherit}
+#galleryGrid>.wo-week-title{display:flex;align-items:center;gap:8px;color:#282a2d;font-size:15px;font-weight:700;margin-top:12px}
+#galleryGrid>.wo-week-title small{font-size:11px;color:#67696d;font-weight:400}
+#galleryGrid>.wo-week-title::after{content:"";flex:1;height:1px;background:#cfd1d4}
+#galleryGrid>.wo-designer-title{background:#f2f3f5;padding:5px 10px;font-size:12px;font-weight:600}
+html:root body #galleryView #galleryGrid>.gcard.newcard{grid-column:1/-1;justify-self:start;min-height:30px;height:auto;width:auto}
+html:root body #galleryView #galleryGrid>.gcard.newcard .gcard-title{padding:5px 10px}
+html:root body #galleryView #galleryGrid .wo-missing{width:fit-content;max-width:100%;border-radius:3px;padding:2px 5px;background:#fff0f4;color:#8e3150;font-size:11px;line-height:16px;white-space:normal}
+html:root body #editorView .editor-mobile-title>#deleteBtn{flex:0 0 44px;width:44px;min-width:44px;font-size:12px;white-space:nowrap}
+html:root body #editorView #deleteBtn svg{display:none}
+html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assigned-delete]{display:inline-flex!important}
+#weeklyOrderLedger:not([hidden]){display:grid;gap:4px;padding:10px 0}
+#weeklyOrderLedger .wo-ledger-row{border:0;border-bottom:1px solid #e5e5e5;background:#fff;text-align:left;padding:8px 4px;font:inherit;cursor:pointer}
+</style>
+<script src="aisel-weekly-workorders.js?v=261210c"></script>
 <script src="aisel-access-core.js?v=app-editions-261203"></script>
 <script src="aisel-sales-availability.js?v=288"></script>
 <script src="aisel-name-review.js?v=order-name-20261201"></script>
@@ -3444,12 +3460,12 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   </div>
   <div class="gallery-tabs-row">
     <div class="gallery-tabs" id="galleryTabs">
-      <button type="button" class="gtab active" data-status="sampling">샘플중</button>
+      <button type="button" class="gtab" data-status="sampling">샘플중</button>
       <button type="button" class="gtab" data-status="order">발주</button>
       <button type="button" class="gtab" data-status="pdp">PDP</button>
       <button type="button" class="gtab" data-status="sale">판매</button>
       <button type="button" class="gtab" data-status="drop">드롭</button>
-      <button type="button" class="gtab" data-status="all">전체</button>
+      <button type="button" class="gtab active" data-status="all">전체</button>
     </div>
     <div class="gallery-toolbar">
       <div id="galleryCounts" class="gallery-counts" role="status" aria-live="polite" aria-label="상태별 작업지시서 개수"></div>
@@ -3460,8 +3476,10 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
       <input type="search" id="gallerySearchInput" placeholder="검색" aria-label="검색" autocomplete="off">
     </label>
+    <button type="button" class="btn ghost nav-btn" id="weeklyOrderLedgerBtn" aria-controls="weeklyOrderLedger" aria-expanded="false">발주 현황</button>
     <button type="button" class="btn ghost nav-btn" id="galleryTrashBtn" aria-expanded="false" aria-controls="workOrderTrashPanel">삭제 복원</button>
   </div>
+  <section id="weeklyOrderLedger" hidden aria-live="polite" aria-label="통합 발주 현황"></section>
   <section id="workOrderTrashPanel" class="noprint" hidden aria-label="삭제한 작업지시서">
     <h3>삭제 복원</h3>
     <p id="workOrderTrashStatus" role="status">불러오는 중…</p>
@@ -3666,7 +3684,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
        뜨는 다른 경고(setCodeChangeNotice_)가 이 자리를 그대로 씁니다. -->
   <div class="code-pending-hint" id="codePendingHint"></div>
   <div class="editor-mobile-head noprint">
-    <div class="editor-mobile-title"><span class="editor-identity-label">품명</span><strong id="mobileProductName" role="button" tabindex="0" aria-label="품명 수정">작업지시서</strong><button type="button" id="deleteBtn" class="noprint ref-icon-btn" title="작업지시서 삭제" aria-label="작업지시서 삭제"><svg class="ref-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>
+    <div class="editor-mobile-title"><span class="editor-identity-label">품명</span><strong id="mobileProductName" role="button" tabindex="0" aria-label="품명 수정">작업지시서</strong><button type="button" id="deleteBtn" class="noprint ref-icon-btn" title="작업지시서 삭제" aria-label="작업지시서 삭제"><svg class="ref-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span>삭제</span></button></div>
   <section id="nameReviewPanel" class="noprint" aria-label="상품명 확정과 변경 이력" hidden></section>
     <div class="editor-mobile-caption"><span class="editor-identity-label">품번</span><span id="mobileProductCode" role="button" tabindex="0" aria-label="카테고리 수정"></span></div>
   </div>
@@ -5276,7 +5294,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   }
   function resumeShareBackfillAfterTrash_(){
     shareBackfillHold_ = Math.max(0, shareBackfillHold_ - 1);
-    if(!shareBackfillHold_){shareBackfillLastRun_ = 0;backfillShare_();}
+    if(!shareBackfillHold_&&!window.AiselAccess.ownOnly){shareBackfillLastRun_ = 0;backfillShare_();}
   }
   async function runShareBackfill_(){
     if(shareBackfillRunning_) return;
@@ -7294,6 +7312,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     });
   }
   function updateStatusButtons(){
+    paintAssignedTrash_();
     let selected=currentStatus;
     if(currentStatus==='resampling')selected='sampling';
     if(window.AiselProductionFlow && ['pdp','sale'].includes(currentStatus))selected='order';
@@ -7303,9 +7322,9 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-pressed", String(active));
       if(isSample){
-        const label = !window.AiselProductionFlow && currentStatus === "resampling" ? "재샘플" : "샘플중";
+        const label = currentStatus === "resampling" ? "재샘플" : "샘플중";
         if(btn.textContent !== label) btn.textContent = label;
-        btn.title = window.AiselProductionFlow ? "샘플중" : currentStatus === "sampling" ? "재샘플로 변경" : "샘플중으로 변경";
+        btn.title = currentStatus === "sampling" ? "재샘플로 변경" : "샘플중으로 변경";
       }
     });
     renderOrderCompletedButton_();
@@ -7319,7 +7338,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   document.querySelectorAll(".status-btn").forEach(btn=>{
     btn.addEventListener("click", async ()=>{
       const flow=window.AiselProductionFlow;
-      const next = !flow && btn.dataset.status === "sampling" && currentStatus === "sampling" ? "resampling" : btn.dataset.status;
+      const next = btn.dataset.status === "sampling" && currentStatus === "sampling" ? "resampling" : btn.dataset.status;
       if(statusChanging_)return;
       if(flow && next==="order" && ["order","pdp","sale"].includes(currentStatus)){
         if(!loading && woRef && currentCode && !codeConflictNow_()){
@@ -11946,13 +11965,14 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     const codes=Object.keys(allWorkOrders).filter(code=>exact && normalize(allWorkOrders[code].pumMyeong)===exact);
     return codes.length===1?codes[0]:'';
   };
-  let galleryFilter = "sampling";
+  let galleryFilter = "all";
   let galleryOrganization_={date:'',category:'',designer:'',salesAvailability:'all'},galleryFilterRefresh_=null;
   function galleryCategory_(code,st){
     const raw=st.cat,provided=raw!==undefined&&raw!==null&&String(raw).trim()!=='';
     const index=provided?Number(raw):CATS.findIndex(cat=>cat.code===String(code).split('-')[2]);return CATS[window.AiselEditorValues.categoryIndex(index)]||null;
   }
-  function galleryDate_(st){
+  function galleryDate_(st){return window.AiselWeeklyWorkorders.dateOf(st,galleryLegacyDate_(st));}
+  function galleryLegacyDate_(st){
     const at=sortKeyForOrder_(st);if(!at)return '';
     const date=modificationDateParts_(at);return [date.myy,date.mmm,date.mdd].map((v,i)=>String(v).padStart(i?2:4,'0')).join('-');
   }
@@ -12082,7 +12102,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   function renderGallery(){
     const q = ($("#gallerySearchInput").value || "").trim().toLowerCase();
     const sig = JSON.stringify({
-      f: galleryFilter, q, organization:galleryOrganization_,
+      f: galleryFilter, q, organization:galleryOrganization_, week:window.AiselWeeklyWorkorders.week(window.AiselWeeklyWorkorders.dateOf({createdAt:Date.now()})).key, account:window.AiselAccess.session?.uid,
       items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
     });
     if(sig === lastGallerySig_) return; // 실제로 바뀐 게 없으면 다시 그리지 않음 (썸네일 깜빡임 방지)
@@ -12105,16 +12125,18 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       .filter(([code, st])=>matchesGallerySearch_(code, st, q)&&(q !== "" || matchesGalleryOrganization_(code,st)))
       .filter(([,st])=>window.AiselSalesAvailability.matches(st,galleryOrganization_.salesAvailability))
       .sort(compareRegisteredOrders_);
-    window.AiselListPagination.take("workorders",pageOrders,{host:grid,filter:JSON.stringify([q,galleryFilter,galleryOrganization_]),onMore:()=>{lastGallerySig_=null;renderGallery();}})
-      .forEach(([code, st], photoIndex)=>{
+    const visiblePage=window.AiselListPagination.take("workorders",pageOrders,{host:grid,filter:JSON.stringify([q,galleryFilter,galleryOrganization_]),onMore:()=>{lastGallerySig_=null;renderGallery();}});
+    const weekly=window.AiselWeeklyWorkorders, filter=galleryOrganization_.designer;
+    const people=window.AiselAccess.isOwner?['장은영','강혜주'].filter(name=>!filter||filter===name):[];
+    const weeks=weekly.grouped(pageOrders,{fallback:galleryLegacyDate_,people,today:weekly.dateOf({createdAt:Date.now()}),includeCurrent:!q&&!galleryOrganization_.date&&!filter&&!galleryOrganization_.category&&galleryFilter==="all"});
+    weekly.render(grid,weeks,visiblePage.length,([code, st], photoIndex)=>{
         const statusInfo = STATUS_MAP[normalizeWorkOrderStatus_(st.status)] || STATUS_MAP.sampling;
         const thumb = st.thumb || "";   // 2026-08-25 수정: 색인의 압축 썸네일만 씁니다
         // 2026-08-13 수정: 카드 아래 표시를 품번에서 날짜로 변경.
         // v165: 왼쪽 작성일과 같은 날짜를 카드에 표시합니다.
         let dateLabel = "";
-        const registeredAt=sortKeyForOrder_(st);
-        if(registeredAt){const d=modificationDateParts_(registeredAt);dateLabel=`${d.myy}.${d.mmm}.${d.mdd}`;}
-        const designerLabel = String(st.designer ?? st.currentAssigneeName ?? '').trim();
+        dateLabel=galleryDate_(st).replaceAll("-",".");
+        const designerLabel = statusInfo.label;
         const card = document.createElement("div");
         card.className = "gcard" + (thumb ? " has-photo" : "");
         // 2026-08-13 추가: 품번을 품명과 날짜 사이에 표시.
@@ -12134,6 +12156,8 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
         if(window.AiselSalesAvailability.state(st).availability){
           const availability=document.createElement("div");availability.className="gcard-availability";availability.textContent=window.AiselSalesAvailability.label(st);card.querySelector(".gcard-info").append(availability);
         }
+        const omissions=weekly.missing(st);
+        if(omissions.length){const note=document.createElement("div");note.className="wo-missing";note.textContent=omissions.join(" · ")+" 미입력";card.querySelector(".gcard-info").append(note);}
         const colorRow=card.querySelector(".gcard-colors-row");
         names.forEach((name,index)=>{
           const chip=document.createElement("span");chip.className="gcard-color-chip"+(index>=2?" gcard-color-mobile-extra":"");chip.textContent=name;
@@ -12458,6 +12482,9 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   let sheetLinkedCode_ = new URLSearchParams(location.search).get("code");
   if(sheetLinkedCode_ && !/^AS-[A-Z0-9-]+$/.test(sheetLinkedCode_)) sheetLinkedCode_ = null;
   let authorizedIndexRecords_={},workorderAssignments_={};
+  const weeklyLedger_=window.AiselWeeklyWorkorders.ledger($("#weeklyOrderLedger"),$("#weeklyOrderLedgerBtn"),{items:()=>allWorkOrders,read:async(code,key)=>(await woRoot.child(code).child(key).once("value")).val(),open:openWorkOrderByCode_,scope:()=>window.AiselAccess.session?.active&&window.AiselAccess.session?.uid});
+  function assignedTrash_(code){const user=window.AiselAccess.session;return !!(user?.active&&user.role==="designer"&&user.uid&&code&&workorderAssignments_[code]?.assigneeUid===user.uid);}
+  function paintAssignedTrash_(){const btn=$("#deleteBtn");if(btn)btn.toggleAttribute("data-assigned-delete",assignedTrash_(currentCode));}
   // This projection uses primary assignments from the authenticated list response.
   // Shared editors may open a workorder elsewhere, but never count it as their own here.
   let productionAssigneeUid_='', personalProductionOrders_=null;
@@ -12482,6 +12509,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   function acceptAuthorizedWorkorderIndex_(snapshot){
     authorizedIndexRecords_=snapshot.val()||{};
     allWorkOrders=window.AiselAccess.projectWorkorders(authorizedIndexRecords_,workorderAssignments_);
+    paintAssignedTrash_();weeklyLedger_.refresh();
     if(sheetLinkedCode_){
       const linkedCode=sheetLinkedCode_;sheetLinkedCode_=null;
       // Queue after the current startup stack, including the navigation wrappers.
@@ -12532,7 +12560,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
   }
   window.AiselAccess.subscribe(session=>{
     const scope=session?session.uid+':'+!!session.permissions?.ownOnly+':'+!!session.legacy:'';
-    if(scope===accessIndexScope_)return;accessIndexScope_=scope;
+    if(scope===accessIndexScope_)return;accessIndexScope_=scope;weeklyLedger_.reset();
     personalProductionOrders_=null;productionAssigneeUid_='';
     accessIndexEpoch_++;accessIndexFlight_=null;assignmentRefreshedAt_=0;liveIndexDelivered_=false;authorizedIndexRecords_={};workorderAssignments_={};
     document.body.dataset.aiselAccess=!session?'pending':session.permissions?.ownOnly?'restricted':'ready';
@@ -13121,6 +13149,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     if(open) listenTrash_();renderTrash_();
   }
   function showTrashUndo_(id){
+    if(window.AiselAccess.ownOnly){void refreshAssignedIndex_();$("#trashUndoNotice").hidden=true;alert("작업지시서를 삭제했습니다. 대표 화면에서 복원할 수 있습니다.");return;}
     trashUndoId_=id;const box=$("#trashUndoNotice");box.hidden=false;
     $("#trashUndoText").textContent="작지를 휴지통으로 옮겼습니다.";
   }
@@ -13138,8 +13167,10 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     if(trashBusy_) return;
     const code=currentCode;
     if(!code || loading || codeConflictNow_()) return;
+    const staff=window.AiselAccess.ownOnly;
+    if(staff&&!assignedTrash_(code)){alert("현재 담당자만 이 작업지시서를 삭제할 수 있습니다.");return;}
     const name=pumInput.value.trim()||"품명 미정";
-    if(!confirm('"'+code+'" '+name+"\n휴지통으로 옮길까요? 삭제 후 되돌리거나 휴지통에서 복원할 수 있습니다.")) return;
+    if(!confirm('"'+code+'" '+name+"\n휴지통으로 옮길까요? 삭제한 작업지시서는 대표 화면에서 복원할 수 있습니다.")) return;
     trashBusy_=true;justDeletedCode_=code;clearTimeout(saveT);
     const editor=$("#editorView");editor.inert=true;
     const baseline=trashClone_(lastSavedState_);
@@ -13156,10 +13187,12 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
       const entryRef=woTrashRoot_.push();id=entryRef.key;const deletedAt=Date.now();
       const archive={version:1,code,name,deletedAt,phase:"prepared",original:server,workorder:merged,index,share,sheetRow,localDraft:draft,localConflicts:conflicts};
       const meta={code,name,deletedAt,phase:"prepared"};
+      if(staff){archive.deletedByUid=meta.deletedByUid=window.AiselAccess.session.uid;}
       const updates={};updates["workorderTrash/"+id]=archive;updates["workorderTrashIndex/"+id]=meta;
       await workorderDatabase_.ref().update(updates);
       const verified=(await entryRef.once("value")).val();
       if(!verified || !trashSame_(verified.original,server) || !trashSame_(verified.workorder,merged)) throw new Error("휴지통 백업을 확인하지 못했습니다. 원본은 삭제하지 않았습니다.");
+      if(staff)await workorderDatabase_.ref("workorderTrashProof").child(code).set(id);
       const result=await woRoot.child(code).transaction(value=>trashSame_(value,server)?null:undefined,undefined,false);
       if(!result.committed) throw new Error("다른 기기에서 작지가 변경되어 삭제를 중단했습니다. 최신 내용을 확인한 뒤 다시 시도해주세요. 백업은 휴지통에 보관됩니다.");
       removed=true;
@@ -13680,7 +13713,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
     const date=document.createElement('input');date.type='date';date.setAttribute('aria-label','수정사항 날짜');
     date.value=record.date||'';field.append(date);heading.append(field);
     const remove=document.createElement('button');remove.type='button';remove.className='ref-icon-btn danger mobile-change-delete';remove.title='삭제';
-    remove.innerHTML=document.getElementById('deleteBtn').innerHTML;heading.append(remove);
+    remove.innerHTML=document.getElementById('deleteBtn').querySelector('svg').outerHTML;heading.append(remove);
     const add=document.createElement('button');add.type='button';add.className='mobile-change-add';add.textContent='+';add.setAttribute('aria-label','수정사항 입력칸 추가');heading.append(add);card.append(heading);
     const textarea=document.createElement('textarea');textarea.rows=7;textarea.className='mobile-change-text';textarea.setAttribute('aria-label','수정사항');textarea.placeholder='수정할 내용 · 변경 기록';textarea.value=record.raw??record.changes??'';card.append(textarea);
     const showDate=()=>{dateLabel.textContent=date.value?date.value.replace(/-/g,'.'):'날짜 선택';};showDate();
