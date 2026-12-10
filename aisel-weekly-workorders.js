@@ -161,8 +161,7 @@
     let shown=0;
     for(const w of weeks){
       if(shown>=visibleCount&&shown>0)break;
-      const heading=header('wo-week-title',w.title+' · 작지 '+w.count+'건');
-      const total=d.createElement('span');total.className='wo-week-samples';total.textContent='완성일 확인 샘플 '+w.samples+'개';heading.append(total);
+      const heading=header('wo-week-title',w.title);
       if(w.range){const dates=d.createElement('small');dates.textContent=w.range;heading.append(dates);}
       for(const [name,rows] of w.groups){
         if(rows.length&&shown>=visibleCount)break;

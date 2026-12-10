@@ -168,22 +168,56 @@
       el.addEventListener('click', action);
       return el;
     }
-    const box = dialog = element('dialog', 'box-sizing:border-box;width:min(94vw,410px);max-height:92dvh;overflow:auto;margin:auto;padding:16px;border:1px solid #d6d7d8;border-radius:12px;background:white;color:#26282a;font:14px/1.45 system-ui,sans-serif;box-shadow:0 8px 45px #0003');
+    const box = dialog = element('dialog', '');
+    box.className = 'aisel-swatch-picker';
+    const style = d.createElement('style');
+    style.textContent = `
+      dialog.aisel-swatch-picker {
+        box-sizing:border-box; width:min(94vw,410px); max-height:92dvh; overflow:auto;
+        margin:auto; padding:16px; border:1px solid #e1d7da; border-radius:12px;
+        background:white; color:#342c30; font:14px/1.45 system-ui,sans-serif;
+        box-shadow:0 8px 36px #3b283321;
+      }
+      .aisel-swatch-picker::backdrop { background:#33272d36; }
+      .aisel-swatch-picker .swatch-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+      .aisel-swatch-picker .swatch-heading strong { font-size:16px; }
+      .aisel-swatch-picker .swatch-action, .aisel-swatch-picker .swatch-names button {
+        box-sizing:border-box; cursor:pointer; font:inherit; border-radius:6px;
+      }
+      .aisel-swatch-picker .swatch-close { flex:none; min-height:36px; padding:4px 10px; color:#695861; border:1px solid #e4dce0; background:white; }
+      .aisel-swatch-picker .swatch-names { margin:12px 0 0; padding:10px; border-radius:8px; background:#faf6f7; }
+      .aisel-swatch-picker .swatch-names-label { display:block; margin-bottom:7px; font-size:12px; font-weight:600; color:#69565f; }
+      .aisel-swatch-picker .swatch-name-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+      .aisel-swatch-picker .swatch-names button { min-width:0; min-height:36px; padding:4px; border:1px solid #e2d9dd; background:white; color:#51464b; font-size:13px; }
+      .aisel-swatch-picker .swatch-names button[aria-pressed="true"] { border-color:#a67587; background:#f2e3e9; color:#553b46; font-weight:650; }
+      .aisel-swatch-picker .swatch-save { margin-left:auto; min-height:38px; padding:5px 18px; border:1px solid #76505f; background:#76505f; color:white; font-weight:600; }
+      .aisel-swatch-picker .swatch-save:disabled { opacity:.45; cursor:default; }
+      .aisel-swatch-picker :is(button,input,[tabindex]):focus-visible { outline:2px solid #86596c; outline-offset:2px; }
+    `;
+    box.append(style);
     let chosenName = name;
     const title = element('strong', '', name + ' 색상 선택');
     box.setAttribute('aria-label', title.textContent);
-    box.append(title);
+    const header = element('div');
+    header.className = 'swatch-heading';
+    const closeButton = button('닫기', close);
+    closeButton.className = 'swatch-action swatch-close';
+    header.append(title, closeButton);
+    box.append(header);
     if (familyNames?.length > 1) {
-      const names = element('div', 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px');
+      const names = element('div');
+      names.className = 'swatch-names';
       names.setAttribute('role','group');
       names.setAttribute('aria-label','판매 색상명');
-      names.append(element('span','margin-right:3px','판매 색상명'));
+      const label = element('span', '', '판매 색상명');
+      label.className = 'swatch-names-label';
+      const options = element('div');
+      options.className = 'swatch-name-options';
+      names.append(label, options);
       function markNames() {
         for (const option of names.querySelectorAll('button')) {
           const selected = option.textContent === chosenName;
           option.setAttribute('aria-pressed',String(selected));
-          option.style.backgroundColor = selected ? '#f5e9ed' : '#fff';
-          option.style.borderColor = selected ? '#d8bdc7' : '#dedcdd';
         }
       }
       for (const value of familyNames) {
@@ -195,13 +229,12 @@
           setColor(colorFor(value));
           markNames();
         });
-        option.style.cssText = 'min-height:30px;padding:3px 8px;border:1px solid;border-radius:5px;font:inherit;color:inherit;cursor:pointer';
-        names.append(option);
+        options.append(option);
       }
       markNames();
       box.append(names);
     }
-    const tabs = element('div', 'display:flex;gap:3px;margin:12px 0 8px;padding:3px;background:#f1f1f2;border-radius:8px');
+    const tabs = element('div', 'display:flex;gap:3px;margin:12px 0 8px;padding:3px;background:#f5eff1;border-radius:8px');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', '색상 선택 방식');
     const grid = element('div', 'display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(10,1fr);overflow:hidden');
@@ -217,7 +250,7 @@
       tab.id = 'swatch-tab-' + index;
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-controls', 'swatch-panel-' + index);
-      tab.style.cssText = 'flex:1;min-height:32px;padding:2px 8px;border:0;border-radius:6px;font:inherit;color:inherit;cursor:pointer';
+      tab.style.cssText = 'flex:1;min-height:32px;padding:2px 8px;border:0;border-radius:6px;font:inherit;color:#55464d;cursor:pointer';
       tab.onkeydown = event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
         event.preventDefault();
@@ -247,20 +280,19 @@
     code.setAttribute('aria-label', '컬러 웹코드');
     code.maxLength = 7;
     code.spellcheck = false;
-    const apply = button('적용', () => {
+    const save = button('저장', () => {
       if (!valid(code.value)) return;
       const value = code.value.toUpperCase();
       close();
       onPick(value, chosenName);
     });
-    const cancel = button('닫기', close);
-    cancel.style.marginLeft = 'auto';
-    controls.append(preview, code, apply, cancel);
+    save.className = 'swatch-action swatch-save';
+    controls.append(preview, code, save);
     let point = {x:.5, y:0};
     function setColor(value, position) {
       current = valid(value) ? value.toUpperCase() : '#808080';
       code.value = current;
-      apply.disabled = false;
+      save.disabled = false;
       code.removeAttribute('aria-invalid');
       preview.style.backgroundColor = current;
       for (const tile of grid.children) {
@@ -276,7 +308,7 @@
     code.addEventListener('input', () => {
       const value = code.value.startsWith('#') ? code.value : '#' + code.value;
       if (valid(value)) setColor(value);
-      else { apply.disabled = true; code.setAttribute('aria-invalid', 'true'); }
+      else { save.disabled = true; code.setAttribute('aria-invalid', 'true'); }
     });
     for (let row = 0; row <= tones.length; row++) {
       for (let col = 0; col < hues.length; col++) {
