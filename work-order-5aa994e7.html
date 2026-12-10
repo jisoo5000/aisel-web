@@ -329,6 +329,18 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <script src="aisel-protected-media.js?v=289"></script>
 <script src="aisel-workorder-images.js?v=289"></script>
 <style media="screen">
+html:root body #galleryView #galleryActions{display:grid;grid-template-columns:1fr 1fr;gap:var(--aisel-list-gap,4px);margin:6px 0 8px}
+html:root body #galleryView #galleryActions[hidden]{display:none}
+html:root body #galleryView :is(#galleryActions button,#galleryTrashBtn){box-sizing:border-box;min-width:0;width:auto;height:var(--aisel-list-height,28px)!important;min-height:var(--aisel-list-height,28px)!important;margin:0!important;padding:0 8px!important;border:1px solid #dedcdd!important;border-radius:var(--aisel-list-radius,3px)!important;background:#fff!important;color:#443e40!important;font:500 var(--aisel-list-font,12px)/1.25 var(--aisel-font,system-ui,sans-serif)!important;text-align:center;cursor:pointer;box-shadow:none!important}
+html:root body #galleryView #galleryActions button:hover,html:root body #galleryView #galleryActions button[aria-expanded=true]{background:#f6ecef!important;border-color:#d7c0c8!important}
+html:root body #galleryView#galleryView #galleryTabs .gtab.active{background:#f5e9ed!important;color:#563d46!important;border-color:#ddc6cf!important}
+#galleryView .wo-week-title{flex-wrap:wrap}
+#galleryView .wo-week-samples{font-size:12px;font-weight:500;color:#705761}
+#galleryView .wo-record-date{border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#cdc5c8;text-underline-offset:3px}
+.wo-week-edit{box-sizing:border-box;width:min(92vw,340px);max-height:80vh;overflow:auto;border:1px solid #ded6d9;border-radius:8px;padding:16px;font:14px/1.5 system-ui,sans-serif;color:#363033}
+.wo-week-edit::backdrop{background:#0004}.wo-week-edit form{display:grid;gap:8px;margin:12px 0}
+.wo-week-edit label{display:flex;align-items:center;justify-content:space-between;gap:8px}.wo-week-edit :is(input,select,button){box-sizing:border-box;min-height:32px;max-width:65%;border:1px solid #ded6d9;border-radius:4px;background:white;color:inherit;font:inherit}
+.wo-week-buttons{display:flex;gap:6px;justify-content:flex-end}.wo-week-buttons button:first-child{margin-right:auto}.wo-week-buttons button[type=submit]{background:#f5e9ed}
 html:root body #galleryGrid>.wo-week-title,html:root body #galleryGrid>.wo-designer-title{grid-column:1/-1;min-width:0;text-align:left;font-family:inherit}
 #galleryGrid>.wo-week-title{display:flex;align-items:center;gap:8px;color:#282a2d;font-size:15px;font-weight:700;margin-top:12px}
 #galleryGrid>.wo-week-title small{font-size:11px;color:#67696d;font-weight:400}
@@ -343,7 +355,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 #weeklyOrderLedger:not([hidden]){display:grid;gap:4px;padding:10px 0}
 #weeklyOrderLedger .wo-ledger-row{border:0;border-bottom:1px solid #e5e5e5;background:#fff;text-align:left;padding:8px 4px;font:inherit;cursor:pointer}
 </style>
-<script src="aisel-weekly-workorders.js?v=261210d"></script>
+<script src="aisel-weekly-workorders.js?v=activity-261210e"></script>
 <script src="aisel-access-core.js?v=app-editions-261203"></script>
 <script src="aisel-sales-availability.js?v=288"></script>
 <script src="aisel-name-review.js?v=order-name-20261201"></script>
@@ -3460,12 +3472,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   </div>
   <div class="gallery-tabs-row">
     <div class="gallery-tabs" id="galleryTabs">
-      <button type="button" class="gtab" data-status="sampling">샘플중</button>
+      <button type="button" class="gtab active" aria-pressed="true" data-status="sampling">샘플중</button>
       <button type="button" class="gtab" data-status="order">발주</button>
       <button type="button" class="gtab" data-status="pdp">PDP</button>
       <button type="button" class="gtab" data-status="sale">판매</button>
       <button type="button" class="gtab" data-status="drop">드롭</button>
-      <button type="button" class="gtab active" data-status="all">전체</button>
+      <button type="button" class="gtab" aria-pressed="false" data-status="all">전체</button>
     </div>
     <div class="gallery-toolbar">
       <div id="galleryCounts" class="gallery-counts" role="status" aria-live="polite" aria-label="상태별 작업지시서 개수"></div>
@@ -3476,8 +3488,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
       <input type="search" id="gallerySearchInput" placeholder="검색" aria-label="검색" autocomplete="off">
     </label>
-    <button type="button" class="btn ghost nav-btn" id="weeklyOrderLedgerBtn" aria-controls="weeklyOrderLedger" aria-expanded="false">발주 현황</button>
     <button type="button" class="btn ghost nav-btn" id="galleryTrashBtn" aria-expanded="false" aria-controls="workOrderTrashPanel">삭제 복원</button>
+  </div>
+  <div id="galleryActions" class="noprint">
+    <button type="button" class="newcard" id="galleryNewWorkorder">＋ 새 작업지시서</button>
+    <button type="button" class="btn ghost nav-btn" id="weeklyOrderLedgerBtn" aria-controls="weeklyOrderLedger" aria-expanded="false">발주 현황</button>
   </div>
   <section id="weeklyOrderLedger" hidden aria-live="polite" aria-label="통합 발주 현황"></section>
   <section id="workOrderTrashPanel" class="noprint" hidden aria-label="삭제한 작업지시서">
@@ -5435,6 +5450,9 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       e[k] = (v === undefined || v === null) ? "" : v;
     });
     if(s.catalogRequestAt)e.catalogRequestAt=s.catalogRequestAt;
+    if(s.galleryStage)e.galleryStage=s.galleryStage;
+    if(s.sampleCompletions)e.sampleCompletions=s.sampleCompletions;
+    if(s.initialOrder?.createdAt)e.initialOrderAt=s.initialOrder.createdAt;
     e.nameFinal=!!String(s.pumMyeong||"").trim();
     e.nameAliases=window.AiselNames.aliases(s);
     e.nameRequested=!!s.nameReview?.requestedName;
@@ -7400,6 +7418,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
           ["workorderIndex/" + code + "/status"]: next,
           ["workorderIndex/" + code + "/updatedAt"]: now
         };
+        const trackStage=next==="order"||next==="resampling";
+        const galleryStage=trackStage?{status:next,date:window.AiselWeeklyWorkorders.dateOf({createdAt:now})}:null;
+        if(trackStage || next==="sampling"){
+          updates["workorders/"+code+"/galleryStage"]=galleryStage;
+          updates["workorderIndex/"+code+"/galleryStage"]=galleryStage;
+        }
         if(flow && next==="order" && !lastSavedState_?.cafe24Done){
           updates["workorders/"+code+"/catalogRequestAt"]=now;
           updates["workorderIndex/"+code+"/catalogRequestAt"]=now;
@@ -7416,6 +7440,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         await workorderDatabase_.ref().update(updates);
         if(currentCode !== code) return;
         currentStatus = next;
+        if(trackStage || next==="sampling")for(const base of [lastSavedState_,editorContentBaseline_])if(base)base.galleryStage=galleryStage;
         if(flow&&next==="order"&&lastSavedState_&&!lastSavedState_.cafe24Done)lastSavedState_.catalogRequestAt=now;
         if(lastSavedState_)lastSavedState_={...lastSavedState_,status:next,updatedAt:now,...modifiedParts};
         if(editorContentBaseline_)editorContentBaseline_={...editorContentBaseline_,status:next,updatedAt:now,...modifiedParts};
@@ -10261,6 +10286,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const sig = JSON.stringify(allSampleMgmt);
     if(sig === lastSampleMgmtSig_) return;
     lastSampleMgmtSig_ = sig;
+    if($("#galleryView").style.display==="block")queueMicrotask(renderGallery);
     if($("#sampleMgmtView").style.display !== "none") renderSampleMgmt_();
   });
 
@@ -11969,13 +11995,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const codes=Object.keys(allWorkOrders).filter(code=>exact && normalize(allWorkOrders[code].pumMyeong)===exact);
     return codes.length===1?codes[0]:'';
   };
-  let galleryFilter = "all";
+  let galleryFilter = "sampling";
   let galleryOrganization_={date:'',category:'',designer:'',salesAvailability:'all'},galleryFilterRefresh_=null;
   function galleryCategory_(code,st){
     const raw=st.cat,provided=raw!==undefined&&raw!==null&&String(raw).trim()!=='';
     const index=provided?Number(raw):CATS.findIndex(cat=>cat.code===String(code).split('-')[2]);return CATS[window.AiselEditorValues.categoryIndex(index)]||null;
   }
-  function galleryDate_(st){return window.AiselWeeklyWorkorders.dateOf(st,galleryLegacyDate_(st));}
+  function galleryDate_(st){return window.AiselWeeklyWorkorders.activityDate(st,galleryLegacyDate_(st));}
   function galleryLegacyDate_(st){
     const at=sortKeyForOrder_(st);if(!at)return '';
     const date=modificationDateParts_(at);return [date.myy,date.mmm,date.mdd].map((v,i)=>String(v).padStart(i?2:4,'0')).join('-');
@@ -12026,6 +12052,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       labels.forEach(([status,label])=>{
         const button = $("#galleryTabs").querySelector('[data-status="'+status+'"]');
         if(!button) return;
+        button.setAttribute('aria-pressed',String(status===activeFilter));
         const count = counts[status] || 0;
         const content = '<span class="gtab-label">'+label+'</span><span class="gtab-count">'+count+'</span>';
         if(button.innerHTML !== content) button.innerHTML = content;
@@ -12117,11 +12144,58 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     return second-first||created(b[1])-created(a[1])||a[0].localeCompare(b[0],'en');
   }
 
+  $("#galleryNewWorkorder").addEventListener("click",()=>{
+    bumpUsed(num($("#seq").value));
+    startNewWorkOrder();
+  });
+  async function saveGalleryWeek_(code, shown, changes){
+    const ref=woRoot.child(code), read=await ref.once("value");
+    if(!read.exists())throw Error("작업지시서를 다시 열어주세요.");
+    const result=await ref.transaction(current=>{
+      if(!current || current.status!==shown.status)return;
+      const next={...current}, samples={...current.sampleCompletions};
+      for(const [key,value] of Object.entries(changes)){
+        if(key==="galleryStage"){
+          if(!sameValue_(current.galleryStage||null,shown.galleryStage||null))return;
+          next.galleryStage=value;
+        }else{
+          const round=key.split("/")[1];
+          if((samples[round]||null)!==(shown.sampleCompletions?.[round]||null))return;
+          if(value)samples[round]=value;else delete samples[round];
+          next.sampleCompletions=samples;
+        }
+      }
+      return next;
+    },undefined,false);
+    if(!result.committed)throw Error("작업지시서가 변경됐습니다. 주차 기록을 다시 열어주세요.");
+    // Update only the week fields. Other index and sharing data may be changing in another editor.
+    const index=woIndexRoot.child(code);
+    await index.once("value");
+    const projected=await index.transaction(row=>{
+      if(!row)return;
+      const next={...row}, samples={...row.sampleCompletions};
+      for(const [key,value] of Object.entries(changes)){
+        if(key==="galleryStage"){
+          if(row.status!==shown.status || (!sameValue_(row.galleryStage||null,shown.galleryStage||null)&&!sameValue_(row.galleryStage,value)))return;
+          next.galleryStage=value;
+        }else{
+          const round=key.split("/")[1];
+          if((samples[round]||null)!==(shown.sampleCompletions?.[round]||null) && (samples[round]||null)!==value)return;
+          if(value)samples[round]=value;else delete samples[round];
+          next.sampleCompletions=samples;
+        }
+      }
+      return next;
+    },undefined,false);
+    if(!projected.committed)throw Error("기록은 저장됐습니다. 최신 작업지시서에서 목록을 다시 확인해주세요.");
+    if(window.AiselAccess.ownOnly)await refreshAssignedIndex_();
+  }
   function renderGallery(){
     const q = ($("#gallerySearchInput").value || "").trim().toLowerCase();
     const sig = JSON.stringify({
       f: galleryFilter, q, organization:galleryOrganization_, week:window.AiselWeeklyWorkorders.week(window.AiselWeeklyWorkorders.dateOf({createdAt:Date.now()})).key, account:window.AiselAccess.session?.uid,
-      items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
+      samples:lastSampleMgmtSig_,
+      items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.galleryStage, st.initialOrderAt, st.sampleCompletions, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
     });
     if(sig === lastGallerySig_) return; // 실제로 바뀐 게 없으면 다시 그리지 않음 (썸네일 깜빡임 방지)
     lastGallerySig_ = sig;
@@ -12129,14 +12203,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     galleryFilterRefresh_?.();
     const grid = $("#galleryGrid");
     grid.innerHTML = "";
-    const newCard = document.createElement("div");
-    newCard.className = "gcard newcard";
-    newCard.innerHTML = `<div class="gcard-title">+ 새 작지</div>`;
-    newCard.addEventListener("click", ()=>{
-      bumpUsed(num($("#seq").value));
-      startNewWorkOrder();
-    });
-    grid.appendChild(newCard);
+
 
     const pageOrders=Object.entries(allWorkOrders || {})
       .filter(([code, st])=> q !== "" || galleryFilter === "all" || galleryStatus_(st) === galleryFilter)
@@ -12147,14 +12214,22 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const weekly=window.AiselWeeklyWorkorders, filter=galleryOrganization_.designer;
     const account=window.AiselAccess.session;
     const people=(window.AiselAccess.isOwner?['장은영','강혜주']:account?.active&&account.role==='designer'&&account.displayName?[account.displayName]:[]).filter(name=>!filter||filter===name);
-    const weeks=weekly.grouped(pageOrders,{fallback:galleryLegacyDate_,people,today:weekly.dateOf({createdAt:Date.now()}),includeCurrent:!q&&!galleryOrganization_.date&&!filter&&!galleryOrganization_.category&&galleryFilter==="all"});
+    const samples=weekly.sampleCounts(allWorkOrders,allSampleMgmt,(code,st)=>
+      (!q||matchesGallerySearch_(code,st,q)) &&
+      (!filter||(filter==='__unassigned__'?weekly.designer(st)==='담당자 미지정':weekly.designer(st)===filter)) &&
+      (!galleryOrganization_.category||galleryCategory_(code,st)?.code===galleryOrganization_.category) &&
+      window.AiselSalesAvailability.matches(st,galleryOrganization_.salesAvailability));
+    const selectedWeek=weekly.week(galleryOrganization_.date).key;
+    const sampleWeeks=['all','sampling'].includes(galleryFilter)?[...samples.keys()].filter(key=>!selectedWeek||key===selectedWeek):[];
+    const weeks=weekly.grouped(pageOrders,{samples,sampleWeeks,fallback:galleryLegacyDate_,people,today:weekly.dateOf({createdAt:Date.now()}),includeCurrent:!q&&!galleryOrganization_.date&&!filter&&!galleryOrganization_.category&&["all","sampling"].includes(galleryFilter)});
     weekly.render(grid,weeks,visiblePage.length,([code, st], photoIndex)=>{
         const statusInfo = STATUS_MAP[normalizeWorkOrderStatus_(st.status)] || STATUS_MAP.sampling;
         const thumb = st.thumb || "";   // 2026-08-25 수정: 색인의 압축 썸네일만 씁니다
         // 2026-08-13 수정: 카드 아래 표시를 품번에서 날짜로 변경.
         // v165: 왼쪽 작성일과 같은 날짜를 카드에 표시합니다.
         let dateLabel = "";
-        dateLabel=galleryDate_(st).replaceAll("-",".");
+        dateLabel=st.galleryStage?.week && !st.galleryStage.date && galleryDate_(st)===st.galleryStage.week
+          ? weekly.week(st.galleryStage.week).range : galleryDate_(st).replaceAll("-",".");
         const designerLabel = statusInfo.label;
         const card = document.createElement("div");
         card.className = "gcard" + (thumb ? " has-photo" : "");
@@ -12177,6 +12252,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         }
         const omissions=weekly.missing(st);
         if(omissions.length){const note=document.createElement("div");note.className="wo-missing";note.textContent=omissions.join(" · ")+" 미입력";card.querySelector(".gcard-info").append(note);}
+        if(window.AiselAccess.isOwner || assignedTrash_(code)){
+          const line=card.querySelector(".gcard-date"), edit=document.createElement("button");
+          edit.type="button";edit.className="wo-record-date";edit.textContent=dateLabel||'주차 기록';
+          edit.title="진행 주차와 샘플 나온 날";edit.setAttribute("aria-label",productName+" 주차 기록");
+          edit.onclick=event=>{event.stopPropagation();weekly.editWeek(st,galleryLegacyDate_(st),changes=>saveGalleryWeek_(code,st,changes));};
+          line.replaceChildren(edit,document.createTextNode("　"+designerLabel));
+        }
         const colorRow=card.querySelector(".gcard-colors-row");
         names.forEach((name,index)=>{
           const chip=document.createElement("span");chip.className="gcard-color-chip"+(index>=2?" gcard-color-mobile-extra":"");chip.textContent=name;
@@ -13162,6 +13244,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   }
   function toggleTrash_(open){
     trashOpen_=open;$("#workOrderTrashPanel").hidden=!open;
+    $("#galleryActions").hidden=open;
     $("#galleryGrid").hidden=open;$("#gallerySearchRow").querySelector("label").hidden=open;
     if($("#galleryFilters"))$("#galleryFilters").hidden=open;
     $("#galleryTrashBtn").setAttribute("aria-expanded",String(open));

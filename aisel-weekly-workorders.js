@@ -12,24 +12,126 @@
     const short=t=>{const d=new Date(t);return (d.getUTCMonth()+1)+'.'+d.getUTCDate();};
     return {key:new Date(monday).toISOString().slice(0,10),title:(thursday.getUTCMonth()+1)+'월 '+Math.ceil(thursday.getUTCDate()/7)+'주차',range:short(monday)+'–'+short(monday+6*day)};
   }
+  function validDay(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+    const parsed = new Date(value + 'T00:00:00Z');
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10)===value ? value : '';
+  }
+  function activityDate(record, fallback) {
+    const stage = record.galleryStage;
+    if (stage && (stage.status === record.status || (stage.status === 'order' && ['pdp','sale'].includes(record.status)))) {
+      const date = validDay(stage.date) || validDay(stage.week);
+      if (date) return date;
+    }
+    if (['order','pdp','sale'].includes(record.status)) {
+      const at = record.initialOrderAt || record.initialOrder?.createdAt;
+      if (at) return dateOf({createdAt:at}, fallback);
+    }
+    return dateOf(record, fallback);
+  }
+  function sampleCounts(entries, management, accepts) {
+    const samples = new Map(), counts = new Map();
+    const record = (code, round, date) => {
+      if (validDay(date) && entries[code] && accepts(code,entries[code])) samples.set(code+'/'+round, date);
+    };
+    for (const row of Object.values(management || {})) {
+      if (!row || row.recognized === false) continue;
+      const round = !row.resample ? 'first' : {'1차재샘':'r1','2차재샘':'r2'}[row.resample];
+      if (round) record(row.code, round, row.completeDate);
+    }
+    for (const [code, st] of Object.entries(entries)) {
+      for (const [round,date] of Object.entries(st.sampleCompletions || {})) {
+        if (round === 'first' || /^r[1-9]\d*$/.test(round)) record(code,round,date);
+      }
+    }
+    for (const date of samples.values()) {
+      const key = week(date).key;
+      counts.set(key,(counts.get(key)||0)+1);
+    }
+    return counts;
+  }
+  function editWeek(st, fallback, save) {
+    const d = root.document;
+    if (d.querySelector('dialog.wo-week-edit')) return;
+    const dialog = d.createElement('dialog');
+    dialog.className = 'wo-week-edit';
+    dialog.setAttribute('aria-label','주차 기록');
+    const title = d.createElement('strong');
+    title.textContent = st.pumMyeong || '주차 기록';
+    dialog.append(title);
+    const today = dateOf({createdAt:Date.now()}), currentWeek = week(today).key;
+    const form = d.createElement('form');
+    dialog.append(form);
+    function field(text, input) {
+      const label=d.createElement('label');
+      label.append(text,input);form.append(label);
+    }
+    const selectedWeek=week(activityDate(st,fallback)).key || currentWeek;
+    let weekSelect;
+    if (['order','resampling'].includes(st.status)) {
+      weekSelect=d.createElement('select');
+      const start=week(dateOf(st,fallback)).key || selectedWeek;
+      const earliest=[start,selectedWeek,currentWeek].sort()[0];
+      const latest=[selectedWeek,currentWeek].sort().pop();
+      for(let at=Date.parse(latest+'T00:00:00Z');at>=Date.parse(earliest+'T00:00:00Z');at-=7*day) {
+        const key=new Date(at).toISOString().slice(0,10), w=week(key), option=d.createElement('option');
+        option.value=key;option.textContent=w.title+' ('+w.range+')';weekSelect.append(option);
+      }
+      weekSelect.value=selectedWeek;
+      field('진행 주차',weekSelect);
+    }
+    const samples = st.sampleCompletions || {}, sampleInputs = new Map();
+    function addRound(key) {
+      const input=d.createElement('input');
+      input.type='date';input.max=today;input.value=validDay(samples[key]);
+      field(key==='first'?'첫 샘플 나온 날':key.slice(1)+'차 재샘플 나온 날',input);
+      sampleInputs.set(key,input);
+    }
+    addRound('first');
+    const rounds=Object.keys(samples).filter(key=>/^r[1-9]\d*$/.test(key)).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+    if (st.status==='resampling' && !rounds.length) rounds.push('r1');
+    rounds.forEach(addRound);
+    const footer=d.createElement('div');footer.className='wo-week-buttons';
+    const add=d.createElement('button');add.type='button';add.textContent='＋ 재샘플';
+    add.onclick=()=>{const n=1+Math.max(0,...[...sampleInputs.keys()].filter(k=>k!=='first').map(k=>Number(k.slice(1))));addRound('r'+n);};
+    const cancel=d.createElement('button');cancel.type='button';cancel.textContent='닫기';cancel.onclick=()=>dialog.close();
+    const apply=d.createElement('button');apply.type='submit';apply.textContent='저장';apply.setAttribute('form','wo-week-form');
+    form.id='wo-week-form';footer.append(add,cancel,apply);dialog.append(footer);
+    const message=d.createElement('div');message.setAttribute('role','status');dialog.append(message);
+    form.onsubmit=async e=>{
+      e.preventDefault();if(apply.disabled)return;
+      const changes={};
+      if(weekSelect && weekSelect.value!==selectedWeek) changes.galleryStage={status:st.status,week:weekSelect.value};
+      for(const [key,input] of sampleInputs) if(input.value!==validDay(samples[key])) changes['sampleCompletions/'+key]=input.value||null;
+      if (!Object.keys(changes).length) {dialog.close();return;}
+      apply.disabled=cancel.disabled=add.disabled=true;
+      try { await save(changes);dialog.close(); }
+      catch(error){message.textContent=error.message||'주차 기록을 저장하지 못했습니다.';}
+      finally{apply.disabled=cancel.disabled=add.disabled=false;}
+    };
+    dialog.onclose=()=>dialog.remove();
+    d.body.append(dialog);dialog.showModal();
+  }
   const designer=record=>String(record.designer||record.currentAssigneeName||'').trim()||'담당자 미지정';
   function displayName(name){return name==='So lo'?'대표':name;}
   function missing(st){
     if(st.status==='drop')return [];
     return [['pumMyeong','품명'],['factory','공장'],['fabricNameField','원단명'],['blend','혼용률']].filter(([key])=>!String(st[key]||'').trim()).map(([,name])=>name);
   }
-  function grouped(entries,{fallback,people,today,includeCurrent}){
+  function grouped(entries,{fallback,people,today,includeCurrent,samples=new Map(),sampleWeeks=[]}){
     const weeks=new Map(),todayWeek=week(today);
     function get(w){
       if(!weeks.has(w.key))weeks.set(w.key,{...w,count:0,groups:new Map(people.map(name=>[name,[]]))});
       return weeks.get(w.key);
     }
     if(includeCurrent)get(todayWeek);
+    for(const key of sampleWeeks)get(week(key));
     for(const pair of entries){
-      const st=pair[1],w=get(week(dateOf(st,fallback(st)))),name=designer(st);
+      const st=pair[1],w=get(week(activityDate(st,fallback(st)))),name=designer(st);
       if(!w.groups.has(name))w.groups.set(name,[]);
       w.groups.get(name).push(pair);w.count++;
     }
+    for (const w of weeks.values()) w.samples=samples.get(w.key)||0;
     return [...weeks.values()].sort((a,b)=>b.key.localeCompare(a.key));
   }
   function render(grid,weeks,visibleCount,makeCard){
@@ -38,7 +140,8 @@
     let shown=0;
     for(const w of weeks){
       if(shown>=visibleCount&&shown>0)break;
-      const heading=header('wo-week-title',w.title+' · '+w.count+'건');
+      const heading=header('wo-week-title',w.title+' · 작지 '+w.count+'건');
+      const total=d.createElement('span');total.className='wo-week-samples';total.textContent='완성일 확인 샘플 '+w.samples+'개';heading.append(total);
       if(w.range){const dates=d.createElement('small');dates.textContent=w.range;heading.append(dates);}
       for(const [name,rows] of w.groups){
         if(rows.length&&shown>=visibleCount)break;
@@ -99,5 +202,5 @@
     button.onclick=()=>host.hidden?show():reset();
     return {reset,refresh(){if(!host.hidden)void show();}};
   }
-  root.AiselWeeklyWorkorders={dateOf,week,designer,missing,grouped,render,ledger,orderRows};
+  root.AiselWeeklyWorkorders={activityDate,sampleCounts,editWeek,dateOf,week,designer,missing,grouped,render,ledger,orderRows};
 })(window);
