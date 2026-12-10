@@ -1052,10 +1052,10 @@
       display:flex;align-items:center;gap:4px;min-width:0;margin:0;padding:0;
       color:#555a5d;font:400 var(--editor-hint-size)/16px var(--aisel-font)}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label span {flex:none}
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label input.fabric-part-input {
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label :is(#fabricSampleColor, input.fabric-part-input) {
       flex:1;min-width:0!important;max-width:100%;margin:0!important;grid-column:auto!important;
       text-align:left;letter-spacing:0;font-size:var(--editor-hint-size)!important;color:#555a5d!important;-webkit-text-fill-color:#555a5d!important}
-    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label input.fabric-part-input::placeholder {
+    html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-label :is(#fabricSampleColor, input.fabric-part-input)::placeholder {
       font-size:var(--editor-hint-size)!important;color:#787e84!important;-webkit-text-fill-color:#787e84!important;opacity:1}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-part-fields .fabric-variant-remove {
       box-sizing:border-box;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:0!important}
