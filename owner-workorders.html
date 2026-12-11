@@ -5577,6 +5577,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 </script>
 
 <script src="workorder-draft-storage.js?v=189"></script>
+<script src="workorder-unnumbered-storage.js?v=261211"></script>
 <script src="aisel-photo.js?v=reference-thumbs-20261116"></script>
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
@@ -8276,7 +8277,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       host=document.createElement('span');host.id='editorSaveStatus';host.className='noprint';
       const note=document.createElement('span');note.className='save-status-text';note.setAttribute('role','status');note.setAttribute('aria-live','polite');
       const retry=document.createElement('button');retry.type='button';retry.textContent='재시도';retry.hidden=true;
-      retry.addEventListener('click',async()=>{try{if(codePending_){window.openMobileCodeSettings_?.();return;}if(await waitForEditorComposition_())await save();}catch(error){rejectEditorSave_(error.message||'저장을 확인하지 못했습니다. 다시 시도해주세요.');}});
+      retry.addEventListener('click',async()=>{try{if(codePending_){if(host.dataset.state==='error')await persistFormDraft_(true);else window.openMobileCodeSettings_?.();return;}if(await waitForEditorComposition_())await save();}catch(error){rejectEditorSave_(error.message||'저장을 확인하지 못했습니다. 다시 시도해주세요.');}});
       const detail=document.createElement('span');detail.className='save-status-detail';detail.hidden=true;
       host.append(note,retry,detail);row.prepend(host);
     }
@@ -8293,14 +8294,14 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(!isCurrentSaveState_(state) || (loading&&!allowLoading))return;
     const button=$("#saveBtn");if(!button || codeConflictNow_())return;
     let phase="idle",label="저장";
-    if(codePending_){phase="pending-code";label="품번 설정 후 저장";}
+    if(codePending_){phase="pending-code";label="저장";}
     else if(state.waiting && state.pending.size){phase="waiting";label="서버 확인 중";}
     else if(state.queued || state.result==="pending" || (state.result!==false && (state.pending.size || state.manual))){phase="saving";label="저장 중…";}
     else if(state.result===false){phase="error";label=state.blockReason?"저장 안됨":"저장 실패 · 재시도";}
     else if(state.confirmed){phase=state.indexFailed?"index-error":state.sheetError?"sheet-error":"saved";label=state.indexFailed?"저장됨 · 목록 재시도":state.sheetError?"저장됨 · 시트 재시도":"저장됨 ✓";}
     button.dataset.saveState=phase;button.textContent=label;button.disabled=state.manual;
     button.style.opacity="1";
-    paintEditorSaveStatus_(phase,phase==="pending-code"?"미저장 · 품번 미정":phase==="index-error"?"저장 완료 · 목록 반영 대기":phase==="saved"||phase==="sheet-error"?"저장 완료":phase==="saving"?"저장 중":phase==="error"?"저장 실패":phase==="waiting"?"연결 대기":"",state.blockReason||"");
+    paintEditorSaveStatus_(phase,phase==="pending-code"?(typeof formDraft_!=="undefined"&&formDraft_?.revision?"이 기기에 초안 저장됨 · 품번 미정":"품번 미정"):phase==="index-error"?"저장 완료 · 목록 반영 대기":phase==="saved"||phase==="sheet-error"?"저장 완료":phase==="saving"?"저장 중":phase==="error"?"저장 실패":phase==="waiting"?"연결 대기":"",state.blockReason||"");
     renderDraft_();
     button.title=state.blockReason|| (state.sheetError?"앱 저장 완료 · 구글시트 전송 실패. 눌러 다시 전송합니다.":phase==="error"?"작업지시서 저장에 실패했습니다. 눌러 다시 저장합니다.":"");
   }
@@ -8320,6 +8321,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   function rejectEditorSave_(reason){const state=editorSaveState_();state.queued=false;state.result=false;state.confirmed=false;state.blockReason=reason;renderEditorSaveState_(state);return false;}
   function save(event,options={}){
     if(event?.type==='input'){saveSoon();return false;}
+    if(!woRef&&typeof formDraft_!=='undefined'&&formDraft_&&codePending_&&!loading)return persistFormDraft_();
     if(loading || !woRef || (statusChanging_&&!options.beforeStatusChange))return false;
     normalizePendingBlend_();
     const draftContext=captureDraft_();
@@ -8402,9 +8404,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     let originalWritten=false;
     const pendingNotice=setTimeout(()=>{if(state.pending.has(id)&&state.latest===id){state.waiting=true;if(draftContext){draftContext.delayed=true;renderDraft_(draftContext);}renderEditorSaveState_(state);}},12000);
     const creating=newOrderMode_&&!editorContentBaseline_;
+    const originalDraft=creating&&typeof formDraft_!=='undefined'&&formDraft_&&formDraft_.uid===window.AiselAccess?.session?.uid?formDraft_:null;
+    if(originalDraft)st.unnumberedDraftId=originalDraft.id;
+    const draftLink=originalDraft?persistFormDraft_(true,targetCode):null;
     const writePromise=Promise.resolve().then(async()=>{
       if(draftContext){if(!draftContext.loaded)await draftContext.ready;await draftContext.chain;if(draftBlocksSave_(draftContext)||draftContext.awaitingServer||draftContext.remotePending||draftContext.owner!==draftOwner_())throw new Error('서버 연결과 변경된 내용을 확인해 주세요.');}
       if(creating){
+        if(draftLink&&await draftLink===false&&originalDraft.revision)throw Error(originalDraft.error||"초안의 최신 내용을 확인해주세요.");
         if(window.AiselAccess?.session&&!window.AiselAccess.legacy)await window.AiselAccess.request('claimWorkorder',{code:targetCode});
         const result=await targetRef.transaction(value=>value===null?st:undefined,undefined,false);
         if(!result.committed)throw new Error('품번이 이미 사용 중입니다. 품번 설정에서 다시 생성해주세요.');
@@ -8420,6 +8426,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       }
     }).then(async()=>{
       originalWritten=true;
+      if(originalDraft){
+        if(formDraft_===originalDraft)formDraft_=null;
+        void originalDraft.chain.then(ok=>ok&&AiselUnnumberedStorage.change(originalDraft,null,'',true)).then(refreshUnnumberedList_).catch(()=>{});
+      }
       for(const key of keys){state.fieldSuccess.set(key,Math.max(id,state.fieldSuccess.get(key)||0));if(id>=(state.failedKeys.get(key)||0))state.failedKeys.delete(key);}
       if(isCurrentSaveState_(state) && state.latest===id){lastSavedState_=writtenServerState;editorContentBaseline_=st;newOrderMode_=false;autoCreatedCode_=null;
         // A confirmed create replaces the initial null snapshot. Later edits must no
@@ -9218,6 +9228,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   // 2026-08-25 추가: 화면을 떠날 때 예약된 자동저장을 취소하고 연결을 끊습니다.
   // 이 세 줄이 없어서 "작지가 사라짐 · 품명이 다른 이름으로 바뀜" 사고가 났습니다.
   function detachWoRefNow_(reason){
+    if(typeof formDraft_!=='undefined'&&formDraft_){
+      if(codePending_&&!currentCode)void persistFormDraft_();
+      formDraft_=null;
+    }
     accessSequenceRequest_=null;
     window.dispatchEvent(new CustomEvent("aisel-workorder-detached"));
     window.AiselWorkorderMeetingPhotos?.clear();
@@ -11548,7 +11562,73 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(typeof refreshPlanChecks_ === "function") refreshPlanChecks_();
     if(typeof refreshSpSummaryLine_ === "function") refreshSpSummaryLine_();
     window.AiselEditorEnhancements?.refresh(null,null,{loaded:true});
+    formDraft_=makeFormDraft_();if(formDraft_)formDraft_.initial=draftSnapshot_(collect());
   }
+  var formDraft_=null;
+  const localDraftList_=document.createElement('details');
+  localDraftList_.className='noprint';localDraftList_.hidden=true;
+  const localDraftTitle_=document.createElement('summary'),localDraftRows_=document.createElement('div');
+  localDraftList_.append(localDraftTitle_,localDraftRows_);document.getElementById('galleryActions').after(localDraftList_);
+  function unnumberedUid_(){
+    return window.AiselAccess?.session?.active&&window.AiselAccess.allowed('editor')?window.AiselAccess.session.uid:'';
+  }
+  function makeFormDraft_(row){
+    const uid=unnumberedUid_();if(!uid)return null;
+    return {uid,id:row?.id||crypto.randomUUID(),revision:row?.revision||0,chain:Promise.resolve(true),saved:row?.values||null,error:''};
+  }
+  function persistFormDraft_(force=false,code=''){
+    const ctx=formDraft_;
+    if(!ctx||ctx.uid!==unnumberedUid_())return Promise.resolve(false);
+    const values=draftSnapshot_(collect());
+    ctx.chain=ctx.chain.then(async()=>{
+      if(!force&&!code&&AiselDraftStorage.equal(values,ctx.saved||ctx.initial))return true;
+      try{
+        await AiselUnnumberedStorage.change(ctx,values,code);
+        ctx.saved=values;ctx.error='';
+        if(ctx===formDraft_&&ctx.uid===unnumberedUid_()&&!currentCode)renderEditorSaveState_(editorSaveState_());
+        void refreshUnnumberedList_();return true;
+      }catch(error){
+        ctx.error=error.message;
+        if(ctx===formDraft_&&ctx.uid===unnumberedUid_())paintEditorSaveStatus_('error','초안 저장 실패',ctx.error);
+        return false;
+      }
+    });return ctx.chain;
+  }
+  async function restoreUnnumbered_(id,uid){
+    const item=await AiselUnnumberedStorage.get(id);
+    if(!item||item.uid!==uid||uid!==unnumberedUid_())return;
+    if(item.code){
+      const linked=await woRoot.child(item.code).child('unnumberedDraftId').once('value');
+      if(uid!==unnumberedUid_())return;
+      if(linked.val()===item.id){await window.AiselUnified.show('editor',{code:item.code});return;}
+    }
+    startNewWorkOrder();const ctx=makeFormDraft_(item);formDraft_=ctx;
+    applyState(item.values);editorContentBaseline_=null;lastSavedState_=null;newOrderMode_=true;
+    createdAt_=item.values.createdAt||Date.now();document.getElementById('seq').value='';
+    showPendingCode_();ctx.saved=draftSnapshot_(collect());renderMobileHeader_();
+  }
+  window.AiselUnnumberedAgenda={
+    async items(){const uid=unnumberedUid_();if(!uid||!window.AiselAccess.isOwner)return [];
+      const rows=await AiselUnnumberedStorage.list(uid);
+      return uid===unnumberedUid_()?rows.filter(row=>row.planned).map(row=>({id:row.id,code:row.code,name:row.name,designer:row.designer,season:row.season})):[];},
+    async open(id){const uid=unnumberedUid_();if(!uid||!window.AiselAccess.isOwner)return;
+      if(await window.AiselUnified.show('orders')===false||uid!==unnumberedUid_())return;
+      await restoreUnnumbered_(id,uid);}
+  };
+  let localListVersion_=0;
+  async function refreshUnnumberedList_(){
+    const version=++localListVersion_,uid=unnumberedUid_();
+    if(!uid){localDraftList_.hidden=true;localDraftRows_.replaceChildren();return;}
+    let list;try{list=await AiselUnnumberedStorage.list(uid);}catch{return;}
+    if(version!==localListVersion_||uid!==unnumberedUid_())return;
+    localDraftRows_.replaceChildren();localDraftTitle_.textContent='품번 미정 · 이 기기 초안 '+list.length+'건';localDraftList_.hidden=!list.length;
+    for(const row of list.sort((a,b)=>b.updated-a.updated)){
+      const b=document.createElement('button');b.type='button';b.className='agenda-entry';b.textContent=row.name;
+      b.onclick=async()=>{b.disabled=true;try{await restoreUnnumbered_(row.id,uid);}catch(error){alert(error.message||'초안을 열지 못했습니다.');}finally{b.disabled=false;}};
+      localDraftRows_.append(b);
+    }
+  }
+  window.AiselAccess.subscribe(()=>{if(formDraft_?.uid!==unnumberedUid_())formDraft_=null;localDraftList_.hidden=true;void refreshUnnumberedList_();});
   // 2026-08-13 수정: 예전에는 검색어 글자 하나마다 목록 전체를 새로 만들어서
   // 사진이 매번 다시 그려지며 깜빡였음. 타이핑이 멈춘 뒤 한 번만 그리게 함.
   let gallerySearchTimer_ = null;
@@ -13521,6 +13601,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   // 2026-09-20 추가: 탭을 닫거나 폰에서 홈으로 나가면 600ms 타이머가 그냥 죽어서 마지막 입력이 사라졌습니다.
   // 화면이 가려지는 순간 예약된 자동저장을 바로 내보냅니다. 예약된 게 없으면 아무것도 안 합니다.
   function flushPendingSave_(){
+    if(!woRef&&typeof formDraft_!=='undefined'&&formDraft_&&codePending_){void persistFormDraft_();return;}
     captureDraft_();
     if(isEditorComposing_()) return;
     if(!saveT) return;
@@ -13567,6 +13648,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       alert("한글 입력을 마친 뒤 다시 이동해주세요."); return false;
     }
     clearTimeout(saveT);saveT=null;
+    if(!woRef&&typeof formDraft_!=='undefined'&&formDraft_&&codePending_){
+      const ctx=formDraft_;const saved=await persistFormDraft_();
+      if(!saved)alert(ctx.error||'초안을 저장하지 못해 현재 작지를 유지합니다.');
+      return saved&&ctx===formDraft_&&isCurrent();
+    }
     const ref=woRef,code=currentCode,state=editorSaveState_(),revision=state.revision;
     const sameIntent=()=>isCurrent()&&ref===woRef&&code===currentCode&&isCurrentSaveState_(state)&&state.revision===revision&&!isEditorComposing_();
     // A navigation deadline must never skip the durable local draft.
@@ -13792,7 +13878,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   correctionInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();void correctOnce();}});
   codeSettings.querySelector('form').addEventListener('submit',async event=>{event.preventDefault();if(codeSettingsFlight_&&await codeSettingsFlight_===false)return;if(await correctOnce())codeSettings.close();});
   for(const id of ['saveBtn','factorySaveBtn','printBtn'])document.getElementById(id).addEventListener('click',event=>{
-    if(codePending_){event.preventDefault();event.stopImmediatePropagation();openMobileCodeSettings_();}
+    if(codePending_){
+      event.preventDefault();event.stopImmediatePropagation();
+      if(id==='factorySaveBtn'){openMobileCodeSettings_();return;}
+      void (async()=>{if(await waitForEditorComposition_()&&!await persistFormDraft_(true))alert(formDraft_?.error||'로그인 계정과 기기 저장 권한을 확인해주세요.');})();
+    }
   },true);
   const codeView=document.getElementById('codeView');
   const headerCode=document.getElementById('mobileProductCode');headerCode.after(codeCopyStatus_.cloneNode(true));
@@ -19009,7 +19099,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
 <script src="aisel-editor-enhancements.js?v=workorder-controls-261211b"></script>
-<script defer src="workorder-meeting-agenda.js?v=261211"></script>
+<script defer src="workorder-meeting-agenda.js?v=261211b"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

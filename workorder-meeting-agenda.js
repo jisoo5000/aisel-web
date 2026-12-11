@@ -14,18 +14,26 @@
   const rows=document.createElement('ul'),empty=document.createElement('p');
   empty.textContent='예정으로 담아둔 작업지시서가 없습니다.';
   header.append(title,button('닫기',()=>panel.close()));panel.append(header,rows,empty);document.body.append(panel);
-  function list(){
-    rows.replaceChildren();
-    const items=allowed()?window.AiselAgendaRows():[];
+  let listVersion=0;
+  async function list(){
+    const token=++listVersion,uid=window.AiselAccess.session?.uid;rows.replaceChildren();
+    empty.hidden=false;empty.textContent='예정 작업지시서를 불러오는 중입니다.';
+    if(!allowed())return;
+    const saved=window.AiselAgendaRows(),codes=new Set(saved.map(item=>item.code));
+    let drafts=[];try{drafts=await window.AiselUnnumberedAgenda.items();}catch{}
+    if(token!==listVersion||!allowed()||uid!==window.AiselAccess.session?.uid)return;
+    const items=[...saved,...drafts.filter(item=>!codes.has(item.code))];
     for(const item of items.sort((a,b)=>a.name.localeCompare(b.name,'ko'))){
       const row=document.createElement('li'),meta=document.createElement('small');
       const link=button(item.name,async()=>{
         if(!allowed())return;
-        panel.close();await window.AiselUnified.show('editor',{code:item.code});
+        panel.close();
+        try{if(item.id)await window.AiselUnnumberedAgenda.open(item.id);else await window.AiselUnified.show('editor',{code:item.code});}
+        catch(error){window.alert(error.message||'작업지시서를 열지 못했습니다.');}
       });
-      meta.textContent=[item.code,item.designer].filter(Boolean).join(' · ');link.append(meta);row.append(link);rows.append(row);
+      meta.textContent=[item.id?(item.season||'26F').replace(/F$/,'FW').replace(/S$/,'SS')+' · 품번 미정':item.code,item.designer].filter(Boolean).join(' · ');link.append(meta);row.append(link);rows.append(row);
     }
-    empty.hidden=items.length>0;
+    empty.textContent='예정으로 담아둔 작업지시서가 없습니다.';empty.hidden=items.length>0;
   }
   const entries=[];
   function entry(id,label,host){
