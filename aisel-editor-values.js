@@ -190,7 +190,15 @@
       .aisel-swatch-picker .swatch-name-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
       .aisel-swatch-picker .swatch-names button { min-width:0; min-height:36px; padding:4px; border:1px solid #e2d9dd; background:white; color:#51464b; font-size:13px; }
       .aisel-swatch-picker .swatch-names button[aria-pressed="true"] { border-color:#a67587; background:#f2e3e9; color:#553b46; font-weight:650; }
-      .aisel-swatch-picker .swatch-save { margin-left:auto; min-height:38px; padding:5px 18px; border:1px solid #76505f; background:#76505f; color:white; font-weight:600; }
+      .aisel-swatch-picker .swatch-save {
+        margin-left:auto; min-height:36px; min-width:56px; padding:4px 12px;
+        border:1px solid #d7c0c8; border-radius:4px; background:#f6ecef; color:#443e40;
+        font:600 13px/18px var(--aisel-font,system-ui,sans-serif);
+      }
+      @media (hover:hover) {
+        .aisel-swatch-picker .swatch-save:enabled:hover { background:#f2e3e9; }
+      }
+      .aisel-swatch-picker .swatch-save:enabled:active { background:#ead8df; }
       .aisel-swatch-picker .swatch-save:disabled { opacity:.45; cursor:default; }
       .aisel-swatch-picker :is(button,input,[tabindex]):focus-visible { outline:2px solid #86596c; outline-offset:2px; }
     `;
