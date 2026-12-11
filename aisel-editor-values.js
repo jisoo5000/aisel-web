@@ -174,33 +174,33 @@
     style.textContent = `
       dialog.aisel-swatch-picker {
         box-sizing:border-box; width:min(94vw,410px); max-height:92dvh; overflow:auto;
-        margin:auto; padding:16px; border:1px solid #e1d7da; border-radius:12px;
-        background:white; color:#342c30; font:14px/1.45 system-ui,sans-serif;
-        box-shadow:0 8px 36px #3b283321;
+        margin:auto; padding:16px; border:1px solid #dedede; border-radius:12px;
+        background:white; color:#34383c; font:14px/1.45 system-ui,sans-serif;
+        box-shadow:0 8px 36px #34383c21;
       }
-      .aisel-swatch-picker::backdrop { background:#33272d36; }
+      .aisel-swatch-picker::backdrop { background:#34383c36; }
       .aisel-swatch-picker .swatch-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
       .aisel-swatch-picker .swatch-heading strong { font-size:16px; }
       .aisel-swatch-picker .swatch-action, .aisel-swatch-picker .swatch-names button {
         box-sizing:border-box; cursor:pointer; font:inherit; border-radius:6px;
       }
-      .aisel-swatch-picker .swatch-close { flex:none; min-height:36px; padding:4px 10px; color:#695861; border:1px solid #e4dce0; background:white; }
-      .aisel-swatch-picker .swatch-names { margin:12px 0 0; padding:10px; border-radius:8px; background:#faf6f7; }
-      .aisel-swatch-picker .swatch-names-label { display:block; margin-bottom:7px; font-size:12px; font-weight:600; color:#69565f; }
+      .aisel-swatch-picker .swatch-close { flex:none; min-height:36px; padding:4px 10px; color:#55595d; border:1px solid #dedede; background:white; }
+      .aisel-swatch-picker .swatch-names { margin:12px 0 0; padding:10px; border-radius:8px; background:#f6f6f6; }
+      .aisel-swatch-picker .swatch-names-label { display:block; margin-bottom:7px; font-size:12px; font-weight:600; color:#55595d; }
       .aisel-swatch-picker .swatch-name-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
-      .aisel-swatch-picker .swatch-names button { min-width:0; min-height:36px; padding:4px; border:1px solid #e2d9dd; background:white; color:#51464b; font-size:13px; }
-      .aisel-swatch-picker .swatch-names button[aria-pressed="true"] { border-color:#a67587; background:#f2e3e9; color:#553b46; font-weight:650; }
+      .aisel-swatch-picker .swatch-names button { min-width:0; min-height:36px; padding:4px; border:1px solid #dedede; background:white; color:#42464a; font-size:13px; }
+      .aisel-swatch-picker .swatch-names button[aria-pressed="true"] { border-color:#92979c; background:#e6e8ea; color:#34383c; font-weight:650; }
       .aisel-swatch-picker .swatch-save {
         margin-left:auto; min-height:36px; min-width:56px; padding:4px 12px;
-        border:1px solid #d7c0c8; border-radius:4px; background:#f6ecef; color:#443e40;
+        border:1px solid #c8cbce; border-radius:4px; background:#f0f1f2; color:#34383c;
         font:600 13px/18px var(--aisel-font,system-ui,sans-serif);
       }
       @media (hover:hover) {
-        .aisel-swatch-picker .swatch-save:enabled:hover { background:#f2e3e9; }
+        .aisel-swatch-picker .swatch-save:enabled:hover { background:#e6e8ea; }
       }
-      .aisel-swatch-picker .swatch-save:enabled:active { background:#ead8df; }
+      .aisel-swatch-picker .swatch-save:enabled:active { background:#d9dcdf; }
       .aisel-swatch-picker .swatch-save:disabled { opacity:.45; cursor:default; }
-      .aisel-swatch-picker :is(button,input,[tabindex]):focus-visible { outline:2px solid #86596c; outline-offset:2px; }
+      .aisel-swatch-picker :is(button,input,[tabindex]):focus-visible { outline:2px solid #788591; outline-offset:2px; }
     `;
     box.append(style);
     let chosenName = name;
@@ -242,7 +242,7 @@
       markNames();
       box.append(names);
     }
-    const tabs = element('div', 'display:flex;gap:3px;margin:12px 0 8px;padding:3px;background:#f5eff1;border-radius:8px');
+    const tabs = element('div', 'display:flex;gap:3px;margin:12px 0 8px;padding:3px;background:#f1f1f1;border-radius:8px');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', '색상 선택 방식');
     const grid = element('div', 'display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(10,1fr);overflow:hidden');
@@ -258,7 +258,7 @@
       tab.id = 'swatch-tab-' + index;
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-controls', 'swatch-panel-' + index);
-      tab.style.cssText = 'flex:1;min-height:32px;padding:2px 8px;border:0;border-radius:6px;font:inherit;color:#55464d;cursor:pointer';
+      tab.style.cssText = 'flex:1;min-height:32px;padding:2px 8px;border:0;border-radius:6px;font:inherit;color:#45494d;cursor:pointer';
       tab.onkeydown = event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
         event.preventDefault();

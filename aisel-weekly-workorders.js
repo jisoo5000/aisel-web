@@ -148,11 +148,15 @@
     if(includeCurrent)get(todayWeek);
     for(const key of sampleWeeks)get(week(key));
     for(const pair of entries){
-      const st=pair[1],w=get(week(activityDate(st,fallback(st)))),name=designer(st);
+      const st=pair[1],w=get(week(activityDate(st,fallback(st)))),person=designer(st);
+      const name=st.designMeetingPlanned===true||displayName(person)==='대표'?'예정':person;
       if(!w.groups.has(name))w.groups.set(name,[]);
       w.groups.get(name).push(pair);w.count++;
     }
-    for (const w of weeks.values()) w.samples=samples.get(w.key)||0;
+    for (const w of weeks.values()) {
+      w.samples=samples.get(w.key)||0;
+      if(w.groups.has('예정'))w.groups=new Map([['예정',w.groups.get('예정')],...w.groups]);
+    }
     return [...weeks.values()].sort((a,b)=>b.key.localeCompare(a.key));
   }
   function render(grid,weeks,visibleCount,makeCard){

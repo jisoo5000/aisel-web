@@ -65,7 +65,7 @@
   const make=(tag,text)=>{const el=d.createElement(tag);if(text)el.textContent=text;return el;};
   function mountMaterialNotes(){
     const memo=byId('materials'),cell=memo.closest('.cell.mat'),title=cell.querySelector('.sec-title');
-    const add=make('button','＋ 추가'),draft=make('textarea'),history=make('div'),legacy=make('details');
+    const add=make('button','＋ 수정 추가'),draft=make('textarea'),history=make('div'),legacy=make('details');
     const records=byId('mobileSampleRecords');
     add.id='addMaterialNote';add.type='button';add.className='noprint';add.setAttribute('aria-controls','materialNoteDraft');
     title.append(add);
@@ -101,7 +101,7 @@
       draft.hidden=!editing;cell.toggleAttribute('data-new-note',editing);
       if(draft.value!==(entry?.text||''))draft.value=entry?.text||'';
       draft.readOnly=busy;add.disabled=busy;
-      add.textContent=editing?'취소':'＋ 추가';add.setAttribute('aria-expanded',String(editing));
+      add.textContent=editing?'취소':'＋ 수정 추가';add.setAttribute('aria-expanded',String(editing));
       const rows=Object.entries(record?.materialNoteHistory||{}).filter(([id,row])=>id!==record?.materialNoteRevision&&typeof row?.text==='string'&&row.text.trim())
         .map(([,row])=>row).sort((a,b)=>(b.archivedAt||b.addedAt)-(a.archivedAt||a.addedAt));
       if(editing&&memo.value.trim())rows.unshift({text:memo.value});
@@ -464,11 +464,11 @@
     }
     html:root body #editorView#editorView .editor-mobile-head :is(.code-edit-button,#mobileProductCode){font-size:12px!important;white-space:nowrap;padding-inline:1px!important;margin:0!important}
     html:root body #editorView#editorView .editor-mobile-head #refPanel{
-      grid-column:2!important;grid-row:2!important;align-self:center;position:static!important;display:grid!important;grid-template-columns:30px auto 30px!important;gap:3px!important;
+      grid-column:2!important;grid-row:2!important;align-self:center;position:static!important;display:grid!important;grid-template-columns:max-content auto 30px!important;gap:3px!important;
       width:auto!important;max-width:100%;min-width:0!important;border:0!important;padding:0!important;margin:0!important
     }
     html:root body #editorView#editorView .editor-mobile-head #refPanel :is(.ref-short-link,.ref-icon-btn,#refAddBtn){width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important;flex:0 0 30px!important;box-sizing:border-box;padding:0!important}
-    html:root body #editorView#editorView .editor-mobile-head #refPanel .ref-short-link{display:flex!important;align-items:center;justify-content:center;font-size:0!important;gap:0!important}
+    html:root body #editorView#editorView .editor-mobile-head #refPanel .ref-short-link{display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-width:54px!important;max-width:none!important;padding:0 5px!important;white-space:nowrap;font:500 12px/16px var(--aisel-font,system-ui,sans-serif)!important;gap:3px!important}
     html:root body #editorView#editorView .editor-mobile-head:has(.ref-link-row.is-editing) #refPanel{grid-column:1/-1!important;grid-row:3!important;grid-template-columns:minmax(8em,1fr) auto 30px!important;width:100%!important}
     html:root body #editorView#editorView .editor-mobile-head #nameReviewPanel.name-review-required{grid-column:1/-1;grid-row:4}
     #catalogHeaderStatus{padding:2px 3px;white-space:nowrap;background:transparent;border:0;box-shadow:none;font-weight:500;line-height:1.35;color:#475463;font-family:inherit;font-size:11px;cursor:pointer}
@@ -954,6 +954,48 @@
       min-width:0!important;height:28px!important;min-height:28px!important;padding:0!important;margin:0!important;
       border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
       color:#727880!important;font:400 20px/1 var(--aisel-font)!important;cursor:pointer}
+    @media screen {
+html:root[data-app-edition] body #editorView#editorView #refPanel #refLinksList .ref-link-row.is-editing input[type=text],
+html:root[data-app-edition] body #editorView#editorView #productColors #addColorRow #newColorInput {
+  box-sizing:border-box;width:100%;min-width:0;height:32px!important;min-height:32px!important;max-height:32px!important;
+  padding:4px 8px!important;border:1px solid #d9d9d9!important;border-radius:4px!important;
+  background:#f7f7f6!important;color:#34383c!important;font:400 13px/20px var(--aisel-font,system-ui,sans-serif)!important;
+}
+html:root[data-app-edition] body #editorView#editorView :is(#refPanel #refLinksList .ref-link-row.is-editing input[type=text],#productColors #addColorRow #newColorInput):focus {
+  background:#fff!important;border-color:#8a96a5!important;outline:2px solid #8a96a5!important;outline-offset:2px!important;
+}
+html:root[data-app-edition] body #editorView#editorView #productColors #addColorRow #newColorConfirm {
+  height:32px!important;min-height:32px!important;padding:3px 10px!important;border:1px solid #dedcd6!important;border-radius:4px!important;
+  color:#383a3b!important;background:#fff!important;font:500 12px/16px var(--aisel-font,system-ui,sans-serif)!important;
+}
+html:root body #editorView#editorView :is(#mobileProductCode,#codeView).code-pending {
+  color:#87485f!important;background:#f6ecef;border-radius:4px;
+}
+@media(max-width:400px) {
+  html:root[data-app-edition] body #editorView#editorView .editor-mobile-head .editor-mobile-caption {flex-wrap:wrap!important}
+}
+html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar:has(>#meetingPlanButton:not([hidden])) {
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+}
+#productionOrderFlow #statusBar:has(>#meetingPlanButton:not([hidden]))::before {width:calc((100% - 6px)/5)}
+html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar #meetingPlanButton {
+  position:relative;min-width:0;z-index:1;cursor:pointer;border:0!important;border-left:1px solid #d2d5d6!important;
+  background:transparent!important;color:#55595d!important;border-radius:0 16px 16px 0;font:500 11px/16px var(--aisel-font,system-ui,sans-serif)!important;
+}
+html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #statusBar#statusBar #meetingPlanButton[aria-pressed=true] {
+  background:#e3e6e8!important;color:#34383c!important;font-weight:700!important;
+}
+#meetingPlanButton[hidden],.agenda-entry[hidden]{display:none!important}
+.agenda-entry,.agenda-panel button{font:500 12px/1.4 var(--aisel-font,system-ui,sans-serif);color:#34383c;background:#fff;border:1px solid #dedede;border-radius:4px;padding:4px 9px;min-height:28px;cursor:pointer}
+#galleryAgenda{display:block;margin:4px 0 6px auto}
+.agenda-panel{box-sizing:border-box;width:min(94vw,420px);max-height:80dvh;overflow:auto;padding:16px;border:1px solid #dedede;border-radius:8px;color:#34383c;background:#fff}
+.agenda-panel::backdrop{background:#34383c36}.agenda-panel header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agenda-panel h2{margin:0;font:600 16px/1.4 var(--aisel-font,system-ui,sans-serif)}
+.agenda-panel ul{list-style:none;padding:0;margin:10px 0 0}.agenda-panel li+li{border-top:1px solid #e4e4e4}
+.agenda-panel li button{display:block;width:100%;padding:9px 4px;border:0;text-align:left}.agenda-panel li small{display:block;color:#686d72}
+
+    html:root[data-app-edition] body #editorView#editorView #sheet .cell.mat #addMaterialNote{background:#fff!important;border-color:#dedcd6!important;color:#383a3b!important}
+    }
     html:root[data-app-edition] body #editorView#editorView #sheet :is(#addFactoryUsage,#addMaterialNote,#addSizeSpecRow),
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-add {
       display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;

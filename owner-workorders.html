@@ -375,7 +375,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 #weeklyOrderLedger:not([hidden]){display:grid;gap:4px;padding:10px 0}
 #weeklyOrderLedger .wo-ledger-row{border:0;border-bottom:1px solid #e5e5e5;background:#fff;text-align:left;padding:8px 4px;font:inherit;cursor:pointer}
 </style>
-<script src="aisel-weekly-workorders.js?v=order-day-261210"></script>
+<script src="aisel-weekly-workorders.js?v=planned-group-261211"></script>
 <script src="aisel-access-core.js?v=app-editions-261203"></script>
 <script src="aisel-sales-availability.js?v=288"></script>
 <script src="aisel-name-review.js?v=order-name-20261201"></script>
@@ -3811,6 +3811,17 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     <button type="button" class="status-btn" data-status="pdp">PDP</button>
     <button type="button" class="status-btn" data-status="sale">판매</button>
     <button type="button" class="status-btn" data-status="drop">드롭</button>
+    <script>
+      (function(){
+        const season=document.getElementById('season');
+        season.querySelector('option[value="26S"]').remove();
+        season.querySelector('option[value="26F"]').textContent='26FW';
+        const planned=document.createElement('button');
+        planned.type='button';planned.id='meetingPlanButton';planned.hidden=true;planned.textContent='예정';
+        planned.setAttribute('aria-label','디자인회의 예정');planned.setAttribute('aria-pressed','false');
+        planned.title='디자인회의에 담기';document.getElementById('statusBar').append(planned);
+      })();
+    </script>
   </div>
 
   <input type="checkbox" id="cafe24Done" hidden aria-hidden="true" tabindex="-1">
@@ -5471,6 +5482,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     });
     if(s.catalogRequestAt)e.catalogRequestAt=s.catalogRequestAt;
     if(s.galleryStage)e.galleryStage=s.galleryStage;
+    if(s.designMeetingPlanned===true)e.designMeetingPlanned=true;
     if(s.sampleCompletions)e.sampleCompletions=s.sampleCompletions;
     if(s.initialOrder?.createdAt)e.initialOrderAt=s.initialOrder.createdAt;
     e.nameFinal=!!String(s.pumMyeong||"").trim();
@@ -5569,7 +5581,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
 <script src="aisel-workorder-usp.js?v=20261108-filled"></script>
-<script src="aisel-editor-values.js?v=swatch-save-261211"></script>
+<script src="aisel-editor-values.js?v=swatch-neutral-261211"></script>
 <script src="aisel-fabric-variants.js?v=final-sheet-261210e"></script>
 <script src="aisel-size-costs.js?v=entry-fields-261208"></script>
 <link rel="stylesheet" href="aisel-size-costs.css?v=254">
@@ -5634,6 +5646,19 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       if(node && node.textContent!==value)node.textContent=value;
     }
   }
+  function selectWorkorderSeason_(value){
+    const field=document.getElementById('season');
+    field.querySelector('[data-retired-season]')?.remove();
+    if(value==='26S'){
+      const old=new Option('26SS','26S');old.hidden=true;old.disabled=true;old.dataset.retiredSeason='';field.add(old);
+    }
+    field.value=value;
+    if(!field.value)field.value='26F';
+  }
+  function pendingCodeLabel_(){
+    const field=document.getElementById('season');
+    return field.value.replace(/F$/,'FW').replace(/S$/,'SS')+' · 품번 미정';
+  }
   function renderCodeText_(){
     const c = currentCat();
     const seq = String(num($("#seq").value) || 0).padStart(3,"0");
@@ -5651,14 +5676,16 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 
   function showPendingCode_(){
     codePending_ = true;
-    displayWorkorderCode_("품번 미정");
+    displayWorkorderCode_(pendingCodeLabel_());
     $("#codeView").classList.add("code-pending");
+    $("#mobileProductCode").classList.add("code-pending");
     // A new, unnumbered form has no server record or save receipt.
     resetEditorSaveFeedback_(false);
   }
   function clearPendingCode_(){
     codePending_ = false;
     $("#codeView").classList.remove("code-pending");
+    $("#mobileProductCode").classList.remove("code-pending");
     const el = $("#codePendingHint");
     if(el) el.className = "code-pending-hint";
   }
@@ -5709,7 +5736,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   };
 
   function genCode(){
-    if(codePending_){ displayWorkorderCode_("품번 미정"); return; }
+    if(codePending_){ displayWorkorderCode_(pendingCodeLabel_()); return; }
     const code = renderCodeText_();
     attachWoRef(code);
     updateCodeConflictUI_();
@@ -6444,7 +6471,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 
   function buildScorecardRow_(){
     const code = (currentCode || $("#codeView").textContent.replace("품번","").trim() || "").trim();
-    if(!code || code === "품번 미정") return null;
+    if(!currentCode || codePending_ || !code) return null;
     const sp = (window.getSellingPoints_ && window.getSellingPoints_()) || { comfort:[], slim:[], twist:[] };
     const disp = window.spDisplayFor_ || (w => w);
     const join = a => (a || []).map(disp).join(" · ");
@@ -7763,6 +7790,9 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     syncFabricFromMemo_();
     const st = { season:$("#season").value, cat:catSel.value, materials:$("#materials").value,
       pumAuto:pumInput.dataset.auto||"1", status: currentStatus, orderCompleted: currentOrderCompleted_ };
+    const agendaButton=document.getElementById('meetingPlanButton');
+    if(agendaButton?.getAttribute('aria-pressed')==='true')st.designMeetingPlanned=true;
+    else if(lastSavedState_?.designMeetingPlanned===true)st.designMeetingPlanned=false;
     captureMaterialMap_();
     collectMemoCostBindings_();
     if(lastSavedState_?.catalogRequestAt)st.catalogRequestAt=lastSavedState_.catalogRequestAt;
@@ -8513,6 +8543,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     }
   }
   function applyState(st){
+    document.getElementById("meetingPlanButton").setAttribute("aria-pressed",String(st.designMeetingPlanned===true));
     nameReviewState_=st.nameReview?JSON.parse(JSON.stringify(st.nameReview)):null;
     workorderPlanning_=st.designMeetingPlanning?AiselDraftStorage.clone(st.designMeetingPlanning):null;
     manualModifiedDate_=validDateInput_(st.modifiedDate);
@@ -8528,7 +8559,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     priceConfirmed_ = !!st.priceConfirmed;
     priceSource_ = st.priceSource || "";
     priceException_ = st.priceException || null;   // 2026-09-20 추가
-    $("#season").value = st.season ?? "26F";
+    selectWorkorderSeason_(st.season || currentCode?.split("-")[1] || "26F");
     catSel.value = st.cat ?? 4;
     TXT_IDS.forEach(id=>{
       const el = document.getElementById(id);
@@ -8777,7 +8808,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
           const path=document.createElementNS('http://www.w3.org/2000/svg','path');
           path.setAttribute('d','M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2');
           icon.append(path);shortLink.replaceChildren(icon);
-          if(!compactHeader)shortLink.append(document.createTextNode('링크'+(index?' '+(index+1):'')));
+          shortLink.append(document.createTextNode('링크'+(index?' '+(index+1):'')));
           shortLink.setAttribute('aria-label','레퍼런스 링크 '+(index+1));
         }else shortLink.textContent=val || "링크 입력";
         shortLink.title = val || "레퍼런스 링크 입력";
@@ -11508,9 +11539,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     // 2026-08-13 수정: 새 작지는 품번을 바로 매기지 않고 "미정"으로 둡니다.
     // 사진을 넣어 카테고리가 판별되거나, 카테고리를 직접 고르는 순간 번호가 매겨집니다.
     $("#seq").value = "";
+    document.getElementById("meetingPlanButton").setAttribute("aria-pressed","false");
+    selectWorkorderSeason_("26F");
     showPendingCode_();
     renderMobileHeader_();
-    try{const preset=localStorage.getItem('aisel_current_season');if([...document.getElementById('season').options].some(o=>o.value===preset))document.getElementById('season').value=preset;}catch(e){}
     if(typeof toggleMetaAccordion_ === "function") toggleMetaAccordion_(false);   // 2026-08-21 추가: 새 작지는 메타 정보를 접은 채로 시작
     if(typeof refreshMetaAccordionHead_ === "function") refreshMetaAccordionHead_();
     if(typeof refreshPlanChecks_ === "function") refreshPlanChecks_();
@@ -12243,7 +12275,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const sig = JSON.stringify({
       f: galleryFilter, q, organization:galleryOrganization_, week:window.AiselWeeklyWorkorders.week(window.AiselWeeklyWorkorders.dateOf({createdAt:Date.now()})).key, account:window.AiselAccess.session?.uid,
       samples:lastSampleMgmtSig_,
-      items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.galleryStage, st.initialOrderAt, st.sampleCompletions, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
+      items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.galleryStage, st.designMeetingPlanned, st.initialOrderAt, st.sampleCompletions, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
     });
     if(sig === lastGallerySig_) return; // 실제로 바뀐 게 없으면 다시 그리지 않음 (썸네일 깜빡임 방지)
     lastGallerySig_ = sig;
@@ -14037,6 +14069,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     window.AiselProductionFlow?.paint();
     await writeIndexIfChanged_(code,saved);
   }
+  window.AiselAgendaRows=()=>Object.entries(allWorkOrders).filter(([,item])=>item.designMeetingPlanned===true)
+    .map(([code,item])=>({code,name:item.pumMyeong||code,designer:item.designer||''}));
   window.AiselEditorAdapter={baseCost:baseCostSheet_,canAmendOrder:canAmendOrder_,amendOrder:amendOrder_,preparePdf:prepareWorkorderPdf_,openQuantities:openOrderSizePanel_,resetQuantity:sequence=>{
     if(orderQuantityDraft_().reorderSequence!==sequence){
       orderQuantityDrafts_.delete(currentCode);orderQuantityDraft_().reorderSequence=sequence;
@@ -18974,7 +19008,8 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
-<script src="aisel-editor-enhancements.js?v=sale-cover-261210g"></script>
+<script src="aisel-editor-enhancements.js?v=workorder-controls-261211"></script>
+<script defer src="workorder-meeting-agenda.js?v=261211"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
