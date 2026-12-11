@@ -16,7 +16,137 @@
    html.toggleAttribute('data-entry-ready',!!session);
   }
   for(const fn of listeners)try{fn(session,lastError);}catch(error){console.error(error);}root.dispatchEvent(new CustomEvent('aisel-access-change',{detail:{session,error:lastError}}));}
- function clear(){epoch++;session=null;flight=null;lastError='';for(const controller of controllers)controller.abort();controllers.clear();emit();}
+ function watchWorkorderList(db, account, notify) {
+  const owner = account.role === 'owner';
+  const index = db.ref('workorderIndex');
+  const access = db.ref('aiselAccess/v1');
+  const roster = owner ? index : access.child('byUid').child(account.uid);
+  const connection = db.ref('.info/connected');
+  const records = new Map();
+  let connected = false, loaded = false, stopped = false, failed = false, queued = false;
+  let rosterListening = false;
+  const waiters = new Set();
+
+  function ready() {
+   return connected && loaded && !failed && [...records.values()].every(row => row.itemReady && row.assignmentReady);
+  }
+  function publish() {
+   if (queued || stopped) return;
+   queued = true;
+   queueMicrotask(() => {
+    queued = false;
+    if (stopped) return;
+    if (ready() || failed) {
+     for (const resolve of waiters) resolve();
+     waiters.clear();
+    }
+    if (ready() || failed) notify();
+   });
+  }
+  function listen(row, ref, field) {
+   const receive = snapshot => {
+    if (records.get(row.code) !== row || stopped) return;
+    row[field] = snapshot ? snapshot.val() : null;
+    row[field+'Ready'] = true;
+    publish();
+   };
+   row.subscriptions.push([ref, receive]);
+   ref.on('value', receive, () => receive(null));
+  }
+  function remove(row) {
+   records.delete(row.code);
+   for (const [ref, receive] of row.subscriptions) ref.off('value', receive);
+  }
+  function rosterChanged(snapshot) {
+   if (stopped) return;
+   const values = snapshot.val() || {};
+   if (!owner && Object.keys(values).length > 5000) {unavailable();return;}
+   for (const [code, row] of records) if (!Object.hasOwn(values, code)) remove(row);
+   for (const code of Object.keys(values)) {
+    let row = records.get(code);
+    if (!row) {
+     row = {code, subscriptions:[], itemReady:owner, assignmentReady:false};
+     records.set(code, row);
+     listen(row, access.child('assignments').child(code), 'assignment');
+     if (!owner) listen(row, index.child(code), 'item');
+    }
+    if (owner) row.item = values[code];
+   }
+   loaded = true;
+   publish();
+  }
+  function unavailable() {
+   for (const row of records.values()) remove(row);
+   failed = true;
+   publish();
+  }
+  function connectionChanged(snapshot) {
+   connected = snapshot.val() === true;
+   if (connected && !rosterListening) {
+    failed = false;
+    rosterListening = true;
+    roster.on('value', rosterChanged, unavailable);
+   } else if (!connected && rosterListening) {
+    roster.off('value', rosterChanged);
+    rosterListening = false;
+    loaded = false;
+    for (const row of records.values()) remove(row);
+   }
+  }
+  connection.on('value', connectionChanged);
+  return {
+   async read() {
+    if (!ready() && !failed && !stopped) {
+     await new Promise(resolve => {
+      const wake = () => {clearTimeout(timer); waiters.delete(wake); resolve();};
+      const timer = setTimeout(wake, 6000);
+      waiters.add(wake);
+     });
+    }
+    if (!ready() || stopped) return null;
+    const items = {}, assignments = {};
+    for (const [code, row] of records) {
+     const a = row.assignment;
+     if (!row.item || (!owner && (!a || a.ownerOnly === true || a.assigneeUid !== account.uid))) continue;
+     items[code] = row.item;
+     if (a) assignments[code] = Object.fromEntries(['assigneeUid','assigneeName','creatorUid','creatorName','revision','editorUids'].filter(key=>Object.hasOwn(a,key)).map(key=>[key,a[key]]));
+    }
+    return {ok:true, items, assignments};
+   },
+   stop() {
+    stopped = true;
+    connection.off('value', connectionChanged);
+    roster.off('value', rosterChanged);
+    for (const row of records.values()) remove(row);
+    for (const wake of waiters) wake();
+    waiters.clear();
+   }
+  };
+ }
+ let workorderList = null, listScope = '';
+ function closeWorkorderList() {
+  workorderList?.stop();
+  workorderList = null;
+  listScope = '';
+ }
+ async function currentWorkorderList(account) {
+  // Recheck the server-managed identity before reusing any list data.
+  await refresh();
+  if (!session?.permissions?.views?.includes('orders') || !session.active || session.legacy || session.passwordChangeRequired || session.uid !== account.uid ||
+      !(session.role === 'owner' || (session.role === 'designer' && session.permissions?.ownOnly))) return null;
+  const app = root.firebase?.apps?.find(candidate => candidate.name === 'aiselSalesReadOnly');
+  if (!app || app.auth().currentUser?.uid !== account.uid) return null;
+  const scope = JSON.stringify([epoch, account.uid, session.role, session.revision, session.credentialVersion]);
+  if (listScope !== scope) {
+   closeWorkorderList();
+   listScope = scope;
+   workorderList = watchWorkorderList(app.database(), session, () => {
+    if (listScope === scope && !document.hidden) root.dispatchEvent(new CustomEvent('aisel-access-workorders-changed'));
+   });
+  }
+  return workorderList.read();
+ }
+ function clear(){closeWorkorderList();epoch++;session=null;flight=null;lastError='';for(const controller of controllers)controller.abort();controllers.clear();emit();}
  async function request(action,payload={}){
   const expected=epoch,account=user(),generation=auth()?.generation;
   if(!account?.uid||account.isAnonymous)throw Object.assign(Error('로그인해주세요.'),{code:'unauthenticated'});
@@ -24,6 +154,11 @@
   if(scopedEntry&&action!=='session'&&(!session||session.uid!==account.uid))throw Object.assign(Error('계정 권한을 먼저 확인해주세요.'),{code:'permission_denied'});
   await auth().ready();const token=await account.getIdToken();
   if(expected!==epoch||account.uid!==user()?.uid||generation!==auth()?.generation)throw changed();
+  if(action==='listWorkorders' && scopedEntry){
+   const value=await currentWorkorderList(account);
+   if(expected!==epoch||account.uid!==user()?.uid||generation!==auth()?.generation||!session?.active)throw changed();
+   if(value)return value;
+  }
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);controllers.add(controller);
   try{
    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({...payload,action,...(root.AiselManagement?.proof()?{managementSession:root.AiselManagement.proof()}:{})}),credentials:'omit',cache:'no-store',signal:controller.signal});
@@ -63,7 +198,7 @@
     const assignmentOk=value.role!=='designer'||value.permissions?.ownOnly===true;
     if(!common||!roleOk||!assignmentOk)throw Object.assign(Error(edition==='owner'?'대표 계정으로 로그인해주세요.':'이 계정의 작업 권한을 확인해주세요.'),{code:'permission_denied'});
    }
-   const signature=JSON.stringify(value);lastError='';if(JSON.stringify(session)!==signature){session=value;emit();}return session;}).catch(error=>{if(expected===epoch){session=null;lastError=error.message;emit();}throw error;}).finally(()=>{if(flight===next)flight=null;});
+   const signature=JSON.stringify(value);lastError='';if(JSON.stringify(session)!==signature){closeWorkorderList();session=value;emit();}return session;}).catch(error=>{if(expected===epoch){closeWorkorderList();session=null;lastError=error.message;emit();}throw error;}).finally(()=>{if(flight===next)flight=null;});
   flight=next;return next;
  }
  function subscribe(fn){listeners.add(fn);fn(session,lastError);return ()=>listeners.delete(fn);}
