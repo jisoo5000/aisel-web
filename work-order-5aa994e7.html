@@ -131,7 +131,7 @@
 html[data-app-edition]:not([data-entry-ready]) body > :not(#appBrandHeader):not(#aiselStartupNotice):not(#unifiedNotice):not(#aiselHomeView):not(#aiselAccountDialog){display:none!important}
 html[data-app-edition]:not([data-entry-ready]) #aiselErpMenuToggle,
 html[data-app-edition]:not([data-entry-ready]) #appBrandHeader > :not(h1):not(#aiselSessionButton){display:none!important}
-html[data-app-edition="staff"] #mainBar [data-main]:not([data-main="orders"]):not([data-main="retailOrders"]):not([data-main="company-myLeave"]):not([data-main="products"]):not([data-main="samples"]),
+html[data-app-edition="staff"] #mainBar [data-main]:not([data-main="orders"]):not([data-main="retailOrders"]):not([data-main="company-myLeave"]),
 html[data-app-edition="staff"]:not([data-entry-editor]) :is(#editorView,#galleryView),
 html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceCollectionView,#quickOrderView,#aiselMeetingTools){display:none!important}
 </style>
@@ -258,7 +258,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <script>window.addEventListener('popstate',function(event){window.AiselUnifiedNavigationPreflight?.(event);},true);</script>
 <meta charset="utf-8">
 <!-- v267: parallel downloads without changing script execution order -->
-<link rel="preload" as="script" href="unified-app.js?v=brand-aisel-261204">
+<link rel="preload" as="script" href="unified-app.js?v=retire-status-261215">
 <link rel="preload" as="script" href="design-meeting.js?v=app-speed-20261116">
 <link rel="preload" as="script" href="reference-collection.js?v=quick-save-mobile-261124">
 <link rel="preload" as="style" href="workorder-screen.css?v=cafe24-toolbar-20261126">
@@ -3404,7 +3404,6 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 </header>
 <div class="mainbar noprint notranslate" id="mainBar" lang="ko" translate="no">
   <button type="button" class="maintab" data-main="sales" disabled>신상품 판매 성과</button>
-  <button type="button" class="maintab" data-main="products" disabled>출고현황</button>
   <button type="button" class="maintab" data-main="references" disabled>레퍼런스</button>
   <button type="button" class="maintab" id="dmMainTab" data-main="designmeeting" disabled>디자인회의</button>
   <button type="button" class="maintab" data-main="meetingmaterials" disabled>회의자료</button>
@@ -17942,7 +17941,6 @@ AiselSheetSalesView.start();
 </script>
 
 <script src="status-pricing-rules.js?v=status17"></script>
-<script src="status-catalog-bridge.js?v=resampling-20261022"></script>
 <style id="aisel-v112-toolbar">
 @media screen and (min-width:701px){
  #editorView .toolbar-fields {display:grid;grid-template-columns:minmax(0,20fr) minmax(0,38fr) minmax(0,42fr);gap:8px;align-items:end;width:100%;}
@@ -19307,7 +19305,7 @@ window.AiselUnifiedAdapter={
 
 <script src="retail-workorders.js?v=editor-compact-261208"></script>
 <script src="staff-personal-work.js?v=personal-work-261203"></script>
-<script src="unified-app.js?v=brand-aisel-261204"></script>
+<script src="unified-app.js?v=retire-status-261215"></script>
 
 <link rel="stylesheet" href="workorder-screen.css?v=cafe24-toolbar-20261126" media="screen">
 <link rel="stylesheet" href="unified-app.css?v=title-navigation-20261112">
@@ -19367,7 +19365,7 @@ window.AiselUnifiedAdapter={
 
 <!-- ERP navigation: existing router and permissions remain authoritative. -->
 <link rel="stylesheet" href="aisel-erp-shell.css?v=ipad-pane-20261116" media="screen">
-<script src="aisel-erp-shell.js?v=design-board-261210b"></script>
+<script src="aisel-erp-shell.js?v=retire-status-261215"></script>
 
 <!-- Company ERP: additive workspace; legacy menus and editor remain unchanged. -->
 

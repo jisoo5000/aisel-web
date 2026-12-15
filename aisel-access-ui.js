@@ -8,7 +8,7 @@
  const id=()=>crypto.randomUUID();
  let staff=[],manager=null,detailCode='',metaEpoch=0,staffEpoch=0;
  const roleLabels={owner:'대표',designer:'디자이너',md:'MD',logistics:'물류',cs:'CS'};
- const startLabels={owner:'작업지시서',designer:'작업지시서',md:'출고현황',logistics:'출고현황',cs:'출고현황'};
+ const startLabels={owner:'작업지시서',designer:'작업지시서',md:'작업지시서',logistics:'작업지시서',cs:'작업지시서'};
  function modal(title){const dialog=el('dialog',null,{class:'aisel-access-dialog noprint'}),heading=el('div',null,{class:'access-heading'}),body=el('div',null,{class:'access-content'}),status=el('p','',{role:'status','aria-live':'polite'});heading.append(el('h2',title),button('닫기',()=>dialog.close()));dialog.append(heading,body,status);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();return {dialog,body,status};}
  const permitted=()=>access.isOwner&&window.AiselManagement?.unlocked===true;
  async function refreshStaff(){window.dispatchEvent(new CustomEvent('aisel-staff-changed'));await loadStaff();}
@@ -162,7 +162,7 @@
   head.append(tr);table.append(caption,head,el('tbody'));wrap.append(table);body.append(wrap);
   body.append(el('p','자동 담당자는 새 작업지시서에 입력됩니다. 기존 자료의 담당자는 유지됩니다.',{class:'access-hint'}));
   const more=el('details'),summary=el('summary','접근 설정');more.append(summary);
-  more.append(el('p',access.session?.enabled===true?'계정별 접근 제한 적용 중':'계정별 접근 제한 준비 중 · 자료 배정과 공유 경로를 확인해주세요.',{class:'access-hint'}),el('p','출고현황은 공통 메뉴입니다. 자료 조회·수정은 계정에 등록된 권한과 배정을 따릅니다.',{class:'access-hint'}));
+  more.append(el('p',access.session?.enabled===true?'계정별 접근 제한 적용 중':'계정별 접근 제한 준비 중 · 자료 배정과 공유 경로를 확인해주세요.',{class:'access-hint'}),el('p','자료 조회·수정은 계정에 등록된 권한과 배정을 따릅니다.',{class:'access-hint'}));
   const settings=el('div',null,{class:'access-actions'});settings.append(button('판매성과 연결',openSalesMappings),button('적용 준비 확인',openPreflight));more.append(settings);body.append(more);renderStaff();
  }
  function showManager(){

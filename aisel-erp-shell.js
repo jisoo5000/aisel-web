@@ -63,13 +63,13 @@
     if(role===menuRole)return;menuRole=role;
     for(const {caption}of labels)caption.remove();labels.length=0;
     for(const button of main.querySelectorAll('.maintab'))delete button.dataset.erpGroupCollapsed;
-    const groups=Array.isArray(session?.permissions?.menuAllowlist)?[['상품·제작',['references','retailOrders']],['물류',['products','samples']]]:role==='designer'?[['내 작업',['references','designmeeting','orders']],['판매',['sales']]]
-      :role==='cs'?[['고객지원',['products','samples']]]
-      :role==='logistics'?[['물류',['products','samples']],['기타',['references','meetingmaterials','designmeeting','orders','sales']]]
-      :role==='md'?[['판매',['sales']],['상품',['references','meetingmaterials','designmeeting','orders']],['물류',['products','samples']]]
-      :[['상품·제작',['references','meetingmaterials','designmeeting','orders']],['판매',['sales']],['물류',['products','samples']]];
+    const groups=Array.isArray(session?.permissions?.menuAllowlist)?[['상품·제작',['references','retailOrders']]]:role==='designer'?[['내 작업',['references','designmeeting','orders']],['판매',['sales']]]
+      :role==='cs'?[['고객지원',['retailOrders','orders']]]
+      :role==='logistics'?[['기타',['references','meetingmaterials','designmeeting','orders','sales']]]
+      :role==='md'?[['판매',['sales']],['상품',['references','meetingmaterials','designmeeting','orders']]]
+      :[['상품·제작',['references','meetingmaterials','designmeeting','orders']],['판매',['sales']]];
     if(document.documentElement?.dataset?.appEdition==='staff'){
-      groups.splice(0,groups.length,['작업지시서',['orders','retailOrders']],['근무·휴가',['company-myLeave']],['물류',['products','samples']]);
+      groups.splice(0,groups.length,['작업지시서',['orders','retailOrders']],['근무·휴가',['company-myLeave']]);
     }else groups.push(['업무',['operations']],['근무·휴가',[]],['관리',['staff','permissionaudit']]);
     for(const item of window.AiselCompanyERP?.navigation()||[]){let group=groups.find(g=>g[0]===item.group);if(!group){group=[item.group,[]];groups.push(group);}group[1].push(item.view);}
     groups.forEach(([label,views])=>{

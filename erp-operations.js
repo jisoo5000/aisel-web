@@ -68,7 +68,7 @@
   body.append(detail('ERP 업무 서버',loaded?'기록 조회 확인':'운영 연결 확인 필요'),detail('피클',connector.pickle==='connected'?'연결 확인':'미연결 · 외부 주문·반품 접수 미검증'));
   body.append(node('p','ops-muted','예정 작업과 실제 실행은 구분합니다. 서버 연결만으로 주간 수집·시즌 변경·사진 합성·알림이 실행 완료되는 것은 아닙니다.'));
   const actions=node('div','ops-actions');for(const [key,label]of [['sourcing','소싱 시트'],['munger','멍거 판단 시트'],['conceptboard','상품 등록 현황'],['presentation','기존 회의 자료']])if(links[key])actions.append(safeLink(label,links[key]));
-  actions.append(button('기존 샘플현황',()=>root.AiselUnified?.show('samples')),safeLink('피클', 'https://www.pickle.com/'));body.append(actions);
+  actions.append(safeLink('피클', 'https://www.pickle.com/'));body.append(actions);
  }
  function form(titleText,fields,onSubmit){
   formHost.replaceChildren();const f=node('form','ops-form'),heading=node('h2','',titleText),grid=node('div','ops-form-grid'),inputs={};f.append(heading,grid);
