@@ -5832,6 +5832,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   }
 
   let classificationFlight_=null;
+  // A size rejection happens before the write. Do not repeat a full database
+  // read when the dialog closes or reopens. A fresh page after a release resets it.
+  const capacityStops_=new Set();
+  function capacityError_(code){
+    return Object.assign(Error('품번은 '+code+' 그대로입니다. 서버가 한 번에 처리할 수 있는 자료 크기를 넘었습니다. 서버 수정 후 이 페이지를 새로 열어주세요.'),{code:'code_correction_too_large'});
+  }
   async function waitForClassificationLoad_(code){
     for(let i=0;loading&&currentCode===code&&i<200;i++)await new Promise(resolve=>setTimeout(resolve,50));
     if(currentCode!==code)throw Error('열린 작지가 바뀌었습니다. 현재 작지에서 다시 선택해주세요.');
@@ -5867,6 +5873,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
             catSel.value=lastSavedState_?.cat??catSel.value;
             seasonField.value=lastSavedState_?.season??seasonField.value;
             throw Error('대표자 계정에서 카테고리와 품번을 함께 변경해주세요.');
+          }
+          if(capacityStops_.has(oldCode)){
+            catSel.value=lastSavedState_?.cat??catSel.value;
+            seasonField.value=lastSavedState_?.season??seasonField.value;
+            throw capacityError_(oldCode);
           }
           // The index can rule out an occupied number, never authorize a move.
           // Avoid a full correction transaction just to discover an obvious collision.
@@ -5926,6 +5937,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   }
   async function correctWorkorderCode_(newCode,expectedCode=currentCode){
     if(!window.AiselAccess?.isOwner)throw Error('대표자 계정에서 품번을 정정할 수 있습니다.');
+    if(capacityStops_.has(expectedCode))throw capacityError_(expectedCode);
     if(!await settleEditorSave_())throw Error('현재 내용을 먼저 저장해주세요.');
     if(currentCode!==expectedCode)throw Error('열린 작지가 바뀌었습니다. 다시 확인해주세요.');
     const oldCode=currentCode;if(!oldCode||oldCode===newCode)return;
@@ -5954,7 +5966,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         const state=unified?{...history.state,code:result.code}:{...history.state,...appRoute_};
         history.replaceState(state,'',url);
       }
-    }catch(error){const labels={code_correction_busy:'다른 저장과 겹쳤습니다. 잠시 후 품번 변경을 다시 눌러주세요.',code_correction_timeout:'품번 변경 시간이 초과됐습니다. 다시 열어 품번을 확인해주세요.',code_correction_too_large:'서버 용량 제한으로 품번을 옮기지 못했습니다. 관리자에게 알려주세요.',code_correction_write_failed:'서버에서 품번 변경을 거절했습니다. 관리자에게 알려주세요.',code_taken:'이미 사용 중인 품번입니다.',workorder_changed:'다른 곳에서 수정됐습니다. 최신 내용을 확인하고 다시 시도해주세요.',invalid_code:'품번 형식을 확인해주세요.',permission_denied:'대표자 계정에서 품번을 정정해주세요.'};throw Object.assign(Error(labels[error.code]||error.message||'품번 수정 결과를 확인해주세요.'),{code:error.code});}
+    }catch(error){
+      if(error.code==='code_correction_too_large'){
+        capacityStops_.add(oldCode);
+        throw capacityError_(oldCode);
+      }
+      const labels={code_correction_busy:'다른 저장과 겹쳤습니다. 잠시 후 품번 변경을 다시 눌러주세요.',code_correction_timeout:'품번 변경 시간이 초과됐습니다. 다시 열어 품번을 확인해주세요.',code_correction_write_failed:'서버에서 품번 변경을 거절했습니다. 관리자에게 알려주세요.',code_taken:'이미 사용 중인 품번입니다.',workorder_changed:'다른 곳에서 수정됐습니다. 최신 내용을 확인하고 다시 시도해주세요.',invalid_code:'품번 형식을 확인해주세요.',permission_denied:'대표자 계정에서 품번을 정정해주세요.'};throw Object.assign(Error(labels[error.code]||error.message||'품번 수정 결과를 확인해주세요.'),{code:error.code});}
     finally{movingCodeNow_=false;if(currentCode===oldCode)loading=false;}
   }
   async function moveCurrentWorkOrder_(){return window.openMobileCodeSettings_?.();}
@@ -13864,6 +13881,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     button.hidden=true;
     if(!currentCode||codePending_||newOrderMode_||!window.AiselAccess?.isOwner||
        currentCode!==codeSettingsKey_||!codeCategory.value||!codeSeason.value)return;
+    if(capacityStops_.has(currentCode)){
+      correctionInput.value=currentCode;
+      codeSeason.disabled=codeCategory.disabled=correctionInput.disabled=true;
+      document.getElementById('mobileCodeHelp').textContent='품번 변경이 중단됐습니다.';
+      codeSettingsStatus.textContent=capacityError_(currentCode).message;
+      return;
+    }
     const selected=CATS[Number(codeCategory.value)];
     const [,season,category]=currentCode.split('-');
     if(!selected||!season||!category)return;
@@ -13878,7 +13902,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(codeSettingsFlight_||correctionFlight_)return;
     codeSeason.innerHTML=document.getElementById('season').innerHTML;codeCategory.innerHTML=catSel.innerHTML;
     codeSeason.value=document.getElementById('season').value;codeCategory.value=String(window.AiselEditorValues.categoryIndex(catSel.value));if(codePending_||!currentCode){codeCategory.prepend(new Option('카테고리 선택',''));codeCategory.value='';}
-    codeSettingsKey_=currentCode;codeSeason.disabled=false;codeCategory.disabled=false;
+    codeSettingsKey_=currentCode;codeSeason.disabled=codeCategory.disabled=correctionInput.disabled=false;
     correctionInput.value=currentCode||'';document.getElementById('codeCorrectionLabel').hidden=!currentCode||codePending_;
     codeSettingsStatus.textContent='';
     document.getElementById('mobileCodeHelp').textContent=codePending_?'시즌과 카테고리를 선택하면 품번이 생성됩니다.':'시즌·카테고리를 바꾸면 품번도 함께 변경됩니다. 사용 중인 번호는 건너뜁니다.';
