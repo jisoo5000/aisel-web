@@ -5837,6 +5837,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(currentCode!==code)throw Error('열린 작지가 바뀌었습니다. 현재 작지에서 다시 선택해주세요.');
     if(loading)throw Error('품번 처리 후 내용을 불러오는 중입니다. 잠시 뒤 확인해주세요.');
   }
+  function nextCorrectionCode_(taken){
+    const parts=taken.split('-');
+    const next=Math.max(Number(parts.pop())+1,maxUsedSeqFromData_()+1);
+    if(!Number.isSafeInteger(next)||next>999999)throw Error('사용 가능한 순번을 확인해주세요.');
+    return parts.join('-')+'-'+String(next).padStart(3,'0');
+  }
   function saveClassification_(){
     if(classificationFlight_)return classificationFlight_;
     if(loading)return Promise.reject(Error('작지를 불러온 뒤 다시 선택해주세요.'));
@@ -5862,7 +5868,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
             seasonField.value=lastSavedState_?.season??seasonField.value;
             throw Error('대표자 계정에서 카테고리와 품번을 함께 변경해주세요.');
           }
-          autoPrice_();
+          // The index can rule out an occupied number, never authorize a move.
+          // Avoid a full correction transaction just to discover an obvious collision.
+          if(typeof isCodeTaken_==='function'&&isCodeTaken_(target))target=nextCorrectionCode_(target);
+          if(String(lastSavedState_?.cat)!==selectedCat||lastSavedState_?.season!==selectedSeason)autoPrice_(false);
           for(let attempt=0;;attempt++){
             if(currentCode!==oldCode||catSel.value!==selectedCat||seasonField.value!==selectedSeason)throw Error('변경 중인 작지를 다시 확인해주세요.');
             try{await correctWorkorderCode_(target,oldCode);break;}
@@ -5870,8 +5879,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
               if(error.code!=='code_taken'||attempt>=9)throw error;
               // The correction transaction is the authority: never attach or
               // reserve a new workorder over another record.
-              const next=Math.max(Number(target.split('-').at(-1))+1,maxUsedSeqFromData_()+1);
-              target='AS-'+selectedSeason+'-'+currentCat().code+'-'+String(next).padStart(3,'0');
+              target=nextCorrectionCode_(target);
             }
           }
           await waitForClassificationLoad_(currentCode);
@@ -5907,7 +5915,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   // ---------- v273: 분류 변경도 서버 품번 정정으로 연결 정보를 함께 유지 ----------
   function proposedCodeForCurrentCat_(){
     const c = currentCat();
-    const seq = String(num($("#seq").value) || 0).padStart(3, "0");
+    // An existing workorder's key is authoritative even if its seq field is empty.
+    const seq = currentCode?.split('-').at(-1) || String(num($("#seq").value) || 0).padStart(3, "0");
     return `AS-${$("#season").value}-${c.code}-${seq}`;
   }
   function refreshMoveCodeBtn_(){
@@ -5923,12 +5932,29 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const retryKey='aisel.code-correction:'+window.AiselAccess.session.uid+':'+oldCode+':'+newCode;let requestId;try{requestId=sessionStorage.getItem(retryKey);}catch(_){}requestId=requestId||crypto.randomUUID();try{sessionStorage.setItem(retryKey,requestId);}catch(_){}const expectedUpdatedAt=Number(lastSavedState_?.updatedAt||0);
     clearTimeout(saveT);saveT=null;movingCodeNow_=true;loading=true;
     try{
-      let result;try{result=await window.AiselAccess.request('correctWorkorderCode',{oldCode,newCode,expectedUpdatedAt,requestId});}catch(error){const resolved=await window.AiselAccess.request('resolveWorkorderCode',{code:oldCode}).catch(()=>null);if(resolved?.code===newCode)result=resolved;else throw error;}
+      let result;
+      try{result=await window.AiselAccess.request('correctWorkorderCode',{oldCode,newCode,expectedUpdatedAt,requestId});}
+      catch(error){
+        if(error.code==='code_taken')throw error;
+        const resolved=await window.AiselAccess.request('resolveWorkorderCode',{code:oldCode}).catch(()=>null);
+        if(resolved?.code===newCode)result=resolved;else throw error;
+      }
+      if(currentCode!==oldCode||result?.code!==newCode)throw Error('작업지시서가 바뀌었습니다. 목록에서 품번을 확인해주세요.');
       if(woRef&&woListener)woRef.off('value',woListener);woRef=null;woListener=null;currentCode=null;
       attachWoRef(result.code);document.getElementById('codeView').textContent=result.code;try{sessionStorage.removeItem(retryKey);}catch(_){}
       window.dispatchEvent(new CustomEvent('aisel-access-workorders-changed'));
-      if(appRoute_.view==='editor'){appRoute_={...appRoute_,code:result.code};const url=new URL(location.href);url.hash='workorder='+encodeURIComponent(result.code);history.replaceState({...history.state,...appRoute_},'',url);}
-    }catch(error){const labels={code_taken:'이미 사용 중인 품번입니다.',workorder_changed:'다른 곳에서 수정됐습니다. 최신 내용을 확인하고 다시 시도해주세요.',invalid_code:'품번 형식을 확인해주세요.',permission_denied:'대표자 계정에서 품번을 정정해주세요.'};throw Object.assign(Error(labels[error.code]||error.message||'품번 수정 결과를 확인해주세요.'),{code:error.code});}
+      // Deep links opened by the unified app do not set the legacy editor route.
+      const unified=history.state?.aiselUnified&&history.state.view==='editor';
+      if(unified||appRoute_.view==='editor'){
+        if(appRoute_.view==='editor')appRoute_={...appRoute_,code:result.code};
+        const url=new URL(location.href);
+        if(url.searchParams.get('reviewCode')===oldCode)url.searchParams.delete('reviewCode');
+        if(url.searchParams.get('code')===oldCode)url.searchParams.set('code',result.code);
+        url.hash='workorder='+encodeURIComponent(result.code);
+        const state=unified?{...history.state,code:result.code}:{...history.state,...appRoute_};
+        history.replaceState(state,'',url);
+      }
+    }catch(error){const labels={code_correction_busy:'다른 저장과 겹쳤습니다. 잠시 후 품번 변경을 다시 눌러주세요.',code_correction_timeout:'품번 변경 시간이 초과됐습니다. 다시 열어 품번을 확인해주세요.',code_correction_too_large:'서버 용량 제한으로 품번을 옮기지 못했습니다. 관리자에게 알려주세요.',code_correction_write_failed:'서버에서 품번 변경을 거절했습니다. 관리자에게 알려주세요.',code_taken:'이미 사용 중인 품번입니다.',workorder_changed:'다른 곳에서 수정됐습니다. 최신 내용을 확인하고 다시 시도해주세요.',invalid_code:'품번 형식을 확인해주세요.',permission_denied:'대표자 계정에서 품번을 정정해주세요.'};throw Object.assign(Error(labels[error.code]||error.message||'품번 수정 결과를 확인해주세요.'),{code:error.code});}
     finally{movingCodeNow_=false;if(currentCode===oldCode)loading=false;}
   }
   async function moveCurrentWorkOrder_(){return window.openMobileCodeSettings_?.();}
@@ -13826,24 +13852,61 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 
   // v116: mobile settings live beside the printed code; stored codes stay stable.
   const codeSettings=document.createElement('dialog');codeSettings.id='mobileCodeSettings';codeSettings.className='noprint';
-  codeSettings.innerHTML='<form method="dialog"><h3>품번 설정</h3><p id="mobileCodeHelp"></p><div class="code-settings-grid"><label>시즌<select id="mobileCodeSeason"></select></label><label>카테고리<select id="mobileCodeCategory"></select></label></div><label id="codeCorrectionLabel">품번<input id="codeCorrectionInput" autocomplete="off" spellcheck="false" aria-label="품번 정정"></label><p id="codeSettingsStatus" role="status"></p><div class="code-settings-actions"><button id="codeSettingsClose" type="submit" class="btn">닫기</button></div></form>';
+  codeSettings.innerHTML='<form method="dialog"><h3>품번 설정</h3><p id="mobileCodeHelp"></p><div class="code-settings-grid"><label>시즌<select id="mobileCodeSeason"></select></label><label>카테고리<select id="mobileCodeCategory"></select></label></div><label id="codeCorrectionLabel">품번<input id="codeCorrectionInput" autocomplete="off" spellcheck="false" aria-label="품번 정정"></label><p id="codeSettingsStatus" role="status"></p><div class="code-settings-actions" style="flex-wrap:wrap"><button type="button" class="btn" id="codeSettingsRepair" style="height:auto;white-space:normal" hidden>품번 변경</button><button id="codeSettingsClose" type="submit" class="btn">닫기</button></div></form>';
   document.body.appendChild(codeSettings);
   const codeSeason=document.getElementById('mobileCodeSeason'),codeCategory=document.getElementById('mobileCodeCategory'),correctionInput=document.getElementById('codeCorrectionInput'),codeSettingsStatus=document.getElementById('codeSettingsStatus');
   let codeSettingsFlight_=null,codeSettingsKey_='';
+  // A previous save may have persisted the category but not the code.
+  // Selecting an already-selected option does not fire a change event.
+  function showCodeRepair_(explain=false){
+    const button=document.getElementById('codeSettingsRepair');
+    if(!button)return;
+    button.hidden=true;
+    if(!currentCode||codePending_||newOrderMode_||!window.AiselAccess?.isOwner||
+       currentCode!==codeSettingsKey_||!codeCategory.value||!codeSeason.value)return;
+    const selected=CATS[Number(codeCategory.value)];
+    const [,season,category]=currentCode.split('-');
+    if(!selected||!season||!category)return;
+    const existing=CATS.findIndex(item=>item.code===category);
+    const same=category===selected.code||window.AiselEditorValues.categoryIndex(existing)===Number(codeCategory.value);
+    if(season===codeSeason.value&&same)return;
+    button.hidden=false;
+    button.textContent=same?'시즌에 맞게 품번 변경':selected.name+' 품번으로 변경';
+    if(explain)codeSettingsStatus.textContent='현재 품번과 선택한 분류가 다릅니다. 변경을 누르면 사용 가능한 품번을 확인합니다.';
+  }
   function openMobileCodeSettings_(){
+    if(codeSettingsFlight_||correctionFlight_)return;
     codeSeason.innerHTML=document.getElementById('season').innerHTML;codeCategory.innerHTML=catSel.innerHTML;
     codeSeason.value=document.getElementById('season').value;codeCategory.value=String(window.AiselEditorValues.categoryIndex(catSel.value));if(codePending_||!currentCode){codeCategory.prepend(new Option('카테고리 선택',''));codeCategory.value='';}
     codeSettingsKey_=currentCode;codeSeason.disabled=false;codeCategory.disabled=false;
     correctionInput.value=currentCode||'';document.getElementById('codeCorrectionLabel').hidden=!currentCode||codePending_;
     codeSettingsStatus.textContent='';
     document.getElementById('mobileCodeHelp').textContent=codePending_?'시즌과 카테고리를 선택하면 품번이 생성됩니다.':'시즌·카테고리를 바꾸면 품번도 함께 변경됩니다. 사용 중인 번호는 건너뜁니다.';
+    showCodeRepair_(true);
     if(!codeSettings.open){if(codeSettings.showModal)codeSettings.showModal();else codeSettings.setAttribute('open','');}
   }
   window.openMobileCodeSettings_=openMobileCodeSettings_;
+  // Optional deep link for review only. No changes without an owner's action.
+  let reviewCodeOnce_=new URLSearchParams(window.AiselInitialLocation?.search||'').get('reviewCode');
+  window.addEventListener('aisel-workorder-loaded',event=>{
+    const code=event.detail?.code;
+    if(!reviewCodeOnce_||reviewCodeOnce_!==code||!window.AiselAccess?.isOwner)return;
+    reviewCodeOnce_=null;
+    setTimeout(()=>{
+      if(currentCode!==code||loading||!lastSavedState_||codePending_||newOrderMode_||codeSettings.open)return;
+      if(isViewVisible_('editorView')&&currentCat()&&proposedCodeForCurrentCat_()!==code)openMobileCodeSettings_();
+    },0);
+  });
   async function commitClassification_(){
-    if(codeSettingsFlight_||loading||(initialCreationWrite_&&initialCreationRef_===woRef))return;
+    if(codeSettingsFlight_)return codeSettingsFlight_;
+    if(loading||(initialCreationWrite_&&initialCreationRef_===woRef)){
+      codeSettingsStatus.textContent='작업지시서를 불러온 뒤 다시 선택해주세요.';
+      showCodeRepair_();return false;
+    }
     if(!codeCategory.value){codeSettingsStatus.textContent='카테고리를 선택해주세요.';return;}
-    if(currentCode!==codeSettingsKey_&&codeSettingsKey_)return;
+    if(currentCode!==codeSettingsKey_&&codeSettingsKey_){
+      codeSettingsStatus.textContent='열린 작지가 바뀌었습니다. 닫고 다시 확인해주세요.';return false;
+    }
     const task=(async()=>{
       codeSettingsStatus.textContent='카테고리와 품번 저장 중';
       catSel.value=codeCategory.value;document.getElementById('season').value=codeSeason.value;
@@ -13861,8 +13924,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         return false;
       }
     })();
+    const repair=document.getElementById('codeSettingsRepair');
+    if(repair)repair.hidden=true;
     codeSettingsFlight_=task;codeSeason.disabled=codeCategory.disabled=correctionInput.disabled=true;
-    try{return await task;}finally{codeSettingsFlight_=null;codeSeason.disabled=codeCategory.disabled=correctionInput.disabled=false;}
+    try{return await task;}finally{
+      codeSettingsFlight_=null;codeSeason.disabled=codeCategory.disabled=correctionInput.disabled=false;
+      if(repair)showCodeRepair_();
+    }
   }
   codeSeason.addEventListener('change',commitClassification_);codeCategory.addEventListener('change',commitClassification_);
   async function commitCodeCorrection_(){
@@ -13870,9 +13938,18 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const value=correctionInput.value.trim().toUpperCase();if(!value||value===currentCode)return true;
     if(!window.AiselEditorValues.validCode(value)){codeSettingsStatus.textContent='품번 형식을 확인해주세요. 예: AS-26F-BL-036';return false;}
     codeSettingsStatus.textContent='품번 정정 중';
-    try{await correctWorkorderCode_(value);codeSettingsKey_=currentCode;correctionInput.value=currentCode;codeSettingsStatus.textContent='품번이 수정됐습니다';return true;}catch(error){codeSettingsStatus.textContent=error.message||'품번 수정에 실패했습니다';return false;}
+    if(codeSettingsKey_!==currentCode||loading){codeSettingsStatus.textContent='현재 작업지시서를 다시 확인해주세요.';return false;}
+    try{await correctWorkorderCode_(value);codeSettingsKey_=currentCode;correctionInput.value=currentCode;codeSettingsStatus.textContent='품번이 수정됐습니다';return true;}catch(error){codeSettingsStatus.textContent=error.message||'품번 수정에 실패했습니다';return false;}finally{showCodeRepair_();}
   }
   let correctionFlight_=null;
+  document.getElementById('codeSettingsRepair').addEventListener('click',()=>{
+    if(correctionFlight_||codeSettingsFlight_)return;
+    if(correctionInput.value.trim().toUpperCase()!==currentCode){
+      codeSettingsStatus.textContent='직접 입력한 품번을 먼저 확인해주세요.';return;
+    }
+    void commitClassification_();
+  });
+  codeSettings.addEventListener('cancel',event=>{if(codeSettingsFlight_||correctionFlight_)event.preventDefault();});
   const correctOnce=()=>correctionFlight_||(correctionFlight_=commitCodeCorrection_().finally(()=>{correctionFlight_=null;}));
   correctionInput.addEventListener('change',()=>{void correctOnce();});
   correctionInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();void correctOnce();}});
