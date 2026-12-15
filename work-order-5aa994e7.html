@@ -5322,6 +5322,20 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
      이제 목록이 바뀔 때마다(woIndexRoot 값이 새로 올 때마다) 다시 확인합니다.
      이미 올라간 사진은 shareThumbSigCache_ 가 걸러주므로 다시 올리지 않고,
      겹쳐 돌지 않도록(재진입 방지) + 너무 자주 돌지 않도록(최소 간격) 만 지킵니다. */
+  // Reuse the two authorized realtime snapshots. Never infer missing rows
+  // from an API fallback, a partial staff list, or a cancelled subscription.
+  let shareBackfillSnap_=null, shareBackfillTimer_=null;
+  function dropShareSnapshot_(){
+    shareBackfillSnap_=null;
+    clearTimeout(shareBackfillTimer_);shareBackfillTimer_=null;
+    shareBackfillLastRun_=0;
+    for(const code of Object.keys(shareThumbSigCache_))delete shareThumbSigCache_[code];
+  }
+  function receiveShareSnapshot_(snapshot){
+    const first=!shareBackfillSnap_;
+    shareBackfillSnap_=snapshot;
+    if(first&&liveIndexDelivered_)backfillShare_();
+  }
   let shareBackfillRunning_ = false;
   let shareBackfillLastRun_ = 0;
   const SHARE_BACKFILL_MIN_GAP_MS = 5000;
@@ -5346,13 +5360,17 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   }
   async function runShareBackfill_(){
     if(shareBackfillRunning_) return;
-    if(Date.now() - shareBackfillLastRun_ < SHARE_BACKFILL_MIN_GAP_MS) return;
+    if(!liveIndexDelivered_||!shareBackfillSnap_||window.AiselAccess.ownOnly)return;
+    const wait=SHARE_BACKFILL_MIN_GAP_MS-(Date.now()-shareBackfillLastRun_);
+    if(wait>0){
+      if(!shareBackfillTimer_)shareBackfillTimer_=setTimeout(()=>{shareBackfillTimer_=null;backfillShare_();},wait);
+      return;
+    }
     shareBackfillRunning_ = true;
     shareBackfillLastRun_ = Date.now();
     try{
-      const [snap, indexSnap] = await Promise.all([woShareRoot.once("value"), woIndexRoot.once("value")]);
-      const have = snap.val() || {};
-      const mine = indexSnap.val() || {};
+      const have=shareBackfillSnap_.val()||{};
+      const mine=authorizedIndexRecords_;
       const updates = {};
       Object.keys(have).forEach(code=>{
         // 이미 올려둔 사진은 다시 올리지 않도록 기억해 둡니다
@@ -5834,11 +5852,27 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   }
 
   let classificationFlight_=null;
-  // A size rejection happens before the write. Do not repeat a full database
-  // read when the dialog closes or reopens. A fresh page after a release resets it.
-  const capacityStops_=new Set();
+  // A definitive byte-limit rejection should survive reopening this page.
+  // Store only a short expiry, scoped to the signed-in user's existing key.
+  const capacityStops_={
+    stops:new Map(),
+    key(code){return 'aisel.correction.limit.v1:'+String(window.AiselAccess?.session?.uid||'')+':'+code;},
+    has(code){
+      const key=this.key(code);let until=this.stops.get(key)||0;
+      try{until=Math.max(until,Number(window.localStorage?.getItem(key))||0);}catch(_){}
+      if(until>Date.now()&&until<=Date.now()+3600000)return true;
+      this.stops.delete(key);
+      if(until)try{window.localStorage?.removeItem(key);}catch(_){}
+      return false;
+    },
+    add(code){
+      const key=this.key(code),until=Date.now()+3600000;
+      this.stops.set(key,until);
+      try{window.localStorage?.setItem(key,String(until));}catch(_){}
+    }
+  };
   function capacityError_(code){
-    return Object.assign(Error('품번은 '+code+' 그대로입니다. 서버가 한 번에 처리할 수 있는 자료 크기를 넘었습니다. 서버 수정 후 이 페이지를 새로 열어주세요.'),{code:'code_correction_too_large'});
+    return Object.assign(Error('품번은 '+code+' 그대로입니다. 서버가 한 번에 처리할 수 있는 자료 크기를 넘었습니다. 서버 수정 후 다시 열어주세요. 반복 요청은 최대 1시간 동안 중단됩니다.'),{code:'code_correction_too_large'});
   }
   async function waitForClassificationLoad_(code){
     for(let i=0;loading&&currentCode===code&&i<200;i++)await new Promise(resolve=>setTimeout(resolve,50));
@@ -12868,6 +12902,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const scope=session?session.uid+':'+!!session.permissions?.ownOnly+':'+!!session.legacy:'';
     if(scope===accessIndexScope_)return;accessIndexScope_=scope;weeklyLedger_.reset();
     personalProductionOrders_=null;productionAssigneeUid_='';
+    dropShareSnapshot_();
     accessIndexEpoch_++;accessIndexFlight_=null;assignmentRefreshedAt_=0;liveIndexDelivered_=false;authorizedIndexRecords_={};workorderAssignments_={};
     document.body.dataset.aiselAccess=!session?'pending':session.permissions?.ownOnly?'restricted':'ready';
     allWorkOrders={};lastGallerySig_=null;window.AiselWorkorderListFilters?.set?.({});renderGallery();
@@ -12886,7 +12921,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   // live snapshots (including an empty one) always remain authoritative.
   window.AiselAccess.watchLegacy(woIndexRoot,"value",snapshot=>{
     liveIndexDelivered_=true;acceptAuthorizedWorkorderIndex_(snapshot);
-  });
+  },()=>{liveIndexDelivered_=false;dropShareSnapshot_();});
+  window.AiselAccess.watchLegacy(woShareRoot,"value",receiveShareSnapshot_,dropShareSnapshot_);
   // The open document already receives live edits. Poll only its assignment
   // while editing; reload the list on return, changes, or a failed check.
   let editorAccessFlight_ = null;
@@ -17294,32 +17330,50 @@ function sync(code,revision,options={}){
  running.set(code,job);return job.promise;
 }
 api.sync=sync;
-async function reconcile(){
+async function reconcile(batch){
  const ctx=connection(),{db,rows,meta}=ctx;
  const [indexSnap,rowSnap,receiptSnap]=await Promise.all([db.ref("workorderIndex").once("value"),rows.once("value"),meta.child("sources").once("value")]);
  if(!signedIn(ctx))return;
+ if(batch!==sheetBatch_)return;
  const all=indexSnap.val()||{},existing=rowSnap.val()||{},receipts=receiptSnap.val()||{};
+ // Firebase also emits child_added for every known row on startup. Hold
+ // only the small signatures until the matching initial events arrive.
+ for(const [code,value] of Object.entries(all))batch.initial.set(code,fingerprint(value));
  const codes=Object.keys(all).filter(code=>!currentReceipt(ctx,all[code],existing[code],receipts[code],all[code]?.updatedAt));
- for(let i=0;i<codes.length;i+=3)await Promise.all(codes.slice(i,i+3).map(code=>sync(code,all[code]?.updatedAt,{incremental:true,indexSignature:fingerprint(all[code])})));
+ for(let i=0;i<codes.length&&batch===sheetBatch_;i+=3)await Promise.all(codes.slice(i,i+3).map(code=>sync(code,all[code]?.updatedAt,{incremental:true,indexSignature:fingerprint(all[code])})));
  // Recheck each orphan's current index so a concurrent restore is preserved.
  const orphans=[...new Set([...Object.keys(existing),...Object.keys(receipts)])].filter(code=>!all[code]);
- for(let i=0;i<orphans.length;i+=3)await Promise.all(orphans.slice(i,i+3).map(code=>sync(code,undefined,{incremental:true,indexSignature:"removed"})));
+ for(let i=0;i<orphans.length&&batch===sheetBatch_;i+=3)await Promise.all(orphans.slice(i,i+3).map(code=>sync(code,undefined,{incremental:true,indexSignature:"removed"})));
 }
-let reconciledApp=null,reconciledUid;
+let sheetBatch_=null;
 function onAuthChange(){
- if(!root.AiselAccess?.session?.active||root.AiselAccess.ownOnly)return;
- const app=authenticatedApp()||canonicalApp,uid=app.auth().currentUser?.uid||null;
- if(reconciledApp===app&&reconciledUid===uid)return;
- reconciledApp=app;reconciledUid=uid;
- return reconcile().catch(err=>{
-  if(reconciledApp===app&&reconciledUid===uid)reconciledApp=null;
+ const session=root.AiselAccess?.session;
+ if(!session?.active||root.AiselAccess.ownOnly){sheetBatch_=null;return;}
+ const {app,uid}=connection();
+ const scope=JSON.stringify([session.uid,session.role,session.revision,session.credentialVersion,root.AiselAccess.generation]);
+ if(sheetBatch_&&sheetBatch_.app===app&&sheetBatch_.uid===uid&&sheetBatch_.scope===scope)return sheetBatch_.ready;
+ const batch=sheetBatch_={app,uid,scope,initial:new Map()};
+ batch.ready=reconcile(batch).catch(err=>{
+  if(sheetBatch_===batch)sheetBatch_=null;
   show("시트 초기 연동 실패 · 작지를 다시 열면 재시도합니다.");console.error(err);
  });
+ return batch.ready;
 }
 sameProjectApps.forEach(app=>app.auth().onAuthStateChanged(onAuthChange));
 root.AiselAccess?.subscribe(onAuthChange);
-function onIndexChange(snap){return sync(snap.key,snap.val()?.updatedAt,{incremental:true,indexSignature:snap.val()==null?"removed":fingerprint(snap.val())});}
-root.AiselAccess.watchLegacy(canonicalApp.database().ref("workorderIndex"),"child_added",onIndexChange);
+async function onIndexChange(snap,added=false){
+ const batch=sheetBatch_,code=snap.key,value=snap.val(),sig=value==null?"removed":fingerprint(value);
+ if(batch){
+  await batch.ready;
+  if(batch!==sheetBatch_)return;
+  const same=added&&batch.initial.get(code)===sig;
+  batch.initial.delete(code);
+  if(same)return;
+ }
+ if(!root.AiselAccess?.session?.active||root.AiselAccess.ownOnly)return;
+ return sync(code,value?.updatedAt,{incremental:true,indexSignature:sig});
+}
+root.AiselAccess.watchLegacy(canonicalApp.database().ref("workorderIndex"),"child_added",snap=>onIndexChange(snap,true));
 root.AiselAccess.watchLegacy(canonicalApp.database().ref("workorderIndex"),"child_changed",onIndexChange);
 root.AiselAccess.watchLegacy(canonicalApp.database().ref("workorderIndex"),"child_removed",onIndexChange);
 })(typeof globalThis!=="undefined"?globalThis:this);
