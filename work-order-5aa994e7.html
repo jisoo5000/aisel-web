@@ -261,7 +261,7 @@ html[data-app-edition="staff"] :is(#salesView,#designMeetingView,#referenceColle
 <link rel="preload" as="script" href="unified-app.js?v=retire-status-261215">
 <link rel="preload" as="script" href="design-meeting.js?v=app-speed-20261116">
 <link rel="preload" as="script" href="reference-collection.js?v=quick-save-mobile-261124">
-<link rel="preload" as="style" href="workorder-screen.css?v=cafe24-toolbar-20261126">
+<link rel="preload" as="style" href="workorder-screen.css?v=first-name-261221b">
 <link rel="preload" as="style" href="unified-app.css?v=title-navigation-20261112">
 <link rel="preload" as="style" href="aisel-list-controls.css?v=gallery-tones-261211">
 <script id="aisel-ipad-layout-mode">
@@ -3719,7 +3719,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
        뜨는 다른 경고(setCodeChangeNotice_)가 이 자리를 그대로 씁니다. -->
   <div class="code-pending-hint" id="codePendingHint"></div>
   <div class="editor-mobile-head noprint">
-    <div class="editor-mobile-title"><span class="editor-identity-label">품명</span><strong id="mobileProductName" role="button" tabindex="0" aria-label="품명 수정">작업지시서</strong><span id="firstProductName" class="noprint" hidden><small>처음 이름</small><span></span></span><button type="button" id="deleteBtn" class="noprint ref-icon-btn" title="작업지시서 삭제" aria-label="작업지시서 삭제"><svg class="ref-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span>삭제</span></button></div>
+    <div class="editor-mobile-title"><span class="editor-identity-label">품명</span><strong id="mobileProductName" role="button" tabindex="0" aria-label="품명 수정">작업지시서</strong><button type="button" id="deleteBtn" class="noprint ref-icon-btn" title="작업지시서 삭제" aria-label="작업지시서 삭제"><svg class="ref-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span>삭제</span></button></div>
   <section id="nameReviewPanel" class="noprint" aria-label="상품명 확정과 변경 이력" hidden></section>
     <div class="editor-mobile-caption"><span class="editor-identity-label">품번</span><span id="mobileProductCode" role="button" tabindex="0" aria-label="카테고리 수정"></span></div>
   </div>
@@ -13879,9 +13879,20 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     return '';
   }
   function renderFirstProductName_(){
-    const tag=document.getElementById('firstProductName');
-    if(!tag)return;
     const first=firstProductName_(meetingJournal_,nameReviewState_);
+    let tag=document.getElementById('firstProductName');
+    if(!tag){
+      const name=document.getElementById('mobileProductName');
+      if(!first||!name)return;
+      tag=document.createElement('span');
+      tag.id='firstProductName';
+      tag.className='noprint';
+      const caption=document.createElement('small');
+      caption.textContent='처음 이름';
+      tag.append(caption,document.createElement('span'));
+      const input=document.querySelector('.editor-mobile-title .mobile-title-input');
+      (input||name).after(tag);
+    }
     if(tag.lastElementChild.textContent!==first)tag.lastElementChild.textContent=first;
     tag.title=first;
     tag.hidden=!first;
@@ -19362,7 +19373,7 @@ window.AiselUnifiedAdapter={
 <script src="staff-personal-work.js?v=personal-work-261203"></script>
 <script src="unified-app.js?v=retire-status-261215"></script>
 
-<link rel="stylesheet" href="workorder-screen.css?v=cafe24-toolbar-20261126" media="screen">
+<link rel="stylesheet" href="workorder-screen.css?v=first-name-261221b" media="screen">
 <link rel="stylesheet" href="unified-app.css?v=title-navigation-20261112">
 <link rel="stylesheet" href="aisel-list-controls.css?v=gallery-tones-261211" media="screen">
 
@@ -19438,19 +19449,6 @@ window.AiselUnifiedAdapter={
  html:root body #editorView #deleteBtn {display:inline-flex;position:static;align-items:center;justify-content:center;flex:0 0 30px;width:30px;min-width:30px;height:32px;min-height:32px;padding:0;border:1px solid #dfe1e4;border-radius:4px;background:white;color:inherit}
  html:root body #editorView #deleteBtn svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  html:root body #editorView .editor-mobile-head #refPanel {width:max-content}
- html:root body #editorView .editor-mobile-head .editor-mobile-title:has(>#firstProductName:not([hidden])) {
-   grid-template-columns:var(--aisel-identity-label-width,24px) minmax(0,1fr) minmax(0,clamp(72px,27%,126px)) auto!important;
-   align-items:center;
- }
- html:root body #editorView .editor-mobile-head #firstProductName:not([hidden]) {
-   display:flex;flex-direction:column;justify-content:center;min-width:0;box-sizing:border-box;
-   grid-column:3;grid-row:1;padding:0 4px 0 6px;line-height:1.25;text-align:left;
-   color:#485563;word-break:keep-all;overflow-wrap:anywhere;
- }
- html:root body #editorView #firstProductName[hidden]{display:none!important}
- html:root body #editorView #firstProductName>small{font-size:10px!important;line-height:13px!important;font-weight:400;color:#687482}
- html:root body #editorView #firstProductName>span{font-size:12px!important;line-height:16px!important;font-weight:500;white-space:normal}
-
  html:root body #editorView .toolbar .tb-row #generateNameBtn {color:var(--aisel-ink);background:white;border-color:var(--aisel-line);padding:0 2px;font-size:12px!important;line-height:16px}
  </style>
 <script src="aisel-select.js?v=20261113"></script>
