@@ -313,8 +313,8 @@
     '#amNotePad *{box-sizing:border-box;min-width:0}#galleryView #amNotePad[hidden],#amNotePad [hidden]{display:none!important}',
     '#amNotePad .an-head,#amNotePad .an-meta,#amNotePad .an-footer,#amNotePad .an-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}',
     '#amNotePad .an-meta{justify-content:flex-start;gap:6px 12px}#amNotePad h2{font-size:16px;letter-spacing:-.03em;color:#252d38;margin:0;padding:0;display:block}',
-    '#amNotePad button,#amNotePad select,#amNotePad input{font:inherit;font-size:14px;color:#344352;background:#fff;border:1px solid #cfd7df;border-radius:6px;width:auto;max-width:100%;height:auto;min-height:35px;padding:6px 10px;cursor:pointer;line-height:1.4;margin:0}',
-    '#amNotePad button:disabled{opacity:.58;cursor:wait}#amNotePad select,#amNotePad option{font-size:15px;text-align:center;text-align-last:center;appearance:auto;padding:4px 8px;background-image:none}',
+    '#amNotePad button{font:inherit;font-size:14px;color:#344352;background:#fff;border:1px solid #cfd7df;border-radius:6px;width:auto;max-width:100%;height:auto;min-height:35px;padding:6px 10px;cursor:pointer;line-height:1.4;margin:0}',
+    '#amNotePad button:disabled{opacity:.58;cursor:wait}',
     '#amNotePad .an-main{color:#fff;background:#374c63;border-color:#374c63;font-weight:600;flex:none;padding-inline:16px}#amNotePad .an-link{background:#f0f4f8;font-weight:600;white-space:nowrap;flex:none}',
     '#amNotePad .an-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}#amNotePad .an-footer>span{flex:1 1 130px}#amNotePad small,#amNotePad .an-hint,#amNotePad .an-footer>span{font-size:13px;line-height:1.5;color:#576779;display:block}',
     '#amNotePad textarea{display:block;width:100%;max-width:100%;min-height:190px;height:clamp(208px,28vh,305px);resize:vertical;font:inherit;font-size:16px;line-height:1.65;letter-spacing:-.015em;background:#fbfcfd;color:#192832;padding:12px;text-align:left;border-radius:7px;border:1px solid #c9d3de;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}',
@@ -323,7 +323,12 @@
     '#amNotePad pre{padding:10px;background:#f5f7fa;color:#37485b;white-space:pre-wrap;font:inherit;font-size:14px;overflow-wrap:anywhere;margin:4px 0 6px;border-radius:6px}#amNotePad .an-chip{border-radius:4px;display:inline-block;color:#744e2e;background:#f9eddf;padding:1px 6px;font-size:12px;font-weight:600;margin-right:6px}',
     '#amNotePad .an-done{color:#346347;font-size:13px;font-weight:600}#amNotePad .an-close{background:transparent;border:0;font-size:13px;padding:4px 0 4px 8px}',
     '@media(max-width:560px){#galleryView #amNotePad{padding:8px 10px}#amNotePad textarea{padding:10px;min-height:206px}#amNotePad .an-head{gap:4px}#amNotePad .an-meta{gap:6px 8px}#amNotePad .an-meta>span{font-size:13px}}',
-    '#amNotePad .an-head>span{margin-left:auto;color:#526479;font-size:13px}#amNotePad .an-meta{gap:6px}#amNotePad .an-meta select{max-width:calc(100% - 146px);height:37px;flex:1 1 auto;font-size:14px;padding:3px 4px}#amNotePad .an-meta .an-calendar{width:37px;height:37px;padding:0;display:grid;place-items:center}#amNotePad #amAddProduct{height:37px;min-width:92px;border-color:#bfcddb;color:#2e455c}#amNotePad .an-meta input[type=date]{font-size:16px;flex-basis:100%;width:100%}',
+    '#amNotePad .an-head>span{margin-left:auto;color:#526479;font-size:13px}#amNotePad .an-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;position:relative}#amNotePad #amAddProduct{height:38px;min-width:94px;border-color:#bfcddb;color:#2e455c}#amNotePad .an-meta .an-calendar{width:100%;height:38px;padding:0 28px;position:relative;font-size:15px;font-weight:500;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}#amNotePad .an-calendar svg{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#50647a}#amNotePad .an-calendar[aria-expanded=true]{border-color:#71879e}',
+    '#amNotePad .an-month{position:absolute;z-index:105;left:0;top:calc(100% + 5px);width:min(100%,340px);background:#fff;border:1px solid #d4dce5;box-shadow:0 10px 30px #21334b21;padding:9px;border-radius:11px;max-height:min(74dvh,380px);overflow:auto;overscroll-behavior:contain}',
+    '#amNotePad .an-month-nav,#amNotePad .an-month-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}#amNotePad .an-month-nav strong{font-size:15px;font-weight:650;color:#25394f}#amNotePad .an-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;gap:2px;margin:4px 0 8px}#amNotePad .an-days>span{font-size:12px;line-height:28px;color:#667588}',
+    '#amNotePad .an-month button{min-height:34px;padding:0 6px;line-height:1;border:0;color:#334052;background:#fff;text-align:center;position:relative}#amNotePad .an-month-nav button{font-size:23px;width:36px}#amNotePad .an-days button{height:36px;font-size:14px;padding:0;font-variant-numeric:tabular-nums;width:100%}#amNotePad .an-month button:hover{background:#edf2f7}#amNotePad .an-days [aria-current=date]{box-shadow:inset 0 0 0 1px #8095a8}#amNotePad .an-days [aria-pressed=true]{color:white;background:#374c63}',
+    '#amNotePad .an-days button[data-saved]::after,#amNotePad .an-month-foot small::before{content:"";display:inline-block;width:4px;height:4px;background:currentColor;border-radius:50%}#amNotePad .an-days button[data-saved]::after{position:absolute;bottom:3px;left:calc(50% - 2px)}#amNotePad .an-month-foot{border-top:1px solid #e4e8ed;padding-top:6px}#amNotePad .an-month-foot small{padding-left:6px}#amNotePad .an-month-foot small::before{margin:0 6px 3px 0}#amNotePad .an-month-foot button{font-weight:600;padding:0 10px;background:#f0f4f8;color:#344d67}',
+    '@media(max-width:350px){#amNotePad .an-meta{gap:5px}#amNotePad .an-meta .an-calendar{padding:0 22px 0 4px;font-size:13px}#amNotePad .an-calendar svg{right:6px;width:15px}#amNotePad #amAddProduct{min-width:78px;padding-inline:6px}}',
     '#amNotePad #amNoteText{min-height:220px}#amNotePad details strong{display:block;margin:10px 0 3px;font-weight:600;font-size:14px}#amNotePad .an-chip[data-kind="샘플"]{background:#eef1f4;color:#455468}#amNotePad .an-chip[data-kind="발주 예정"]{background:#e5f1ed;color:#2d5c48}#amNotePad .an-items small{white-space:pre-line}#amNotePad .an-head>button{flex:none}',
     '@media print{#galleryView #amNotePad{display:none!important}}'
   ].join('\n');
@@ -331,8 +336,7 @@
   const padHead=element('div',undefined,'an-head'),padTitle=element('h2','회의 메모장'),padBody=element('div',undefined,'an-body');
   const padToggle=action('접기',()=>fold(!padBody.hidden),'an-close');
   padBody.id='amNoteBody';padToggle.setAttribute('aria-controls',padBody.id);
-  const padMeta=element('div',undefined,'an-meta'),dayMenu=element('select'),calendar=input('date',today()),staffName=element('span');
-  dayMenu.setAttribute('aria-label','메모 날짜');calendar.setAttribute('aria-label','다른 날짜');calendar.hidden=true;
+  const padMeta=element('div',undefined,'an-meta'),staffName=element('span');
   const padField=element('textarea');padField.id='amNoteText';padField.placeholder=padExample;padField.setAttribute('aria-label','제품별 회의 메모');
   const addProduct=action('＋ 새제품',()=>{
     if(!padCurrent(padUid,padDate)||writing)return;
@@ -345,13 +349,80 @@
     noteStatus('');storeDraft();
   },'an-link');
   addProduct.id='amAddProduct';
+  // One trigger and one calendar for the selected Korean business date.
+  const popup=element('div',undefined,'an-month');
+  popup.hidden=true;popup.id='amMeetingCalendar';popup.setAttribute('role','dialog');popup.setAttribute('aria-label','회의 날짜 선택');
+  const dateText=element('span');
+  let visibleMonth='';
+  function closeMonth(focus=false){
+    popup.hidden=true;calendarButton.setAttribute('aria-expanded','false');
+    if(focus)calendarButton.focus({preventScroll:true});
+  }
+  function chooseDay(day){
+    if(!padCurrent(padUid,padDate)||writing)return;
+    closeMonth(true);
+    if(day!==padDate)void selectDate(day);
+  }
   const calendarButton=action('',()=>{
-    if(writing)return;
-    if(!calendar.hidden){calendar.hidden=true;return;}
-    calendar.hidden=false;calendar.focus();
-    try{calendar.showPicker?.();}catch{}
+    if(!padCurrent(padUid,padDate)||writing)return;
+    if(!popup.hidden){closeMonth(true);return;}
+    popup.hidden=false;calendarButton.setAttribute('aria-expanded','true');
+    drawMonth(padDate.slice(0,7),padDate);
   },'an-calendar');
-  calendarButton.setAttribute('aria-label','달력에서 날짜 선택');calendarButton.title='달력에서 날짜 선택';
+  calendarButton.id='amMeetingDate';
+  calendarButton.setAttribute('aria-haspopup','dialog');calendarButton.setAttribute('aria-expanded','false');
+  calendarButton.setAttribute('aria-controls',popup.id);calendarButton.append(dateText);
+  const ymd=d=>d.toISOString().slice(0,10);
+  const utc=day=>new Date(day+'T12:00:00Z');
+  function changeMonth(offset){
+    const d=utc(visibleMonth+'-01');
+    d.setUTCMonth(d.getUTCMonth()+offset);
+    if(d.getUTCFullYear()<1||d.getUTCFullYear()>9999)return;
+    const next=ymd(d).slice(0,7);
+    drawMonth(next,next+'-01');
+  }
+  function drawMonth(month,focusDay){
+    visibleMonth=month;
+    const first=utc(month+'-01'),last=utc(month+'-01'),todayDate=today();
+    last.setUTCMonth(last.getUTCMonth()+1,0);
+    const nav=element('div',undefined,'an-month-nav'),grid=element('div',undefined,'an-days'),foot=element('div',undefined,'an-month-foot');
+    const back=action('‹',()=>changeMonth(-1)),next=action('›',()=>changeMonth(1));
+    back.setAttribute('aria-label','이전 달');next.setAttribute('aria-label','다음 달');
+    const heading=element('strong',first.getUTCFullYear()+'년 '+(first.getUTCMonth()+1)+'월');
+    heading.setAttribute('aria-live','polite');nav.append(back,heading,next);
+    for(const day of '일월화수목금토')grid.append(element('span',day));
+    const saved=new Set(days);
+    for(let i=1;i<=last.getUTCDate();i++){
+      const key=month+'-'+String(i).padStart(2,'0'),button=action(String(i),()=>chooseDay(key));
+      if(i===1)button.style.gridColumnStart=String(first.getUTCDay()+1);
+      button.dataset.day=key;button.setAttribute('aria-pressed',String(key===padDate));
+      button.setAttribute('aria-label',key+(saved.has(key)?' 메모 있음':''));
+      if(key===todayDate)button.setAttribute('aria-current','date');
+      if(saved.has(key))button.dataset.saved='1';
+      grid.append(button);
+    }
+    foot.append(element('small','저장한 메모'),action('오늘',()=>chooseDay(today())));
+    popup.replaceChildren(nav,grid,foot);
+    if(focusDay)grid.querySelector('[data-day="'+focusDay+'"]')?.focus({preventScroll:true});
+  }
+  function updateCalendar(){
+    dateText.textContent=padDate;
+    calendarButton.setAttribute('aria-label','메모 날짜 '+padDate);
+    if(!popup.hidden)drawMonth(visibleMonth,document.activeElement?.dataset.day);
+  }
+  popup.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMonth(true);return;}
+    const offset=({ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7})[e.key],key=e.target.dataset.day;
+    if(!offset||!key)return;
+    e.preventDefault();e.stopPropagation();
+    const d=utc(key);d.setUTCDate(d.getUTCDate()+offset);
+    if(d.getUTCFullYear()>=1&&d.getUTCFullYear()<=9999)drawMonth(ymd(d).slice(0,7),ymd(d));
+  });
+  function closeOutside(e){
+    if(!popup.hidden&&!calendarButton.contains(e.target)&&!popup.contains(e.target))closeMonth();
+  }
+  document.addEventListener('pointerdown',closeOutside,true);
+  document.addEventListener('focusin',closeOutside,true);
   const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
   for(const [key,v] of Object.entries({width:18,height:18,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))icon.setAttribute(key,v);
   const path=document.createElementNS(icon.namespaceURI,'path');
@@ -366,7 +437,7 @@
     element('small','공장이 정해지면 제품명 옆에 적거나 별도 줄에 ‘공장 월드’처럼 적으세요. 같은 공장 제품은 맨 위에 <월드> 한 번이면 됩니다. <공장 미정>으로 묶음을 끝낼 수 있어요.'),
     element('small','‘아.검 1.2×15장씩’처럼 줄여 쓴 수량은 원문을 보고 확인해 주세요. 재샘은 수량을 자동으로 넣지 않습니다.'));
   const savePad=action('메모 저장',savePage,'an-main');status.setAttribute('role','status');
-  padHead.append(padTitle,staffName,padToggle);padMeta.append(calendarButton,dayMenu,addProduct,calendar);
+  padHead.append(padTitle,staffName,padToggle);padMeta.append(calendarButton,addProduct,popup);
   padFoot.append(element('span','원문은 이 기기에 저장됩니다. 저장 후 제품별로 연결하세요.'),savePad);
   padBody.append(padMeta,hint,padField,padFoot,status,pages,example);pad.append(padHead,padBody);
   byId('gallerySheetLinkRow').after(pad);
@@ -384,6 +455,7 @@
     }catch{return value===undefined?'':false;}
   }
   function fold(value,remember=true){
+    if(value)closeMonth();
     padBody.hidden=value;padToggle.textContent=value?'펼치기':'접기';padToggle.setAttribute('aria-expanded',String(!value));
     if(remember&&padUid)padLocal('fold',value?'1':'0');
   }
@@ -395,30 +467,18 @@
     if(!ok&&padField.value)noteStatus('이 기기의 임시 보관 공간이 부족합니다. 메모 저장을 눌러주세요.',true);
     return ok||!padField.value;
   }
-  function dateOptions(){
-    const now=today(),set=new Set([now,padDate,...days]);
-    const d=new Date(now+'T12:00:00Z');
-    for(let i=1;i<=14;i++){d.setUTCDate(d.getUTCDate()-1);set.add(d.toISOString().slice(0,10));}
-    dayMenu.replaceChildren();
-    for(const day of [...set].sort().reverse()){
-      const label=day.slice(0,4)===now.slice(0,4)?day.slice(5).replace('-','/'):day.replaceAll('-','/');
-      const weekday='일월화수목금토'[new Date(day+'T12:00:00Z').getUTCDay()];
-      dayMenu.add(new Option(label+' ('+weekday+')'+(day===now?' 오늘':'')+(days.includes(day)?' · 저장됨':''),day));
-    }
-    dayMenu.add(new Option('다른 날짜 선택','custom'));dayMenu.value=padDate;calendar.value=padDate;
-  }
   async function selectDate(day){
     if(!padUid||!day||writing)return;
-    if(padDate&&!storeDraft()){dayMenu.value=padDate;return;}
+    if(padDate&&!storeDraft())return;
     const uid=padUid,seq=++version;
-    padDate=day;calendar.hidden=true;padLocal('recent',day);dateOptions();
+    padDate=day;closeMonth();padLocal('recent',day);updateCalendar();
     padField.value=padLocal(draftKey());records=[];pages.replaceChildren();
     noteStatus(padField.value?'저장 전 작성하던 내용을 불러왔습니다.':'');
     try{
       const [saved,list]=await Promise.all([padRead(uid,day),padRead(uid)]);
       if(!padCurrent(uid,day)||seq!==version)return;
       days=list;records=saved.sort((a,b)=>b.time-a.time);
-      dateOptions();renderPages();
+      updateCalendar();renderPages();
     }catch{if(seq===version)noteStatus('저장 공간을 열 수 없습니다. 원문을 복사해 주세요.',true);}
   }
   function padRefresh(ok){
@@ -427,8 +487,8 @@
     if(padUid===uid)return;
     if(padUid)storeDraft();
     ++version;padUid=uid;padDate='';days=[];records=[];writing=false;
-    padField.value='';padField.readOnly=false;pages.replaceChildren();dayMenu.replaceChildren();staffName.textContent='';noteStatus('');
-    savePad.disabled=dayMenu.disabled=calendar.disabled=addProduct.disabled=false;savePad.textContent='메모 저장';calendar.hidden=true;example.open=false;
+    padField.value='';padField.readOnly=false;pages.replaceChildren();closeMonth();popup.replaceChildren();dateText.textContent='';staffName.textContent='';noteStatus('');
+    savePad.disabled=calendarButton.disabled=addProduct.disabled=false;savePad.textContent='메모 저장';example.open=false;
     if(!uid)return;
     staffName.textContent='담당자  '+padAccount();fold(padLocal('fold')==='1',false);
     const last=padLocal('recent'),now=today();
@@ -440,11 +500,6 @@
   });
   padField.addEventListener('blur',storeDraft);
   window.addEventListener('pagehide',storeDraft);
-  dayMenu.addEventListener('change',()=>{
-    if(dayMenu.value!=='custom'){selectDate(dayMenu.value);return;}
-    dayMenu.value=padDate;calendar.hidden=false;calendar.focus();try{calendar.showPicker?.();}catch{}
-  });
-  calendar.addEventListener('change',()=>{if(calendar.validity.valid&&calendar.value)selectDate(calendar.value);});
   function pageTime(t){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t);}
   function renderPages(){
     pages.replaceChildren();
@@ -491,17 +546,17 @@
     const parts=padParse(raw);
     if(!parts.length){noteStatus('구분선 아래에 제품명을 입력해 주세요.',true);padField.focus();return;}
     const page={uid,date,id:crypto.randomUUID(),time:Date.now(),author:padAccount(),raw,parts};
-    writing=true;savePad.disabled=dayMenu.disabled=calendar.disabled=addProduct.disabled=true;padField.readOnly=true;savePad.textContent='저장 중…';
+    writing=true;savePad.disabled=calendarButton.disabled=addProduct.disabled=true;padField.readOnly=true;savePad.textContent='저장 중…';
     const seq=++version;
     try{
       const saved=await padWrite(uid,page.id,old=>{if(old)throw Error('저장 내역을 다시 확인해 주세요.');return page;});
       if(seq!==version||!padCurrent(uid,date))return;
       padField.value='';storeDraft();
-      records=[saved,...records];days=[...new Set([date,...days])];dateOptions();renderPages();pages.scrollTop=0;
+      records=[saved,...records];days=[...new Set([date,...days])];updateCalendar();renderPages();pages.scrollTop=0;
       noteStatus('원문 저장 완료  ·  '+parts.length+'개로 나눴습니다. 아래에서 제품을 연결하세요.');
     }catch(e){if(seq===version)noteStatus(e.message||'원문 저장 실패 · 내용을 복사해 주세요.',true);}
     finally{
-      if(seq===version){writing=false;savePad.disabled=dayMenu.disabled=calendar.disabled=addProduct.disabled=padField.readOnly=false;savePad.textContent='메모 저장';}
+      if(seq===version){writing=false;savePad.disabled=calendarButton.disabled=addProduct.disabled=padField.readOnly=false;savePad.textContent='메모 저장';}
     }
   }
   async function finishPadLink(src,journal,code,name){
