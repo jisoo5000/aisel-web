@@ -5506,6 +5506,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(s.initialOrder?.createdAt)e.initialOrderAt=s.initialOrder.createdAt;
     e.nameFinal=!!String(s.pumMyeong||"").trim();
     e.nameAliases=window.AiselNames.aliases(s);
+    if(s.meetingJournal?.id){
+      const entries=Object.values(s.meetingJournal.entries||{});
+      e.nameAliases=[...new Set([e.nameAliases,s.meetingJournal.firstName,...entries.map(item=>item.name)].filter(Boolean))].join(' ');
+    }
     e.nameRequested=!!s.nameReview?.requestedName;
     e.status = normalizeLegacySampleStatus_(e.status);
     if(!e.priceConfirmed) e.targetThreshold = "";   // 2026-09-20: 버튼을 안 누르거나 직접 안 고친 가격은 밖으로 안 보낸다 (기본값 59,000 오인 방지)
@@ -5596,7 +5600,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 </script>
 
 <script src="workorder-draft-storage.js?v=189"></script>
-<script src="workorder-unnumbered-storage.js?v=261211"></script>
+<script src="workorder-unnumbered-storage.js?v=meeting-memo-261221a"></script>
 <script src="aisel-photo.js?v=reference-thumbs-20261116"></script>
 <link rel="stylesheet" href="aisel-usp.css?v=254">
 <script src="aisel-usp.js?v=262"></script>
@@ -7864,6 +7868,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
 
 
   let workorderPlanning_ = null;
+  let meetingJournal_ = null; // Never copied into factory instructions or public lists.
   let manualModifiedDate_ = '', blendNormalizePending_ = false;
   function collect(){
     syncFabricFromMemo_();
@@ -7880,6 +7885,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     st.blend=storedEditorBlend_();
     st.modifiedDate = manualModifiedDate_;
     if(nameReviewState_)st.nameReview=JSON.parse(JSON.stringify(nameReviewState_));
+    if(meetingJournal_)st.meetingJournal=AiselDraftStorage.clone(meetingJournal_);
     if(workorderPlanning_){
       const priorName=editorContentBaseline_?.pumMyeong;
       if(priorName!==undefined&&priorName!==st.pumMyeong&&String(st.output||'').trim())workorderPlanning_.descriptionNeedsReview=true;
@@ -8493,13 +8499,20 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         const result=await targetRef.transaction(value=>value===null?st:undefined,undefined,false);
         if(!result.committed)throw new Error('품번이 이미 사용 중입니다. 품번 설정에서 다시 생성해주세요.');
       }else if(keys.length){
-        if(namePatch){
+        if(namePatch||patch.meetingJournal){
           // Merge changed fields into the latest value; compare names before committing.
           const result=await targetRef.transaction(current=>{
             if(!current||!window.AiselNames.sameVersion(current,expectedNameState)||nameActor.uid!==nameActor_().uid)return;
+            if(patch.meetingJournal){
+              const prev=expectedNameState.meetingJournal;
+              if(current.meetingJournal?.revision!==prev?.revision || current.meetingJournal?.id!==prev?.id){
+                if(current.meetingJournal?.revision!==patch.meetingJournal.revision)return;
+              }
+              for(const f of ['factory','meetingNotes'])if(Object.hasOwn(patch,f)&&(current[f]||'')!==(expectedNameState[f]||'')&&current[f]!==patch[f])return;
+            }
             return {...current,...patch};
           },undefined,false);
-          if(!result.committed)throw Error('다른 곳에서 이름이 변경됐습니다. 최신 이름을 확인해주세요.');
+          if(!result.committed)throw Error(patch.meetingJournal?'다른 곳에서 이 제품이 변경됐습니다. 메모를 복사하고 최신 내용을 다시 확인해 주세요.':'다른 곳에서 이름이 변경됐습니다. 최신 이름을 확인해주세요.');
         }else await targetRef.update(patch);
       }
     }).then(async()=>{
@@ -8633,6 +8646,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   function applyState(st){
     document.getElementById("meetingPlanButton").setAttribute("aria-pressed",String(st.designMeetingPlanned===true));
     nameReviewState_=st.nameReview?JSON.parse(JSON.stringify(st.nameReview)):null;
+    meetingJournal_=st.meetingJournal?AiselDraftStorage.clone(st.meetingJournal):null;
     workorderPlanning_=st.designMeetingPlanning?AiselDraftStorage.clone(st.designMeetingPlanning):null;
     manualModifiedDate_=validDateInput_(st.modifiedDate);
     blendNormalizePending_=false;
@@ -8775,6 +8789,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(!num($("#targetThreshold").value)) autoPrice_(false);
     showPriceReview_(num($("#totalView").textContent));
     editorContentBaseline_=collect();
+    window.AiselMeetingMemo?.refresh?.();
     syncDraftQuantityPanel_();
     updateOrderQuantityTotal_();
     // Keep requested repairs dirty until the existing field-level save confirms them.
@@ -11615,6 +11630,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     editLog_ = [];
     editorContentBaseline_ = null;
     workorderPlanning_=null;
+    meetingJournal_=null;
     createdAt_ = null;   // 새 작지는 처음 저장될 때 생성 시각이 새로 정해집니다
     manualModifiedDate_='';blendNormalizePending_=false;
     const outputEl = document.getElementById("output");
@@ -11683,13 +11699,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     startNewWorkOrder();const ctx=makeFormDraft_(item);formDraft_=ctx;
     applyState(item.values);editorContentBaseline_=null;lastSavedState_=null;newOrderMode_=true;
     createdAt_=item.values.createdAt||Date.now();document.getElementById('seq').value='';
-    showPendingCode_();ctx.saved=draftSnapshot_(collect());renderMobileHeader_();
+    showPendingCode_();ctx.saved=draftSnapshot_(collect());renderMobileHeader_();window.AiselMeetingMemo?.refresh?.();
   }
   window.AiselUnnumberedAgenda={
-    async items(){const uid=unnumberedUid_();if(!uid||!window.AiselAccess.isOwner)return [];
+    async items(){const uid=unnumberedUid_();if(!uid||!(window.AiselAccess.isOwner||window.AiselAccess.session?.role==='designer'&&window.AiselAccess.ownOnly))return [];
       const rows=await AiselUnnumberedStorage.list(uid);
       return uid===unnumberedUid_()?rows.filter(row=>row.planned).map(row=>({id:row.id,code:row.code,name:row.name,designer:row.designer,season:row.season})):[];},
-    async open(id){const uid=unnumberedUid_();if(!uid||!window.AiselAccess.isOwner)return;
+    async open(id){const uid=unnumberedUid_();if(!uid||!(window.AiselAccess.isOwner||window.AiselAccess.session?.role==='designer'&&window.AiselAccess.ownOnly))return;
       if(await window.AiselUnified.show('orders')===false||uid!==unnumberedUid_())return;
       await restoreUnnumbered_(id,uid);}
   };
@@ -11724,7 +11740,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   const orderQuantityDrafts_ = new Map();
   function orderQuantityDraft_(){
     let draft=orderQuantityDrafts_.get(currentCode);
-    if(!draft){draft={preset:"numbered",defaultQty:20,quantities:Object.create(null)};orderQuantityDrafts_.set(currentCode,draft);}
+    if(!draft){
+      draft={preset:'numbered',defaultQty:20,quantities:Object.create(null)};
+      orderQuantityDrafts_.set(currentCode,draft);
+    }
+    if(!draft.memoRevision&&draft.preset==='numbered'&&draft.defaultQty===20&&currentCode&&!initialOrderLocked_()&&!loading&&!window.AiselProductionFlow?.reorderFor(currentCode)&&!Object.keys(draft.quantities).length){
+      window.AiselMeetingMemo?.seed(draft,meetingJournal_,orderColors_());
+    }
     return draft;
   }
   function selectedOrderSizes_(presetKey){
@@ -12325,6 +12347,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const category = (hasCat ? CATS[Number(st.cat)] : null)
       || CATS.find(cat=>cat.code === String(code).split("-")[2]);
     if(matchesPartialWorkorderCode_(code,q)) return true;
+    const compact=v=>String(v||'').toLocaleLowerCase('ko').replace(/\s+/g,'');
+    if([st.pumMyeong,st.nameAliases].some(v=>compact(v).includes(compact(q))))return true;
     return [st.pumMyeong, st.nameAliases, code, st.designer, st.currentAssigneeName, category?.name].some(value=>
       String(value || "").toLocaleLowerCase("ko").includes(q));
   }
@@ -19254,7 +19278,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
 <script src="aisel-editor-enhancements.js?v=workorder-controls-261211b"></script>
-<script defer src="workorder-meeting-agenda.js?v=261211b"></script>
+<script defer src="workorder-meeting-agenda.js?v=meeting-memo-261221a"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

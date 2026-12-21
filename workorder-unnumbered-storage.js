@@ -31,6 +31,10 @@
         if(old&&old.uid!==ctx.uid||(old?.revision||0)!==ctx.revision){conflict=true;tx.abort();return;}
         if(remove){titles.delete(ctx.id);docs.delete(ctx.id);return;}
         const meta={id:ctx.id,uid:ctx.uid,revision:ctx.revision+1,name:String(values.pumMyeong||'').trim()||'품명 미정',season:values.season||'26F',designer:values.designer||'',planned:values.designMeetingPlanned===true,updated:Date.now(),code:code||''};
+        if(values.meetingJournal?.id){
+          meta.aliases=[...new Set([values.meetingJournal.firstName,...Object.values(values.meetingJournal.entries||{}).map(e=>e.name)])].join(' ');
+          meta.factory=values.factory||'';
+        }
         titles.put(meta);docs.put({...meta,values});
       };
       tx.oncomplete=()=>{ctx.revision++;resolve();};
