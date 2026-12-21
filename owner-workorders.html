@@ -5506,6 +5506,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     e.nameAliases=window.AiselNames.aliases(s);
     if(s.meetingJournal?.id){
       const entries=Object.values(s.meetingJournal.entries||{});
+      e.meetingId=s.meetingJournal.id;
+      e.meetingDays=[...new Set(entries.map(t=>t.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(-60);
       e.nameAliases=[...new Set([e.nameAliases,s.meetingJournal.firstName,...entries.map(item=>item.name)].filter(Boolean))].join(' ');
     }
     e.nameRequested=!!s.nameReview?.requestedName;
@@ -11736,13 +11738,17 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   });
   // Draft quantities stay isolated by workorder and color/size; opening a panel never sends an order.
   const orderQuantityDrafts_ = new Map();
+  // The non-print host is shared with older forms. Never start an order at a default quantity.
+  document.getElementById('orderQuantityDefault').defaultValue=document.getElementById('orderQuantityDefault').value="";
   function orderQuantityDraft_(){
+    const orderKey=JSON.stringify([typeof meetingJournal_==='undefined'?null:meetingJournal_?.revision,orderColors_(),String(document.getElementById("factory")?.value||""),window.AiselAccess?.session?.uid]);
     let draft=orderQuantityDrafts_.get(currentCode);
+    if(draft&&draft.orderKey!==orderKey)draft=null;
     if(!draft){
-      draft={preset:'numbered',defaultQty:20,quantities:Object.create(null)};
+      draft={orderKey,preset:'numbered',defaultQty:'',quantities:Object.create(null)};
       orderQuantityDrafts_.set(currentCode,draft);
     }
-    if(!draft.memoRevision&&draft.preset==='numbered'&&draft.defaultQty===20&&currentCode&&!initialOrderLocked_()&&!loading&&!window.AiselProductionFlow?.reorderFor(currentCode)&&!Object.keys(draft.quantities).length){
+    if(!draft.memoRevision&&draft.preset==='numbered'&&draft.defaultQty===''&&typeof meetingJournal_!=='undefined'&&currentCode&&!initialOrderLocked_()&&!loading&&!window.AiselProductionFlow?.reorderFor(currentCode)&&!Object.keys(draft.quantities).length){
       window.AiselMeetingMemo?.seed(draft,meetingJournal_,orderColors_());
     }
     return draft;
@@ -11850,7 +11856,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const items=colors.flatMap(color=>sizes.map(size=>({
       orderType:"초기발주",orderCategory:"공장발주",styleCode:code,
       factory:$("#factory").value.trim() || "공장 미지정",itemName:$("#pumMyeong").value.trim(),
-      color,size,qty:quantities?quantities[orderQuantityKey_(color,size)]:20,unit:"장",orderDate:date,memo:""
+      color,size,qty:quantities?quantities[orderQuantityKey_(color,size)]:0,unit:"장",orderDate:date,memo:""
     }))).filter(item=>item.qty>0);
     return {version:1,id:"initial-"+code,preset:presetKey,colors:colors.slice(),sizes:sizes.slice(),
       items,totalQty:items.reduce((sum,item)=>sum+item.qty,0),createdAt:now,transport:"registered"};
@@ -11884,7 +11890,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       const items=Array.isArray(order?.items)?order.items.filter(item=>item.color===color):[];
       if(items.length)for(const item of items){
         const span=document.createElement("span");span.className="order-size-quantity";span.textContent=item.size+" "+item.qty+"장";quantities.append(span);
-      }else{const span=document.createElement("span");span.className="order-size-quantity";span.textContent="각 사이즈 기본 20장";quantities.append(span);}
+      }else{const span=document.createElement("span");span.className="order-size-quantity";span.textContent="사이즈별 수량 확인";quantities.append(span);}
       row.append(name,quantities);list.append(row);
     }
     if(!colors.length)list.textContent="작지의 컬러를 먼저 선택해주세요.";
@@ -12019,6 +12025,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const code=currentCode,ref=woRef,button=document.getElementById("newBtn");
     const same=()=>currentCode===code && woRef===ref;
     const visibleName=$("#pumMyeong").value.trim();
+    const intendedRevision=typeof meetingJournal_==='undefined'?'':meetingJournal_?.revision||'';
     const selectedSizes=selectedOrderSizes_(presetKey).slice();
     let claimed=false,receiptAt=0,order=null,quantitySnapshot;
     try{quantitySnapshot=orderQuantitySnapshot_(presetKey,colors);}catch(error){setOrderSizeMessage_(error.message,true);return;}
@@ -12056,6 +12063,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
               (current.initialOrder && current.initialOrder.transport!=="confirmed") ||
               (reorder.sequence && current.reorders?.["r"+reorder.sequence]?.transport!=="confirmed"))return;
           }else if(current.initialOrder||current.orderCompleted||current.reorderSequence)return;
+          if((current.meetingJournal?.revision||'')!==intendedRevision)throw Error("회의 내용이 변경됐습니다. 제품을 다시 열어 수량을 확인해 주세요.");
           if(window.AiselProductionFlow&&!["order","pdp","sale"].includes(current.status))throw Error("발주 상태에서 수량을 저장해주세요.");
           if(!same()||actor.uid!==nameActor_().uid||actor.isOwner!==nameActor_().isOwner)
             throw Error("작지 또는 로그인 계정이 변경됐습니다.");
@@ -19276,7 +19284,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
 <script src="aisel-editor-enhancements.js?v=workorder-controls-261211b"></script>
-<script defer src="workorder-meeting-agenda.js?v=meeting-calendar-261221d"></script>
+<script defer src="workorder-meeting-agenda.js?v=meeting-review-261221e"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

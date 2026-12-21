@@ -71,7 +71,7 @@
     entry.lines.every(line=>colors.includes(line.color));
   const putQuantities=(draft,entry)=>{
     draft.preset=entry.preset;
-    draft.defaultQty=0;
+    draft.defaultQty='';
     draft.quantities=Object.create(null);
     for(const row of entry.lines)for(const [i,size] of entry.sizes.entries()){
       draft.quantities[orderQuantityKey_(row.color,size)]=row.qty[i];
@@ -79,8 +79,8 @@
     draft.memoRevision=entry.id;
   };
   window.AiselMeetingMemo={refresh:summary,seed(draft,log,colors){
-    const entry=historyOf(log).find(item=>item.transfer);
-    if(entry?.transfer && matching(entry,colors))putQuantities(draft,entry);
+    const entry=log?.entries?.[log.revision];
+    if(entry?.transfer&&!entry.resample&&clean(entry.factory)===clean(byId('factory')?.value)&&matching(entry,colors))putQuantities(draft,entry);
   }};
   const css=element('style');
   css.textContent=[
@@ -158,21 +158,38 @@
 
   // Keep original meeting pages private to this signed-in account on this device.
   // Only one selected product may be copied into the active work order.
-  const padExample='셔링티 / 배 쪽 줄이기 / 발주 블랙 1·2번 각 20장\n---\n재샘 랩티 / 소매 부리 넓히기\n---\n홀터나시티 / 메모 수요일 스와치 확인';
-  const padExampleLong='털반팔 / 공장명\n발주 아이보리 1번 15장 2번 15장\n발주 블랙 1번 15장 2번 15장\n\n재샘 랩티\n소매 부리부터 팔꿈치까지 넓히기\n밑단 랩 부분 5cm 늘려 사선으로 수정\n\n홀터나시티\n메모 핑크베이지와 여리핑크 스와치 수요일 가져오기';
   const factoryText=v=>/^(?:공장\s*)?(?:미정|미확정|미지정|나중에|공장명|없음|-)$/.test(clean(v))?'':clean(v);
+  const padExample='셔링티 / 월드\n배 쪽 줄이기\n블랙 1·2번 각 20장\n재샘 랩티\n소매 부리 넓히기\n홀터나시티\n보라색';
+  const colorOnly=/^(?:블랙|검정|아이보리|베이지|핑크베이지|핑크|여리핑크|보라색|그레이|회색|네이비|차콜|카키|브라운|레드|크림|메란지|화이트|흰색|블루|소라|와인|버건디|[가-힣]{1,6}색)$/;
+  function sizeLines(line){
+    const plain=line.replace(/^발주(?:\s*수량)?[\s:：]+/,'');
+    const full=plain.match(/^([가-힣A-Za-z]+)\s+1번\s*(\d{1,5})\s*장[\s,·/]+2번\s*(\d{1,5})\s*장$/);
+    const pair=plain.match(/^([가-힣A-Za-z]+?|아[.·]검)(?:\s*(?:컬러류|컬러|색상)?(?:만)?\s*진행)?\s+1(?:번)?\s*[·.,/]\s*2(?:번)?\s*(?:각\s*|[xX×*]\s*)(\d{1,5})\s*장(?:씩)?$/);
+    const m=full||pair;
+    if(!m||!Number(m[2])&&!Number(m[3]||0)||/보류|취소|중단|제외|샘플|재샘|변경|추가|확인|예시|발주|진행|수정/.test(m[1]))return [];
+    const colors=/^아[.·]검$/.test(m[1])?['아이보리','블랙']:[m[1]];
+    return colors.map(color=>({color,qty:[Number(m[2]),Number(m[3]||m[2])]}));
+  }
+  function splitProducts(line,buffer,section,known){
+    if(!buffer.length)return false;
+    if(/실루엣|샘플/.test(section)&&/\s+[-–—]\s*\S/.test(line))return true;
+    if(/^(?:재샘플?|제쎔|재쌤|제품명)(?:\s|[:：])/.test(line))return true;
+    if(/^[^/／|｜]{1,42}\s*[\/／|｜]/.test(line)&&!/^(?:수정|메모|발주|공장|컬러|원단|사이즈|스와치)|\d\s*\/\s*\d/.test(line))return true;
+    if(/^(?:수정|메모|발주|공장|컬러|원단|사이즈|스와치|보류|변경|추가|취소|[([])|스와치|스와칭|[0-9]+\s*(?:장|cm|센티)|진행$|줄이기$|늘리기$|넓히기$|변경$|확인$|제작$|참고$/i.test(line)||colorOnly.test(line))return false;
+    if(/^.+(?:반팔|티|팬츠|스커트|나시|자켓|니트|셔츠|가디건)\s+\S+$/.test(line)&&colorOnly.test(line.split(/\s+/).at(-1)))return true;
+    const key=clean(line.split(/[\/／|｜]/)[0]);
+    return known.has(norm(key))||(/^.{1,42}$/.test(key)&&(/(?:반팔|긴팔|티셔츠|티|팬츠|슬랙스|스커트|나시|블라우스|가디건|조거|셔츠|니트|자켓|재킷|코트|원피스|바지|조끼|베스트|쇼츠|맨투맨|레깅스|데님|후드|점퍼)$/.test(key)));
+  }
   function padParse(value){
-    const parts=[],factories=new Set();
-    // Only names already visible to this user count as known factories.
+    const parts=[],factories=new Set(),known=new Set();
     for(const name of Object.keys(factoryContactsMap_||{}))if(clean(name))factories.add(norm(name));
-    for(const [key,record] of Object.entries(allWorkOrders||{}))if(record?.factory&&permittedCode(key))factories.add(norm(record.factory));
-    const lines=String(value).replace(/\r\n?/g,'\n').split('\n');
-    const blocks=[];
-    let group='',section='',buffer=[];
-    function flush(){
-      if(buffer.length)blocks.push({group,section,lines:buffer});
-      buffer=[];
+    for(const [key,record] of Object.entries(allWorkOrders||{}))if(record&&permittedCode(key)){
+      if(record.factory)factories.add(norm(record.factory));
+      if(record.pumMyeong)known.add(norm(record.pumMyeong));
     }
+    const lines=String(value).replace(/\r\n?/g,'\n').split('\n'),blocks=[];
+    let group='',section='',buffer=[];
+    function flush(){if(buffer.length)blocks.push({group,section,lines:buffer});buffer=[];}
     for(const rawLine of lines){
       const line=clean(rawLine);
       if(!line||/^(?:-{3,}|—{2,}|─{3,})$/.test(line)){flush();continue;}
@@ -183,73 +200,64 @@
         const label=clean(heading[1]).replace(/^공장\s*[:：]\s*/,'');
         section=/샘플|실루엣|스와치|회의|확인\s*사항/.test(label)?label:'';
         group=section?'':factoryText(label);
-        if(group)factories.add(norm(group));
-        continue;
+        if(group)factories.add(norm(group));continue;
       }
+      if(splitProducts(line,buffer,section,known))flush();
       buffer.push(line);
     }
     flush();
     for(const block of blocks){
-      const [first,...tail]=block.lines;
-      const raw=block.lines.join('\n');
+      const [first,...tail]=block.lines,raw=block.lines.join('\n');
       if(/실루엣|샘플/.test(block.section)&&!tail.length){
         const swatch=first.match(/^(.+?)\s+[-–—]\s*(.+)$/);
         if(swatch){
           for(const name of swatch[1].split(/[,，]/).map(clean).filter(Boolean)){
-            parts.push({id:crypto.randomUUID(),name,factory:'',raw:name+' - '+swatch[2],resample:false,
-              note:(/실루엣/.test(block.section)?'실루엣 샘플':'샘플')+' · '+swatch[2],privateNote:'',amounts:[],quantities:[],kind:'샘플'});
+            const found=parts.find(p=>p.name===name&&p.sampleSection===block.section);
+            if(found){
+              found.color=[...new Set([...found.color.split(' · '),swatch[2]])].join(' · ');
+              found.raw+='\n'+name+' - '+swatch[2]; continue;
+            }
+            parts.push({id:crypto.randomUUID(),name,factory:'',raw:name+' - '+swatch[2],resample:false,sampleSection:block.section,
+              color:swatch[2],note:/실루엣/.test(block.section)?'실루엣 샘플':'샘플',privateNote:'',amounts:[],quantities:[],kind:'샘플'});
           }
           continue;
         }
       }
-      const header=first.replace(/^(?:[-•]\s+|\d+[.)]\s+)/,'').replace(/^제품명\s*[:：]\s*/,'');
+      const header=first.replace(/^(?:[-•]\s+|\d+[.)]\s+)/,'').replace(/^제품명(?:\s*[:：]\s*|\s+)/,'');
       const prefix=header.match(/^(?:\[(?:재샘플|재샘|제쎔|재쌤)\]|(?:재샘플|재샘|제쎔|재쌤)(?=\s|[:：/]))\s*[:：]?\s*/);
       const split=header.slice(prefix?.[0].length||0).replace(/1(?:번)?\s*\/\s*2번(?=\s*(?:각|[xX×*]))/g,'1·2번').split(/\s*[\/／|｜]\s*/);
-      const name=clean(split.shift())||header;
-      let factory=block.group;
+      let name=clean(split.shift())||header;
+      const endColor=name.match(/^(.+?)\s+(\S+)$/);
+      if(endColor&&colorOnly.test(endColor[2])&&!known.has(norm(name))){
+        name=clean(endColor[1]);split.push(endColor[2]);
+      }
+      let factory=block.group,candidate='';
       const second=clean(split[0]);
-      // In a compact entry the second field is a change. The old two-field
-      // heading can still carry a known factory or a clearly labelled factory.
-      if(second&&(factories.has(norm(second))||/^(?:미정|공장명|공장\s*미정)$/.test(second))){
-        factory=factoryText(split.shift());
-      }
-      // An unfamiliar two-field heading on a line by itself may be a factory.
-      // Hold it for review instead of sending it to the factory as sewing instructions.
-      let candidate='';
-      if(split.length===1&&tail.length&&/^[가-힣A-Za-z0-9]{2,15}$/.test(second)&&
-         !/(?:수정|확인|메모|발주|변경|없음|보류|추가|교체|기$|임$|함$|정$|장$|cm$)/i.test(second)){
-        candidate=split.shift();
-      }
-      const notes=[],amounts=[],privateNotes=[];
+      if(second&&(factories.has(norm(second))||/^(?:미정|공장명|공장\s*미정)$/.test(second)))factory=factoryText(split.shift());
+      else if(split.length===1&&tail.length&&/^[가-힣A-Za-z0-9]{2,15}$/.test(second)&&!colorOnly.test(second)&&
+         !/(?:수정|확인|메모|발주|변경|없음|보류|추가|교체|기$|임$|함$|정$|장$|cm$)/i.test(second))candidate=split.shift();
+      const notes=[],amounts=[],privateNotes=[],colors=[];
+      let swatch=/스와치/.test(block.section);
       for(const line of [...split,...tail].map(clean).filter(Boolean)){
         const f=line.match(/^공장(?:명)?(?:\s*[:：]\s*|\s+)(.+)$/);
         if(f){factory=factoryText(f[1]);continue;}
-        if(/^메모(?:\s|[:：]|$)/.test(line)){privateNotes.push(line);continue;}
-        if(/^발주(?:\s*수량)?(?:\s|[:：]|$)/.test(line)||/\d+\s*장(?:씩)?\s*$/.test(line)||/1\s*[.,·]\s*2\s*[xX×*]\s*\d+/.test(line)){
-          amounts.push(line);continue;
-        }
+        if(/스와치|스와칭|스와취/.test(line))swatch=true;
+        if(/^메모(?:\s|[:：]|$)/.test(line)||swatch&&/스와치|스와칭|스와취|가져|미팅|확인|준비|^\(/.test(line)){privateNotes.push(line);continue;}
+        if(/^발주(?:\s*수량)?(?:\s|[:：]|$)/.test(line)||/\d+\s*장(?:씩)?\s*$/.test(line)||/1\s*[.,·]\s*2\s*[xX×*]\s*\d+/.test(line)){amounts.push(line);continue;}
+        if(colorOnly.test(line)){colors.push(line);continue;}
         const note=line.replace(/^수정(?:사항)?\s*[:：]\s*/,'');
         if(!/^(?:-|없음|수정\s*없음)$/.test(note))notes.push(note);
       }
-      const quantities=[];
-      for(const line of amounts){
-        // Compact entries with both numbered sizes can be previewed without
-        // the order verb. Never expand initials or infer sizes from a total.
-        const explicit=/^발주(?:\s*수량)?[\s:：]+/.test(line);
-        if(prefix||(!explicit&&!/[\/／|｜]/.test(first)))continue;
-        const order=line.replace(/^발주(?:\s*수량)?[\s:：]+/,'');
-        const match=order.match(/^([가-힣A-Za-z]+)\s+1번\s*(\d{1,5})\s*장[\s,·/]+2번\s*(\d{1,5})\s*장$/);
-        const same=order.match(/^([가-힣A-Za-z]+)\s+1(?:번)?\s*[·.,/]\s*2번?\s*(?:각\s*|[xX×*]\s*)(\d{1,5})\s*장(?:씩)?$/);
-        const m=match||same;
-        if(m&&+m[2]+ +(m[3]||m[2])>0&&!quantities.some(q=>norm(q.color)===norm(m[1])))quantities.push({color:m[1],qty:[+m[2],+(m[3]||m[2])]});
-      }
-      const ready=quantities.length===amounts.length?quantities:[];
-      const kind=prefix?'재샘':ready.length?'발주 예정':amounts.length?'수량 확인':'샘플';
-      parts.push({id:crypto.randomUUID(),name,factory,candidate,raw,resample:!!prefix,kind,note:notes.join('\n'),
-        privateNote:privateNotes.join('\n'),amounts,quantities:ready});
+      let quantities=amounts.flatMap(sizeLines);
+      const hold=/취소|보류|발주\s*(?:안|금지|제외|취소)|재샘|재쌤|리오더|추가\s*발주|중단|드롭/.test(raw);
+      if(prefix||hold||swatch||colors.length||amounts.some(x=>!sizeLines(x).length)||new Set(quantities.map(q=>norm(q.color))).size!==quantities.length)quantities=[];
+      const kind=prefix?'재샘':hold?'확인 필요':swatch?'스와치 확인':quantities.length?'발주 예정':amounts.length?'수량 확인':!notes.length&&privateNotes.length&&!colors.length?'내부 메모':'샘플';
+      parts.push({id:crypto.randomUUID(),name,factory,candidate,raw,resample:!!prefix,kind,note:notes.join('\n'),color:colors.join(' · '),
+        privateNote:privateNotes.join('\n'),amounts,quantities});
     }
     return parts;
   }
+
   let notebookDb;
   function padDatabase(){
     if(!notebookDb)notebookDb=new Promise((resolve,reject)=>{
@@ -278,15 +286,17 @@
       };
     });
   }
-  async function padWrite(uid,id,change){
+  async function padWrite(uid,id,change,day,raw){
     const db=await padDatabase();
     if(!allowed()||uid!==liveUid())throw Error('로그인 계정을 확인해 주세요.');
     return new Promise((resolve,reject)=>{
-      const tx=db.transaction('pages','readwrite'),store=tx.objectStore('pages'),read=store.get(id);
+      const tx=db.transaction('pages','readwrite'),store=tx.objectStore('pages'),read=day?store.index("byWriterDay").getAll([uid,day]):store.get(id);
       let error,result;
       read.onsuccess=()=>{
         try{
-          const prev=read.result;
+          const key=v=>v.trim().replace(/[ \t]+/g,' ').replace(/\r\n?/g,'\n').replace(/\n+/g,'\n');
+          if(day&&read.result.some(row=>key(row.raw)===key(raw)))throw Error('동일한 원문이 이미 저장돼 있습니다. 날짜를 다시 열어 확인하세요.');
+          const prev=day?null:read.result;
           if(!allowed()||uid!==liveUid()||prev&&prev.uid!==uid)throw Error('작성 계정을 확인해 주세요.');
           result=change(prev);
           if(result.id!==id||result.uid!==uid)throw Error('작성자를 확인해 주세요.');
@@ -332,23 +342,27 @@
     '#amNotePad #amNoteText{min-height:220px}#amNotePad details strong{display:block;margin:10px 0 3px;font-weight:600;font-size:14px}#amNotePad .an-chip[data-kind="샘플"]{background:#eef1f4;color:#455468}#amNotePad .an-chip[data-kind="발주 예정"]{background:#e5f1ed;color:#2d5c48}#amNotePad .an-items small{white-space:pre-line}#amNotePad .an-head>button{flex:none}',
     '@media print{#galleryView #amNotePad{display:none!important}}'
   ].join('\n');
+  padStyle.textContent+=[
+    '#galleryView[data-meeting="1"]>:not(#amDayNav):not(#amNotePad):not(.gallery-head):not(#gallerySheetLinkRow){display:none!important}',
+    '#galleryView #amDayNav{display:grid;grid-template-columns:1fr 1fr;background:#edf0f4;padding:4px;border-radius:11px;gap:4px;margin-bottom:12px}',
+    '#galleryView #amDayNav[hidden]{display:none!important}#amDayNav button{font:inherit;font-size:15px;line-height:1.3;color:#546477;border:0;background:none;border-radius:8px;min-height:42px;cursor:pointer}#amDayNav button[aria-pressed=true]{color:#263e53;background:white;box-shadow:0 1px 4px #2c445620;font-weight:700}',
+    '#galleryView #amNotePad{margin-inline:auto;width:100%;max-width:850px}#amNotePad .an-items{max-height:none;overflow:visible}#amNotePad .an-head{padding:3px 0 5px}#amNotePad .an-meta .an-calendar{grid-column:1/-1}#amNotePad .an-meta:has(.an-link:not([hidden])) .an-calendar{grid-column:auto}',
+    '#amNotePad .an-items .an-line{display:grid;grid-template-columns:66px minmax(0,1fr);padding:15px 0;gap:9px 12px;align-items:start;overflow-wrap:anywhere}#amNotePad .an-items .an-thumb{display:flex;align-items:center;justify-content:center;width:66px;height:86px;border-radius:7px;background:#f1f3f6;color:#687582;font-size:12px;overflow:hidden}#amNotePad .an-thumb img{width:100%;height:100%;object-fit:cover}',
+    '#amNotePad .an-copy{display:grid;gap:4px;justify-items:start;text-align:left}#amNotePad .an-copy strong{font-size:16px}#amNotePad .an-copy small{font-size:13px;color:#556577;line-height:1.5}#amNotePad .an-controls{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1;justify-content:flex-end}#amNotePad .an-controls button{font-size:13px;min-height:40px;padding:7px 10px}#amNotePad button.an-review{background:#fff6e5;color:#805411;border-color:#ebd2a9}#amNotePad button.an-checked{background:#eff8f3;color:#285b46;border-color:#cce3d5}',
+    '#amNotePad .an-items h3{font-size:15px;margin:10px 0;color:#33485d}#amNotePad .an-items details{margin:4px 0 8px}#amNotePad .an-items summary{font-size:13px;font-weight:500}#amNotePad .an-items .an-warn{color:#935511}#amNotePad textarea{font-size:16px;line-height:1.65}body .amemo .am-link{white-space:pre-line;overflow-wrap:anywhere}',
+    '@media(min-width:700px){#amNotePad .an-items .an-line{grid-template-columns:70px minmax(0,1fr) minmax(180px,36%)}#amNotePad .an-controls{grid-column:auto;align-self:center}}'
+  ].join('\n');
   document.head.append(padStyle);
   const padHead=element('div',undefined,'an-head'),padTitle=element('h2','회의 메모장'),padBody=element('div',undefined,'an-body');
-  const padToggle=action('접기',()=>fold(!padBody.hidden),'an-close');
-  padBody.id='amNoteBody';padToggle.setAttribute('aria-controls',padBody.id);
+  padBody.id='amNoteBody';
   const padMeta=element('div',undefined,'an-meta'),staffName=element('span');
   const padField=element('textarea');padField.id='amNoteText';padField.placeholder=padExample;padField.setAttribute('aria-label','제품별 회의 메모');
-  const addProduct=action('＋ 새제품',()=>{
+  const addProduct=action('메모 추가',()=>{
     if(!padCurrent(padUid,padDate)||writing)return;
-    const end=padField.value.trimEnd();
-    if(end&&!/(?:^|\n)\s*(?:-{3,}|—{2,}|─{3,})$/.test(end))padField.value=end+'\n---\n';
-    else if(end)padField.value=end+'\n';
-    padField.focus();
-    padField.setSelectionRange(padField.value.length,padField.value.length);
-    padField.scrollTop=padField.scrollHeight;
-    noteStatus('');storeDraft();
+    showEntry(padField.hidden);
+    if(!padField.hidden)padField.focus();
   },'an-link');
-  addProduct.id='amAddProduct';
+  addProduct.hidden=true;
   // One trigger and one calendar for the selected Korean business date.
   const popup=element('div',undefined,'an-month');
   popup.hidden=true;popup.id='amMeetingCalendar';popup.setAttribute('role','dialog');popup.setAttribute('aria-label','회의 날짜 선택');
@@ -361,7 +375,7 @@
   function chooseDay(day){
     if(!padCurrent(padUid,padDate)||writing)return;
     closeMonth(true);
-    if(day!==padDate)void selectDate(day);
+    void selectDate(day);
   }
   const calendarButton=action('',()=>{
     if(!padCurrent(padUid,padDate)||writing)return;
@@ -392,6 +406,7 @@
     heading.setAttribute('aria-live','polite');nav.append(back,heading,next);
     for(const day of '일월화수목금토')grid.append(element('span',day));
     const saved=new Set(days);
+    for(const [code,d] of Object.entries(allWorkOrders||{}))if(permittedCode(code)&&Array.isArray(d?.meetingDays))for(const day of d.meetingDays)saved.add(day);
     for(let i=1;i<=last.getUTCDate();i++){
       const key=month+'-'+String(i).padStart(2,'0'),button=action(String(i),()=>chooseDay(key));
       if(i===1)button.style.gridColumnStart=String(first.getUTCDay()+1);
@@ -428,19 +443,26 @@
   const path=document.createElementNS(icon.namespaceURI,'path');
   path.setAttribute('d','M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4M17 3v4M3 10h18M8 14h1M12 14h1M16 14h1M8 17h1M12 17h1');
   icon.append(path);calendarButton.append(icon);
-  const hint=element('span','제품명 / 수정사항·메모 / 발주 수량은 있을 때만','an-hint');
+  const gallery=byId('galleryView'),nav=element('nav',undefined,'noprint');
+  nav.id='amDayNav';nav.hidden=true;nav.setAttribute('aria-label','작업지시서 보기');
+  const listTab=action('작업지시서 목록',()=>selectTab(false)),meetingTab=action('회의 메모',()=>selectTab(true));
+  meetingTab.id='amDayTab';meetingTab.setAttribute('aria-controls','amNotePad');
+  nav.append(listTab,meetingTab);
+  function selectTab(on){
+    if(on&&(!allowed()||!liveUid()))return;
+    if(!on){closeMonth();if(padUid)storeDraft();}
+    gallery.dataset.meeting=on?'1':'0';
+    listTab.setAttribute('aria-pressed',String(!on));meetingTab.setAttribute('aria-pressed',String(on));
+    pad.hidden=!on;
+    if(on&&padDate&&!writing)renderPages();
+  }
+  const hint=element('span','제품명은 새 줄에 적어주세요. 공장은 나중에 정해도 돼요.','an-hint');
   const padFoot=element('div',undefined,'an-footer'),status=element('div','','an-status'),pages=element('div',undefined,'an-items');
-  const example=element('details'),exampleTitle=element('summary','작성 예시');
-  example.append(exampleTitle,element('small','공장은 나중에 적어도 됩니다. 제품 사이는 ＋ 새제품 또는 빈 줄로 나누세요.'),
-    element('pre',padExample),element('small','재샘은 제품명 앞에 적으세요. ‘메모’로 시작한 내용은 공장용 수정사항에서 제외됩니다.'),
-    element('strong','여러 줄로 적을 때'),element('pre',padExampleLong),
-    element('small','공장이 정해지면 제품명 옆에 적거나 별도 줄에 ‘공장 월드’처럼 적으세요. 같은 공장 제품은 맨 위에 <월드> 한 번이면 됩니다. <공장 미정>으로 묶음을 끝낼 수 있어요.'),
-    element('small','‘아.검 1.2×15장씩’처럼 줄여 쓴 수량은 원문을 보고 확인해 주세요. 재샘은 수량을 자동으로 넣지 않습니다.'));
   const savePad=action('메모 저장',savePage,'an-main');status.setAttribute('role','status');
-  padHead.append(padTitle,staffName,padToggle);padMeta.append(calendarButton,addProduct,popup);
-  padFoot.append(element('span','원문은 이 기기에 저장됩니다. 저장 후 제품별로 연결하세요.'),savePad);
-  padBody.append(padMeta,hint,padField,padFoot,status,pages,example);pad.append(padHead,padBody);
-  byId('gallerySheetLinkRow').after(pad);
+  padHead.append(padTitle,staffName);padMeta.append(calendarButton,addProduct,popup);
+  padFoot.append(element('span','원문은 이 기기에만 저장돼요. 저장 후 제품별로 연결하세요.'),savePad);
+  padBody.append(padMeta,hint,padField,padFoot,status,pages);pad.append(padHead,padBody);
+  byId('gallerySheetLinkRow').after(nav,pad);
 
   let padUid='',padDate='',version=0,writing=false,draftTimer=0,days=[],records=[];
   function noteStatus(message,err=false){status.textContent=message;status.dataset.err=err?'1':'0';}
@@ -454,11 +476,7 @@
       return true;
     }catch{return value===undefined?'':false;}
   }
-  function fold(value,remember=true){
-    if(value)closeMonth();
-    padBody.hidden=value;padToggle.textContent=value?'펼치기':'접기';padToggle.setAttribute('aria-expanded',String(!value));
-    if(remember&&padUid)padLocal('fold',value?'1':'0');
-  }
+
   function draftKey(){return 'draft:'+padDate;}
   function storeDraft(){
     clearTimeout(draftTimer);
@@ -472,25 +490,26 @@
     if(padDate&&!storeDraft())return;
     const uid=padUid,seq=++version;
     padDate=day;closeMonth();padLocal('recent',day);updateCalendar();
-    padField.value=padLocal(draftKey());records=[];pages.replaceChildren();
+    padField.value=padLocal(draftKey());records=[];pages.replaceChildren();showEntry(true);
     noteStatus(padField.value?'저장 전 작성하던 내용을 불러왔습니다.':'');
     try{
       const [saved,list]=await Promise.all([padRead(uid,day),padRead(uid)]);
       if(!padCurrent(uid,day)||seq!==version)return;
       days=list;records=saved.sort((a,b)=>b.time-a.time);
-      updateCalendar();renderPages();
+      updateCalendar();renderPages();showEntry(!records.length||!!padField.value);
     }catch{if(seq===version)noteStatus('저장 공간을 열 수 없습니다. 원문을 복사해 주세요.',true);}
   }
   function padRefresh(ok){
     const uid=ok?liveUid():'';
-    pad.hidden=!uid;
-    if(padUid===uid)return;
+    nav.hidden=!uid;
+    if(padUid===uid){if(uid&&!pad.hidden&&padDate&&!writing)renderPages();return;}
+    selectTab(false);
     if(padUid)storeDraft();
     ++version;padUid=uid;padDate='';days=[];records=[];writing=false;
     padField.value='';padField.readOnly=false;pages.replaceChildren();closeMonth();popup.replaceChildren();dateText.textContent='';staffName.textContent='';noteStatus('');
-    savePad.disabled=calendarButton.disabled=addProduct.disabled=false;savePad.textContent='메모 저장';example.open=false;
+    savePad.disabled=calendarButton.disabled=addProduct.disabled=false;savePad.textContent='메모 저장';showEntry(true);
     if(!uid)return;
-    staffName.textContent='담당자  '+padAccount();fold(padLocal('fold')==='1',false);
+    staffName.textContent='담당자  '+padAccount();
     const last=padLocal('recent'),now=today();
     const resume=/^\d{4}-\d{2}-\d{2}$/.test(last)&&padLocal('draft:'+last);
     selectDate(resume?last:now);
@@ -501,58 +520,164 @@
   padField.addEventListener('blur',storeDraft);
   window.addEventListener('pagehide',storeDraft);
   function pageTime(t){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t);}
+  function showEntry(show){
+    hint.hidden=padField.hidden=padFoot.hidden=!show;
+    addProduct.hidden=!records.length||!!padField.value;
+    addProduct.textContent=show?'입력칸 접기':'메모 추가';
+  }
+  const sameVersion=(old,p)=>old&&!old.link&&(old.rev||0)===(p.rev||0);
+  function editPart(page,part,review){
+    if(!padCurrent(page.uid,page.date)||part.link)return;
+    const {body,foot,error,seq}=shell(review?part.name+' · 수량 확인':'내용 수정','edit');
+    body.append(element('small','회의 원문\n'+part.raw,'am-link'));
+    let values;
+    if(review){
+      const read=quantityFields(body,part,true);
+      values=()=>{
+        const result=read();
+        return {kind:'발주 예정',resample:false,color:'',checked:true,quantities:result.lines,
+          amounts:result.lines.map(r=>r.color+' 1번 '+r.qty[0]+'장 2번 '+r.qty[1]+'장')};
+      };
+    }else{
+      const name=input('text',part.name),factory=input('text',part.factory,'미정'),color=input('text',part.color,'예) 보라색');
+      const stage=element('select'),note=element('textarea'),inside=element('textarea');
+      const types=['샘플','재샘','발주 예정','스와치 확인','내부 메모','확인 필요'];
+      for(const label of types)stage.add(new Option(label,label));
+      const oldStage=part.resample?'재샘':part.amounts.length&&['발주 예정','수량 확인'].includes(part.kind)?'발주 예정':part.kind||'샘플';
+      stage.value=oldStage;
+      name.maxLength=180;factory.maxLength=100;note.rows=3;inside.rows=2;
+      note.value=part.note||'';inside.value=part.privateNote||'';
+      const colorField=field('샘플 컬러',color);
+      const explain=element('small','발주 수량은 카드의 수량 확인에서 수정하세요. 제품명이나 공장이 바뀌면 다시 확인합니다.');
+      function refreshFields(){colorField.hidden=!['샘플','재샘'].includes(stage.value);explain.hidden=stage.value!=='발주 예정';}
+      stage.addEventListener('change',refreshFields);refreshFields();
+      body.append(field('제품명',name),field('진행 구분',stage),explain,field('공장 (선택)',factory),colorField,field('수정사항',note),field('내부 메모',inside));
+      if(part.candidate)body.append(element('small','연결할 때 공장인지 확인할 내용 · '+part.candidate));
+      values=()=>{
+        if(!clean(name.value))throw Error('제품명을 입력해 주세요.');
+        const kind=stage.value,order=kind==='발주 예정',keep=order&&oldStage===kind&&clean(name.value)===part.name&&factoryText(factory.value)===part.factory;
+        if(!order&&oldStage==='발주 예정'&&part.quantities.length&&!window.confirm('발주 예정 수량을 비울까요? 원문은 유지됩니다.'))return null;
+        return {kind,name:clean(name.value),factory:factoryText(factory.value),candidate:factoryText(factory.value)?'':part.candidate,
+          resample:kind==='재샘',note:clean(note.value),privateNote:clean(inside.value),color:colorField.hidden?'':clean(color.value),
+          amounts:keep?part.amounts:order?['발주']:[],quantities:keep?part.quantities:[],checked:!!(keep&&part.checked)};
+      };
+    }
+    const save=action(review?'수량 확인 완료':'수정 저장',async()=>{
+      if(busy||seq!==token||!padCurrent(page.uid,page.date))return;
+      error.textContent='';
+      try{
+        const patch=values();if(!patch)return;
+        busy=true;save.disabled=true;
+        const saved=await padWrite(page.uid,page.id,prev=>{
+          const old=prev?.parts.find(p=>p.id===part.id);
+          if(!sameVersion(old,part))throw Error('다른 창에서 수정했어요. 날짜를 다시 선택해 주세요.');
+          Object.assign(old,patch,{rev:(part.rev||0)+1});return prev;
+        });
+        if(seq!==token||!padCurrent(page.uid,page.date))return;
+        records=records.map(r=>r.id===saved.id?saved:r);dismiss();renderPages();
+        noteStatus(review?'수량을 확인했습니다. 실제 발주는 작업지시서에서 확정하세요.':'카드를 수정했습니다. 원문은 그대로 보관됩니다.');
+      }catch(e){if(seq===token)error.textContent=e.message;}
+      finally{if(seq===token){busy=false;save.disabled=false;}}
+    },'am-primary');
+    foot.append(save);
+  }
   function renderPages(){
     pages.replaceChildren();
+    const docs=Object.entries(allWorkOrders||{}).filter(([code,d])=>d&&permittedCode(code));
+    const linked=new Set(),parts=records.flatMap(r=>r.parts),names=new Map(),byJournal=new Map(),candidates=new Map();
+    for(const [code,d] of docs){
+      if(d.meetingId)byJournal.set(d.meetingId,code);
+      const k=norm(d.pumMyeong);if(k)candidates.set(k,candidates.has(k)?null:code);
+    }
+    const linkCode=part=>part.link?.code||byJournal.get(part.link?.journal)||'';
+    for(const p of parts){
+      names.set(norm(p.name),(names.get(norm(p.name))||0)+1);
+      if(p.link)linked.add(linkCode(p));
+    }
+    const shared=docs.filter(([code,d])=>!linked.has(code)&&Array.isArray(d.meetingDays)&&d.meetingDays.includes(padDate));
+    const pending=parts.filter(p=>!p.link&&!p.resample&&!p.checked&&['발주 예정','수량 확인'].includes(p.kind)).length;
+    if(parts.length||shared.length)pages.append(element('h3','회의 제품 '+(parts.length+shared.length)+'개'+(pending?'  ·  수량 확인 필요 '+pending+'개':'')));
+    function card(wrap,page,part){
+      const row=element('div',undefined,'an-line'),desc=element('div',undefined,'an-copy'),controls=element('div',undefined,'an-controls');
+      const code=linkCode(part),record=code&&permittedCode(code)&&allWorkOrders[code];
+      const guess=!part.link&&candidates.get(norm(part.name)),candidate=guess&&allWorkOrders[guess];
+      const thumb=element('div','사진 없음','an-thumb'),data=(record||candidate)?.thumb;
+      if(typeof data==='string'&&/^data:image\/(?:png|jpe?g|webp|avif);base64,/i.test(data)){
+        const img=element('img');img.alt=record?'작업지시서 사진':'연결 후보 사진';img.loading='lazy';img.src=data;thumb.replaceChildren(img);
+      }
+      const kind=part.kind||(part.resample?'재샘':part.quantities.length?'발주 예정':part.amounts.length?'수량 확인':'샘플');
+      const chip=element('span',kind,'an-chip');chip.dataset.kind=kind;
+      desc.append(chip,element('strong',record?.pumMyeong||part.name||'제품명 확인'));
+      if(record?.pumMyeong&&record.pumMyeong!==part.name)desc.append(element('small','회의명 · '+part.name));
+      const factory=record?.factory||part.factory||'공장 미정';
+      desc.append(element('small',[factory,part.color,part.candidate?'공장 또는 메모 확인 · '+part.candidate:''].filter(Boolean).join('  ·  ')));
+      if(candidate)desc.append(element('small','연결 후보 · '+guess+'  ·  '+(candidate.factory||'공장 미정')));
+      if(!part.link&&names.get(norm(part.name))>1)desc.append(element('small','같은 이름이 있습니다. 중복 여부를 확인하세요.','an-warn'));
+      if(part.link&&page)desc.append(element('small','회의 당시 기록'));
+      if(part.note)desc.append(element('small',part.note));
+      if(part.privateNote)desc.append(element('small',part.privateNote));
+      const qty=part.quantities||[],total=qty.reduce((v,q)=>v+q.qty[0]+q.qty[1],0);
+      if(total&&!part.resample)desc.append(element('small',qty.map(q=>q.color+'  1번 '+q.qty[0]+'장 · 2번 '+q.qty[1]+'장').join('\n')+'\n합계 '+total+'장'));
+      else if(part.amounts?.length)desc.append(element('small',part.amounts.join(' · '),'an-warn'));
+      if(part.link){
+        desc.append(element('span',(code?'연결됨 · '+code:'이 기기 초안'),'an-done'));
+        if(record)controls.append(action('작업지시서 열기',async()=>{if(permittedCode(code))await openWorkOrderByCode_(code);},'an-link'));
+        else if(!code&&page)controls.append(action('초안 열기',async()=>{
+          if(!padCurrent(page.uid,page.date))return;
+          const id=part.link.draft||part.link.journal;
+          try{
+            const saved=await AiselUnnumberedStorage.get(id);
+            if(!padCurrent(page.uid,page.date))return;
+            if(!saved||saved.uid!==page.uid||saved.code)throw Error();
+            await restoreUnnumbered_(id,page.uid);
+          }catch{noteStatus('초안을 열 수 없어요. 품번이 생겼다면 목록에서 해당 제품을 찾아주세요.',true);}
+        },'an-link'));
+      }else{
+        const need=!part.resample&&['발주 예정','수량 확인'].includes(kind);
+        controls.append(action('내용 수정',()=>editPart(page,part,false)));
+        if(need)controls.append(action(part.checked?'수량 확인 완료':'수량 확인',()=>editPart(page,part,true),part.checked?'an-checked':'an-review'));
+        const b=action('제품 연결',()=>{
+          if(!padCurrent(page.uid,page.date))return;
+          if(need&&!part.checked){editPart(page,part,true);return;}
+          if(kind==='확인 필요'){editPart(page,part,false);return;}
+          picker({...part,uid:page.uid,date:page.date,pageId:page.id,author:page.author});
+        },'an-link');
+        b.setAttribute('aria-label',part.name+' 제품 연결');controls.append(b);
+      }
+      row.append(thumb,desc,controls);wrap.append(row);
+    }
     for(const page of records){
-      const wrap=element('section'),details=element('details'),pending=page.parts.filter(p=>!p.link).length;
-      const caption=pageTime(page.time)+'  ·  '+page.author+'  ·  '+page.parts.length+'개  ·  '+(pending?'연결 전 '+pending+'개':'모두 연결됨');
-      details.append(element('summary',caption+'  ·  원문 보기'),element('pre',page.raw));
+      const wrap=element('section'),details=element('details'),left=page.parts.filter(p=>!p.link).length;
+      details.append(element('summary',pageTime(page.time)+'  ·  '+page.author+'  ·  '+(left?'연결 전 '+left+'개':'모두 연결됨')+'  ·  원문 보기'),element('pre',page.raw));
       const copy=action('원문 복사',async()=>{
         try{await navigator.clipboard.writeText(page.raw);copy.textContent='복사됨';}
         catch{copy.textContent='위 원문을 선택해서 복사해 주세요.';}
       });
       details.append(copy);wrap.append(details);
-      for(const part of page.parts){
-        const row=element('div',undefined,'an-line'),desc=element('div');
-        const kind=part.kind||(part.resample?'재샘':part.quantities.length?'발주 예정':part.amounts.length?'수량 확인':'샘플');
-        const chip=element('span',kind,'an-chip');chip.dataset.kind=kind;desc.append(chip);
-        desc.append(element('strong',part.name||'제품명 확인'));
-        const total=part.quantities.reduce((v,q)=>v+q.qty[0]+q.qty[1],0);
-        const qty=part.amounts.length?(total&&!part.resample?total+'장 · 확인 전':part.amounts.join(' · ')):'';
-        const meta=[part.factory,part.candidate?'공장 또는 메모 확인 · '+part.candidate:'',qty].filter(Boolean).join('  ·  ');
-        if(meta)desc.append(element('small',meta));
-        const summaryText=[part.note,part.privateNote].filter(Boolean).join(' · ').replace(/\s+/g,' ');
-        if(summaryText)desc.append(element('small',summaryText.length>65?summaryText.slice(0,65)+'…':summaryText));
-        row.append(desc);
-        if(part.link){
-          const l=part.link,now=l.code&&permittedCode(l.code)&&allWorkOrders[l.code]?.pumMyeong;
-          row.append(element('span',(l.code?'연결됨':'초안 연결')+' · '+(now||l.name)+(l.code?' · '+l.code:''),'an-done'));
-        }else{
-          const b=action('제품 연결',()=>{
-            if(padCurrent(page.uid,page.date))picker({...part,uid:page.uid,date:page.date,pageId:page.id,author:page.author});
-          },'an-link');
-          b.setAttribute('aria-label',part.name+' 제품 연결');row.append(b);
-        }
-        wrap.append(row);
-      }
+      for(const part of page.parts)card(wrap,page,part);
       pages.append(wrap);
     }
+    for(const [code,d] of shared)card(pages,null,{name:d.pumMyeong,kind:'작업지시서',link:{code}});
   }
   async function savePage(){
     const uid=padUid,date=padDate,raw=padField.value;
     if(!padCurrent(uid,date)||writing)return;
     if(!clean(raw)){noteStatus('회의 내용을 적어주세요.',true);padField.focus();return;}
     if(records.some(page=>page.raw===raw)){noteStatus('동일한 원문이 이미 저장돼 있습니다. 아래에서 제품을 연결하세요.',true);return;}
+    if(raw.length>40000){noteStatus('메모가 깁니다. 4만 자 이내로 나눠 저장하세요.',true);return;}
+    const header=raw.match(/^\s*(?:에이슬\s*)?(?:미팅|디자인\s*회의)\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*$/m);
+    if(header&&(Number(header[1])!==Number(date.slice(5,7))||Number(header[2])!==Number(date.slice(8)))&&
+      !window.confirm('메모에 적힌 날짜와 달력이 다릅니다. '+date+'에 저장할까요?'))return;
     const parts=padParse(raw);
-    if(!parts.length){noteStatus('구분선 아래에 제품명을 입력해 주세요.',true);padField.focus();return;}
+    if(!parts.length||parts.length>120){noteStatus('제품을 1~120개씩 나눠서 저장해 주세요.',true);padField.focus();return;}
     const page={uid,date,id:crypto.randomUUID(),time:Date.now(),author:padAccount(),raw,parts};
     writing=true;savePad.disabled=calendarButton.disabled=addProduct.disabled=true;padField.readOnly=true;savePad.textContent='저장 중…';
     const seq=++version;
     try{
-      const saved=await padWrite(uid,page.id,old=>{if(old)throw Error('저장 내역을 다시 확인해 주세요.');return page;});
+      const saved=await padWrite(uid,page.id,old=>{if(old)throw Error('저장 내역을 다시 확인해 주세요.');return page;},date,raw);
       if(seq!==version||!padCurrent(uid,date))return;
       padField.value='';storeDraft();
-      records=[saved,...records];days=[...new Set([date,...days])];updateCalendar();renderPages();pages.scrollTop=0;
+      records=[saved,...records];days=[...new Set([date,...days])];updateCalendar();renderPages();showEntry(false);pages.scrollTop=0;
       noteStatus('원문 저장 완료  ·  '+parts.length+'개로 나눴습니다. 아래에서 제품을 연결하세요.');
     }catch(e){if(seq===version)noteStatus(e.message||'원문 저장 실패 · 내용을 복사해 주세요.',true);}
     finally{
@@ -560,7 +685,7 @@
     }
   }
   async function finishPadLink(src,journal,code,name){
-    const saved=await padMark(src,{journal:journal.id,code:code||'',name});
+    const saved=await padMark(src,{journal:journal.id,code:code||'',draft:code?'':formDraft_?.id||journal.id,name});
     if(!padCurrent(src.uid,src.date))return;
     records=records.map(page=>page.id===saved.id?saved:page);renderPages();
     const pending=records.reduce((n,page)=>n+page.parts.filter(p=>!p.link).length,0);
@@ -633,11 +758,11 @@
     search.addEventListener('input',()=>{max=12;draw();});draw();
   }
 
-  function quantityFields(body,source){
+  function quantityFields(body,source,review=false){
     const order=input('checkbox'),box=element('div',undefined,'am-qty');
     const preset=element('select'),list=element('div',undefined,'am-group'),total=element('strong','합계 0장');
     for(const [key,opt] of Object.entries(ORDER_SIZE_PRESETS_)){
-      if(opt.sizes)preset.add(new Option(opt.label,key));
+      if(opt.sizes&&(!review||key==="numbered"))preset.add(new Option(opt.label,key));
     }
     const sizes=()=>ORDER_SIZE_PRESETS_[preset.value].sizes;
     const rows=[];
@@ -655,6 +780,7 @@
       const group=element('div',undefined,'am-group'),line=element('div',undefined,'am-color');
       const f=input('text',color,'컬러');f.setAttribute('aria-label','컬러');f.maxLength=60;
       const row={color:f,grid:element('div',undefined,'am-sizes'),values:{}};
+      f.addEventListener('input',()=>{row.values={};render(row);sum();});
       const remove=action('삭제',()=>{
         if(rows.length<2){f.value='';row.values={};render(row);}
         else{rows.splice(rows.indexOf(row),1);group.remove();}
@@ -662,13 +788,13 @@
       });
       remove.style.flex='none';line.append(f,remove);group.append(line,row.grid);list.append(group);rows.push(row);render(row);
     }
-    preset.addEventListener('change',()=>{rows.forEach(render);sum();});
-    const current=orderColors_();
+    preset.addEventListener('change',()=>{rows.forEach(row=>{row.values={};render(row);});sum();});
+    const current=review?[]:orderColors_();
     (current.length?current:['']).forEach(add);
     box.append(field('사이즈',preset),list,action('＋ 컬러',()=>{add();rows.at(-1).color.focus();}),total,
       element('small','발주 전 수량을 미리 채웁니다. 발주 확정은 작업지시서에서 따로 해주세요.'));
     order.addEventListener('change',()=>{box.hidden=!order.checked;});box.hidden=true;
-    body.append(field('발주 수량 입력',order,'am-tick'),box);
+    if(review){body.append(box);order.checked=true;box.hidden=false;}else body.append(field('발주 수량 입력',order,'am-tick'),box);
     if(source?.amounts.length){
       const proposed=source.quantities.map(q=>({...q,color:window.colorName_?window.colorName_(q.color):q.color}));
       if(!source.resample&&proposed.length&&new Set(proposed.map(q=>norm(q.color))).size===proposed.length&&(!current.length||matching({lines:proposed},current))){
@@ -680,7 +806,8 @@
         }
         order.checked=true;box.hidden=false;sum();
         box.prepend(element('small','원문에서 읽은 발주 예정 수량입니다. 컬러와 수량을 확인해 주세요.'));
-      }else body.append(element('small',source.resample?'재샘은 발주 수량을 자동으로 넣지 않습니다.':'수량 표기나 컬러를 확인해 주세요. 발주할 때만 위 수량 칸에 직접 입력하세요.'));
+      }else if(review)body.append(element('small','컬러와 두 사이즈 수량을 모두 입력하세요. 발주하지 않는 사이즈는 0으로 적으세요.'));
+      else body.append(element('small',source.resample?'재샘은 발주 수량을 자동으로 넣지 않습니다.':'수량 표기나 컬러를 확인해 주세요. 발주할 때만 위 수량 칸에 직접 입력하세요.'));
     }
     return ()=>{
       if(!order.checked)return {total:0,transfer:false};
@@ -692,6 +819,7 @@
         if(seen.has(norm(color)))throw Error('같은 컬러는 한 줄에 적어주세요.');
         seen.add(norm(color));
         const qty=row.cells.map(n=>{
+          if(!n.value)throw Error('각 사이즈 수량을 입력하세요. 발주하지 않는 사이즈는 0으로 적으세요.');
           if(n.validity.badInput||!n.validity.valid)throw Error('수량은 0~99,999 사이의 정수로 입력해 주세요.');
           return orderQuantityValue_(n.value||'0');
         });
@@ -699,6 +827,7 @@
       }
       if(!count)throw Error('수량을 입력하거나 발주 수량 입력을 해제해 주세요.');
       const result={lines,sizes:sizes().slice(),preset:preset.value,total:count,transfer:true};
+      if(review)return result;
       if(initialOrderLocked_()||window.AiselProductionFlow?.reorderFor(currentCode))throw Error('이미 발주가 진행된 제품입니다. 발주 수량 입력을 해제해 주세요.');
       if(orderColors_().length&&!matching(result,orderColors_()))throw Error('작업지시서와 컬러를 맞춰주세요. 발주하지 않는 컬러는 수량을 0으로 두세요.');
       return result;
@@ -756,7 +885,7 @@
     body.append(meta,pair,link,field('수정사항',note),element('small','수정사항은 날짜와 함께 작업지시서에 추가되며 공장용 인쇄물에 표시될 수 있습니다.'));
     let unresolved='';
     if(source){
-      note.value=source.note;
+      note.value=[source.note,source.color?'샘플 컬러 · '+source.color:''].filter(Boolean).join('\n');
       if(source.candidate&&norm(source.candidate)!==norm(originalFactory)){
         unresolved=source.candidate;
         const review=element('div',undefined,'am-group');
@@ -768,7 +897,7 @@
       if(source.privateNote)body.append(element('small','내부 메모  ·  '+source.privateNote));
       if(source.resample)body.append(element('small','재샘으로 기록합니다. 진행 상태는 유지됩니다.'));
     }
-    const quantities=initialOrderLocked_()||window.AiselProductionFlow?.reorderFor(currentCode)?()=>({total:0,transfer:false}):quantityFields(body,source);
+    const quantities=source&&!source.checked||initialOrderLocked_()||window.AiselProductionFlow?.reorderFor(currentCode)?()=>({total:0,transfer:false}):quantityFields(body,source);
     historyBlock(body,log);
     const context=()=>seq===token&&sessionId===liveUid()&&(currentCode||'')===code&&(formDraft_?.id||'')===draftId&&canEdit();
     const saveLabel=source?(code?'연결 저장':'초안에 연결'):(code?'메모 저장':'초안 저장');
@@ -782,11 +911,12 @@
         if(!clean(name.value)){name.focus();throw Error('제품명을 입력해 주세요.');}
         if(unresolved)throw Error('‘'+unresolved+'’이 공장명인지 수정사항인지 확인해 주세요.');
         const qty=quantities(),id=crypto.randomUUID();
+        if(source?.checked&&!qty.transfer&&!window.confirm('확인한 수량이 이 작업지시서에 들어가지 않습니다. 기존 발주와 컬러를 확인한 뒤 메모만 연결할까요?'))return;
         const item={id,at:Date.now(),date:date.value,name:clean(name.value),author,writerUid:sessionId,factory:factoryText(factory.value)||originalFactory,note:clean(note.value),...qty};
         if(source){
           item.padSource={page:source.pageId,part:source.id,raw:source.raw};
           item.resample=source.resample;item.privateNote=source.privateNote;
-          item.meetingKind=source.resample?'재샘':qty.total?'발주 예정':source.amounts?.length?'수량 확인':'샘플';
+          item.meetingKind=source.resample?'재샘':qty.total?'발주 예정':source.amounts?.length?'수량 확인':source.kind||'샘플';
           if(source.raw.length>16000)throw Error('선택한 내용이 너무 깁니다. 원문에서 제품별로 나눠주세요.');
         }
         const previous=historyOf(log)[0];
@@ -830,6 +960,7 @@
           throw e;
         }
         if(!context())return;
+        if(code&&!item.transfer){orderQuantityDrafts_.delete(code);if(!byId('orderSizePanel').hidden)renderOrderQuantityEditor_();updateOrderQuantityTotal_();}
         if(item.transfer&&code&&!initialOrderLocked_()&&!window.AiselProductionFlow?.reorderFor(code)&&matching(item,orderColors_())){
           putQuantities(orderQuantityDraft_(),item);
           if(!byId('orderSizePanel').hidden)renderOrderQuantityEditor_();
@@ -855,7 +986,7 @@
       const run=async()=>{
         const saved=(await padRead(source.uid,source.date)).find(r=>r.id===source.pageId);
         const row=saved?.parts.find(p=>p.id===source.id);
-        if(!row||row.link)throw Error('이미 연결했거나 변경된 메모입니다. 목록에서 날짜를 다시 선택해 주세요.');
+        if(!sameVersion(row,source))throw Error('이미 연결했거나 변경된 메모입니다. 목록에서 날짜를 다시 선택해 주세요.');
         if(!context())return;
         if(historyOf(meetingJournal_).some(e=>e.padSource?.part===source.id)){
           await finishPadLink(source,meetingJournal_,code,original);
