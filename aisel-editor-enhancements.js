@@ -880,6 +880,19 @@
     html:root[data-app-edition] body #editorView #sheet #partHeaderLabel::after {content:"부위";font:600 11px/16px var(--aisel-font)}
 
     html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title {column-gap:3px!important}
+    html:root body #editorView .editor-mobile-head .editor-mobile-title:has(>#firstProductName:not([hidden])) {
+      grid-template-columns:var(--aisel-identity-label-width,24px) minmax(0,1fr) minmax(0,clamp(72px,27%,126px)) auto!important;
+      align-items:center;
+    }
+    html:root body #editorView .editor-mobile-head #firstProductName:not([hidden]) {
+      display:flex;flex-direction:column;justify-content:center;min-width:0;box-sizing:border-box;
+      grid-column:3;grid-row:1;padding:0 4px 0 6px;line-height:1.25;text-align:left;
+      color:#485563;word-break:keep-all;overflow-wrap:anywhere;
+    }
+    html:root body #editorView #firstProductName[hidden]{display:none!important}
+    html:root body #editorView #firstProductName>small{font-size:10px!important;line-height:13px!important;font-weight:400;color:#687482}
+    html:root body #editorView #firstProductName>span{font-size:12px!important;line-height:16px!important;font-weight:500;white-space:normal}
+
     html:root body #editorView#editorView .editor-mobile-head :is(.editor-mobile-title,.editor-mobile-caption)>.editor-identity-label {box-sizing:border-box;width:24px;min-width:24px;flex:0 0 24px}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#workorderFabricWidth,#blend,#fabricSampleColor,[data-property=width] input,[data-property=blend] input,[data-property=sampleColor] textarea) {font-size:12px!important;color:#555a5d!important;-webkit-text-fill-color:#555a5d!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#workorderFabricWidth,#blend,#fabricSampleColor,[data-property=width] input,[data-property=blend] input,[data-property=sampleColor] textarea)::placeholder {font-size:12px!important;color:#787e84!important;-webkit-text-fill-color:#787e84!important;opacity:1}

@@ -936,19 +936,3 @@
   font-size:11px!important;line-height:11px!important;
  }
 }
-
-/* Product identity is screen-only, outside the printable sheet. */
-@media screen {
- html:root body #editorView .editor-mobile-head .editor-mobile-title:has(>#firstProductName:not([hidden])) {
-   grid-template-columns:var(--aisel-identity-label-width,24px) minmax(0,1fr) minmax(0,clamp(72px,27%,126px)) auto!important;
-   align-items:center;
- }
- html:root body #editorView .editor-mobile-head #firstProductName:not([hidden]) {
-   display:flex;flex-direction:column;justify-content:center;min-width:0;box-sizing:border-box;
-   grid-column:3;grid-row:1;padding:0 4px 0 6px;line-height:1.25;text-align:left;
-   color:#485563;word-break:keep-all;overflow-wrap:anywhere;
- }
- html:root body #editorView #firstProductName[hidden]{display:none!important}
- html:root body #editorView #firstProductName>small{font-size:10px!important;line-height:13px!important;font-weight:400;color:#687482}
- html:root body #editorView #firstProductName>span{font-size:12px!important;line-height:16px!important;font-weight:500;white-space:normal}
-}
