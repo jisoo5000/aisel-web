@@ -189,8 +189,56 @@
   run(view,load);
  }
  function mountAccount(){const actions=$('aiselAccountDialog')?.querySelector('.account-actions');if(!actions)return;let manage=$('aiselStaffManage');if(!manage){manage=button('직원·권한 관리',()=>{$('aiselAccountDialog').close();openManager();});manage.id='aiselStaffManage';actions.prepend(manage);}manage.hidden=!access.isOwner;}
+ // Transfer only the displayed owner-held record. The server keeps the creator and the audit log.
+ async function assignOwnerRecord(code,assignment){
+  const fromUid=access.session?.uid;
+  if(!fromUid||!access.isOwner||fromUid!==assignment.assigneeUid||detailCode!==code)return;
+  if(!await window.AiselManagement?.require()||!permitted()||detailCode!==code||access.session?.uid!==fromUid)return;
+  const view=modal('작업지시서 담당자 변경');
+  const current=()=>permitted()&&access.session?.uid===fromUid&&detailCode===code&&view.dialog.open;
+  const assertCurrent=()=>{if(!current())throw Error('권한과 작업지시서를 다시 확인해주세요.');};
+  const changed='담당자가 변경됐습니다. 작업지시서를 다시 열어 확인해주세요.';
+  await run(view,async()=>{
+   const data=await access.request('staffList');
+   assertCurrent();
+   const people=(data.staff||[]).filter(person=>person.active&&person.role==='designer'&&person.uid&&person.uid!==fromUid);
+   const select=el('select',null,{'aria-label':'새 담당자'});
+   select.append(new Option('담당자 선택',''));
+   for(const person of people)select.append(new Option(person.displayName||person.email,person.uid));
+   view.body.append(el('p',code+' · 현재 담당자 '+assignmentText(assignment)),select);
+   const preview=button('변경 내용 확인',()=>run(view,async()=>{
+    assertCurrent();
+    const person=people.find(p=>p.uid===select.value);
+    if(!person)throw Error('새 담당자를 선택해주세요.');
+    const toUid=person.uid;
+    select.disabled=true;
+    try{
+     const result=await access.request('previewHandover',{fromUid,toUid,codes:[code]});
+     assertCurrent();
+     const row=result.items?.[0];
+     if(result.fromUid!==fromUid||result.toUid!==toUid||result.items?.length!==1||row?.code!==code||!Number.isInteger(row.revision)||row.revision!==assignment.revision)throw Error(changed);
+     const requestId=id(),recipient=person.displayName||person.email;
+     const commit=button(recipient+'님에게 1건 배정',()=>run(view,async()=>{
+      assertCurrent();
+      const receipt=await access.request('handover',{fromUid,toUid,items:[{code,revision:row.revision}],requestId});
+      window.dispatchEvent(new CustomEvent('aisel-access-workorders-changed'));
+      window.dispatchEvent(new CustomEvent('aisel-staff-changed'));
+      if(!current())return;
+      view.body.replaceChildren(el('p',(row.title||'품명 미정')+' · '+code));
+      if(receipt.completed?.length!==1||receipt.completed[0]!==code||receipt.conflicts?.length)throw Error(changed);
+      view.status.textContent=recipient+'님에게 배정했습니다.';
+     }));
+     view.body.replaceChildren(el('p',(row.title||'품명 미정')+' · '+code),el('p',assignmentText(assignment)+' → '+recipient),
+      el('p','이 작업지시서 한 건만 새 담당자가 조회하고 수정할 수 있습니다. 최초 작성자와 작업 내용은 그대로 유지됩니다.',{class:'access-hint'}),commit);
+     view.status.textContent='품번과 담당자를 확인해주세요.';
+    }finally{select.disabled=false;}
+   }));
+   view.body.append(preview);
+   view.status.textContent=people.length?'이 작업지시서를 맡을 디자이너를 선택해주세요.':'배정할 수 있는 디자이너가 없습니다.';
+  });
+ }
  function metadata(code){detailCode=code||'';const epoch=++metaEpoch;let area=$('aiselWorkorderAttribution');if(!area){area=el('section',null,{id:'aiselWorkorderAttribution',class:'noprint'});$('editorView')?.append(area);}area.replaceChildren();area.hidden=access.legacy===true;if(!code||!access.session||access.legacy)return;
-  access.request('assignmentMeta',{code}).then(data=>{if(epoch!==metaEpoch||detailCode!==code)return;const assignment=data.assignment||{};const line=el('div',null,{class:'access-attribution-line'}),name=assignmentText(assignment).replace(/^담당자 /,'');line.append(el('span','담당자 '+name,{class:'access-assignee-name'}));const details=el('div',null,{class:'access-attribution-history',id:'aiselAssignmentHistory'});details.hidden=true;const toggle=button('변경이력',()=>{details.hidden=!details.hidden;toggle.setAttribute('aria-expanded',String(!details.hidden));});toggle.className='access-history-toggle';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',details.id);line.append(el('span','최초 작성자 '+(assignment.creatorName||'미확인'),{class:'access-original-creator'}),toggle);area.append(line);for(const entry of data.history||[]){const date=entry.at?new Date(entry.at).toLocaleString('ko-KR'):'';details.append(el('p',[date,entry.type||'인수인계',entry.actorName||'',entry.fromName||entry.oldCode||'',entry.toName||entry.newCode||''].filter(Boolean).join(' · ')));}if(!(data.history||[]).length)details.append(el('p','등록된 변경 이력이 없습니다.'));area.append(details);if(access.isOwner)details.append(button('담당자 변경',()=>{openManager();}));}).catch(error=>{if(epoch===metaEpoch)area.textContent=error.code==='not_found'?'최초 작성자 미확인':error.message;});
+  access.request('assignmentMeta',{code}).then(data=>{if(epoch!==metaEpoch||detailCode!==code)return;const assignment=data.assignment||{};const line=el('div',null,{class:'access-attribution-line'}),name=assignmentText(assignment).replace(/^담당자 /,'');line.append(el('span','담당자 '+name,{class:'access-assignee-name'}));const details=el('div',null,{class:'access-attribution-history',id:'aiselAssignmentHistory'});details.hidden=true;const toggle=button('변경이력',()=>{details.hidden=!details.hidden;toggle.setAttribute('aria-expanded',String(!details.hidden));});toggle.className='access-history-toggle';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',details.id);line.append(el('span','최초 작성자 '+(assignment.creatorName||'미확인'),{class:'access-original-creator'}),toggle);area.append(line);for(const entry of data.history||[]){const date=entry.at?new Date(entry.at).toLocaleString('ko-KR'):'';details.append(el('p',[date,entry.type||'인수인계',entry.actorName||'',entry.fromName||entry.oldCode||'',entry.toName||entry.newCode||''].filter(Boolean).join(' · ')));}if(!(data.history||[]).length)details.append(el('p','등록된 변경 이력이 없습니다.'));area.append(details);if(access.isOwner)details.append(button('담당자 변경',()=>{if(assignment.assigneeUid&&assignment.assigneeUid===access.session?.uid)return assignOwnerRecord(code,assignment);openManager();}));}).catch(error=>{if(epoch===metaEpoch)area.textContent=error.code==='not_found'?'최초 작성자 미확인':error.message;});
  }
  access.subscribe(()=>{mountAccount();if(detailCode)metadata(detailCode);if(!access.isOwner){hideManager();document.querySelectorAll('.aisel-access-dialog').forEach(dialog=>dialog.close());}});
  window.addEventListener('aisel-session-ready',mountAccount);

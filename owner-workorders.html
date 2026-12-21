@@ -3717,7 +3717,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
        뜨는 다른 경고(setCodeChangeNotice_)가 이 자리를 그대로 씁니다. -->
   <div class="code-pending-hint" id="codePendingHint"></div>
   <div class="editor-mobile-head noprint">
-    <div class="editor-mobile-title"><span class="editor-identity-label">품명</span><strong id="mobileProductName" role="button" tabindex="0" aria-label="품명 수정">작업지시서</strong><button type="button" id="deleteBtn" class="noprint ref-icon-btn" title="작업지시서 삭제" aria-label="작업지시서 삭제"><svg class="ref-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span>삭제</span></button></div>
+    <div class="editor-mobile-title"><span class="editor-identity-label">품명</span><strong id="mobileProductName" role="button" tabindex="0" aria-label="품명 수정">작업지시서</strong><span id="firstProductName" class="noprint" hidden><small>처음 이름</small><span></span></span><button type="button" id="deleteBtn" class="noprint ref-icon-btn" title="작업지시서 삭제" aria-label="작업지시서 삭제"><svg class="ref-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span>삭제</span></button></div>
   <section id="nameReviewPanel" class="noprint" aria-label="상품명 확정과 변경 이력" hidden></section>
     <div class="editor-mobile-caption"><span class="editor-identity-label">품번</span><span id="mobileProductCode" role="button" tabindex="0" aria-label="카테고리 수정"></span></div>
   </div>
@@ -13862,7 +13862,30 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   history.replaceState(appRoute_,"");
 
 
+  function firstProductName_(journal,review){
+    const clean=value=>typeof value==='string'?value.trim():'';
+    const first=clean(journal?.firstName);
+    if(first)return first;
+    const history=review?.history||{};
+    const revisions=Object.keys(history).filter(key=>/^r\d+$/.test(key))
+      .sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+    for(const key of revisions){
+      const entry=history[key];
+      const original=clean(entry?.from)||clean(entry?.name);
+      if(original)return original;
+    }
+    return '';
+  }
+  function renderFirstProductName_(){
+    const tag=document.getElementById('firstProductName');
+    if(!tag)return;
+    const first=firstProductName_(meetingJournal_,nameReviewState_);
+    if(tag.lastElementChild.textContent!==first)tag.lastElementChild.textContent=first;
+    tag.title=first;
+    tag.hidden=!first;
+  }
   function renderProductTitle_(){
+    renderFirstProductName_();
     const name=document.getElementById("mobileProductName");if(!name)return;
     const title=document.getElementById("pumMyeong").value.trim()||"새 작업지시서";
     if(name.textContent!==title)name.textContent=title;
@@ -19329,7 +19352,7 @@ window.AiselUnifiedAdapter={
 <script src="workorder-meeting-photos.js?v=201-load-feedback-20261108"></script>
 <link rel="stylesheet" href="aisel-moodboards.css?v=233" media="screen">
 <script src="aisel-moodboards.js?v=title-navigation-20261112"></script>
-<script src="aisel-access-ui.js?v=retire-status-261215"></script>
+<script src="aisel-access-ui.js?v=single-assignment-261221a"></script>
 <link rel="stylesheet" href="erp-operations.css?v=20261108-1">
 <script src="erp-operations-domain.js?v=20261108-1"></script>
 <script src="erp-operations.js?v=retire-status-261215"></script>
@@ -19412,6 +19435,19 @@ window.AiselUnifiedAdapter={
  html:root body #editorView #deleteBtn {display:inline-flex;position:static;align-items:center;justify-content:center;flex:0 0 30px;width:30px;min-width:30px;height:32px;min-height:32px;padding:0;border:1px solid #dfe1e4;border-radius:4px;background:white;color:inherit}
  html:root body #editorView #deleteBtn svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  html:root body #editorView .editor-mobile-head #refPanel {width:max-content}
+ html:root body #editorView .editor-mobile-head .editor-mobile-title:has(>#firstProductName:not([hidden])) {
+   grid-template-columns:var(--aisel-identity-label-width,24px) minmax(0,1fr) minmax(0,clamp(72px,27%,126px)) auto!important;
+   align-items:center;
+ }
+ html:root body #editorView .editor-mobile-head #firstProductName:not([hidden]) {
+   display:flex;flex-direction:column;justify-content:center;min-width:0;box-sizing:border-box;
+   grid-column:3;grid-row:1;padding:0 4px 0 6px;line-height:1.25;text-align:left;
+   color:#485563;word-break:keep-all;overflow-wrap:anywhere;
+ }
+ html:root body #editorView #firstProductName[hidden]{display:none!important}
+ html:root body #editorView #firstProductName>small{font-size:10px!important;line-height:13px!important;font-weight:400;color:#687482}
+ html:root body #editorView #firstProductName>span{font-size:12px!important;line-height:16px!important;font-weight:500;white-space:normal}
+
  html:root body #editorView .toolbar .tb-row #generateNameBtn {color:var(--aisel-ink);background:white;border-color:var(--aisel-line);padding:0 2px;font-size:12px!important;line-height:16px}
  </style>
 <script src="aisel-select.js?v=20261113"></script>
