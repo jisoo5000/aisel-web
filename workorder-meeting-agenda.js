@@ -97,8 +97,8 @@
     '.amemo .am-list{display:grid;gap:6px}.amemo .am-list button{text-align:left;display:block;width:100%;padding:10px 12px;overflow-wrap:anywhere}.amemo .am-list button:hover{background:#f1f4f9}.amemo .am-list small,.amemo details small{display:block;margin-top:3px}',
     '.amemo .am-error{color:#a22e26;flex:1 1 60%;font-size:13px}.amemo .am-error:empty{display:none}.amemo .am-link{color:#445974;font-weight:550;background:#eef2f7;border-radius:7px;padding:9px 11px;white-space:pre-line;font-size:13px}',
     '.amemo summary{cursor:pointer;padding:6px 0;font-weight:600}.amemo article{border-top:1px solid #e2e6eb;padding:9px 0;white-space:pre-wrap}.amemo .am-foot button:last-child{margin-left:auto}',
-    'body #amEditor{display:block;width:100%;margin:6px 0;background:#f4f6f9;min-height:34px;color:#394d64;font-size:14px;padding:6px 10px;text-align:left}body #amEditor::after{content:"›";float:right}body #amGallery{width:100%;background:#edf1f6;border-color:#cbd3df}',
-    'body #galleryView .am-pair:has(#amGallery:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:stretch;margin:0 0 8px}body #galleryView .am-pair:has(#amGallery:not([hidden])) button{margin:0!important;min-height:36px!important;height:auto!important;font-size:14px!important;width:100%!important}',
+    'body #amEditor{display:block;width:100%;margin:6px 0;background:#f4f6f9;min-height:34px;color:#394d64;font-size:14px;padding:6px 10px;text-align:left}body #amEditor::after{content:"›";float:right}',
+
     '@media(max-width:500px){.amemo .am-body,.amemo .am-head,.amemo .am-foot{padding:12px}.amemo .am-duo{grid-template-columns:1.3fr 1fr}.amemo .am-meta{grid-template-columns:1fr}.amemo .am-field input[type=date]{max-width:100%}}',
     '@media print{body #amEditor,body #amGallery,body .amemo{display:none!important}}'
   ].join('\n');
@@ -159,7 +159,7 @@
   // Keep original meeting pages private to this signed-in account on this device.
   // Only one selected product may be copied into the active work order.
   const factoryText=v=>/^(?:공장\s*)?(?:미정|미확정|미지정|나중에|공장명|없음|-)$/.test(clean(v))?'':clean(v);
-  const padExample='셔링티 / 월드\n배 쪽 줄이기\n블랙 1·2번 각 20장\n\n재샘 랩티 / 소매 부리 넓히기\n\n홀터나시티 보라색';
+  const padExample='홀터나시티 보라색\n\n재샘 랩티\n소매 부리 넓히기\n\n셔링티 / 월드\n배 쪽 줄이기\n블랙 1번 20장 2번 20장';
   const colorOnly=/^(?:블랙|검정|아이보리|베이지|핑크베이지|핑크|여리핑크|보라색|그레이|회색|네이비|차콜|카키|브라운|레드|크림|메란지|화이트|흰색|블루|소라|와인|버건디|[가-힣]{1,6}색)$/;
   function sizeLines(line){
     const plain=line.replace(/^발주(?:\s*수량)?[\s:：]+/,'');
@@ -173,7 +173,7 @@
   function splitProducts(line,buffer,section,known){
     if(!buffer.length)return false;
     if(/실루엣|샘플/.test(section)&&/\s+[-–—]\s*\S/.test(line))return true;
-    if(/^(?:재샘플?|제쎔|재쌤|제품명)(?:\s|[:：])/.test(line))return true;
+    if(/^(?:재샘플?|제쎔|제쌤|재쌤|제품명)(?:\s|[:：])/.test(line))return true;
     if(/^[^/／|｜]{1,42}\s*[\/／|｜]/.test(line)&&!/^(?:수정|메모|발주|공장|컬러|원단|사이즈|스와치)|\d\s*\/\s*\d/.test(line))return true;
     if(/^(?:수정|메모|발주|공장|컬러|원단|사이즈|스와치|보류|변경|추가|취소|[([])|스와치|스와칭|[0-9]+\s*(?:장|cm|센티)|진행$|줄이기$|늘리기$|넓히기$|변경$|확인$|제작$|참고$/i.test(line)||colorOnly.test(line))return false;
     if(/^.+(?:반팔|티|팬츠|스커트|나시|자켓|니트|셔츠|가디건)\s+\S+$/.test(line)&&colorOnly.test(line.split(/\s+/).at(-1)))return true;
@@ -224,7 +224,7 @@
         }
       }
       const header=first.replace(/^(?:[-•]\s+|\d+[.)]\s+)/,'').replace(/^제품명(?:\s*[:：]\s*|\s+)/,'');
-      const prefix=header.match(/^(?:\[(?:재샘플|재샘|제쎔|재쌤)\]|(?:재샘플|재샘|제쎔|재쌤)(?=\s|[:：/]))\s*[:：]?\s*/);
+      const prefix=header.match(/^(?:\[(?:재샘플|재샘|제쎔|제쌤|재쌤)\]|(?:재샘플|재샘|제쎔|제쌤|재쌤)(?=\s|[:：/]))\s*[:：]?\s*/);
       const split=header.slice(prefix?.[0].length||0).replace(/1(?:번)?\s*\/\s*2번(?=\s*(?:각|[xX×*]))/g,'1·2번').split(/\s*[\/／|｜]\s*/);
       let name=clean(split.shift())||header;
       const endColor=name.match(/^(.+?)\s+(\S+)$/);
@@ -249,7 +249,7 @@
         if(!/^(?:-|없음|수정\s*없음)$/.test(note))notes.push(note);
       }
       let quantities=amounts.flatMap(sizeLines);
-      const hold=/취소|보류|발주\s*(?:안|금지|제외|취소)|재샘|재쌤|리오더|추가\s*발주|중단|드롭/.test(raw);
+      const hold=/취소|보류|발주\s*(?:안|금지|제외|취소)|재샘|제쌤|제쎔|재쌤|리오더|추가\s*발주|중단|드롭/.test(raw);
       if(prefix||hold||swatch||colors.length||amounts.some(x=>!sizeLines(x).length)||new Set(quantities.map(q=>norm(q.color))).size!==quantities.length)quantities=[];
       const kind=prefix?'재샘':hold?'확인 필요':swatch?'스와치 확인':quantities.length?'발주 예정':amounts.length?'수량 확인':!notes.length&&privateNotes.length&&!colors.length?'내부 메모':'샘플';
       parts.push({id:crypto.randomUUID(),name,factory,candidate,raw,resample:!!prefix,kind,note:notes.join('\n'),color:colors.join(' · '),
@@ -295,7 +295,7 @@
       read.onsuccess=()=>{
         try{
           const key=v=>v.trim().replace(/[ \t]+/g,' ').replace(/\r\n?/g,'\n').replace(/\n+/g,'\n');
-          if(day&&read.result.some(row=>key(row.raw)===key(raw)))throw Error('동일한 원문이 이미 저장돼 있습니다. 날짜를 다시 열어 확인하세요.');
+          if(day&&read.result.some(row=>key(row.raw)===key(raw)))throw Error('이미 저장한 메모예요. 달력에서 회의 날짜를 다시 선택해 주세요.');
           const prev=day?null:read.result;
           if(!allowed()||uid!==liveUid()||prev&&prev.uid!==uid)throw Error('작성 계정을 확인해 주세요.');
           result=change(prev);
@@ -319,37 +319,48 @@
   pad.setAttribute('aria-label','디자인회의 메모장');
   const padStyle=element('style');
   padStyle.textContent=[
-    '#galleryView #amNotePad{display:block;box-sizing:border-box;background:white;color:#252d38;text-align:left;border:1px solid #d5dde5;border-radius:10px;padding:12px 14px;width:100%;max-width:100%;margin:6px 0 12px;grid-column:1/-1;font:inherit;font-size:14px;line-height:1.5;overflow-wrap:anywhere;word-break:keep-all}',
+    '#galleryView #amNotePad{display:block;box-sizing:border-box;background:white;color:#34383c;text-align:left;border:0;border-radius:0;padding:0;width:100%;max-width:100%;margin:6px 0 12px;grid-column:1/-1;font:inherit;font-size:14px;line-height:1.5;overflow-wrap:anywhere;word-break:keep-all}',
     '#amNotePad *{box-sizing:border-box;min-width:0}#galleryView #amNotePad[hidden],#amNotePad [hidden]{display:none!important}',
     '#amNotePad .an-head,#amNotePad .an-meta,#amNotePad .an-footer,#amNotePad .an-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}',
-    '#amNotePad .an-meta{justify-content:flex-start;gap:6px 12px}#amNotePad h2{font-size:16px;letter-spacing:-.03em;color:#252d38;margin:0;padding:0;display:block}',
-    '#amNotePad button{font:inherit;font-size:14px;color:#344352;background:#fff;border:1px solid #cfd7df;border-radius:6px;width:auto;max-width:100%;height:auto;min-height:35px;padding:6px 10px;cursor:pointer;line-height:1.4;margin:0}',
+    '#amNotePad .an-meta{justify-content:flex-start;gap:6px 12px}#amNotePad h2{font-size:16px;letter-spacing:-.03em;color:#34383c;margin:0;padding:0;display:block}',
+    '#amNotePad button{font:inherit;font-size:14px;color:#34383c;background:#fff;border:1px solid #dedcdd;border-radius:3px;width:auto;max-width:100%;height:auto;min-height:35px;padding:6px 10px;cursor:pointer;line-height:1.4;margin:0}',
     '#amNotePad button:disabled{opacity:.58;cursor:wait}',
-    '#amNotePad .an-main{color:#fff;background:#374c63;border-color:#374c63;font-weight:600;flex:none;padding-inline:16px}#amNotePad .an-link{background:#f0f4f8;font-weight:600;white-space:nowrap;flex:none}',
+    '#amNotePad .an-main{color:#fff;background:#2f3b52;border-color:#2f3b52;font-weight:600;flex:none;padding-inline:16px}#amNotePad .an-link{background:#fff;font-weight:600;white-space:nowrap;flex:none}',
     '#amNotePad .an-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}#amNotePad .an-footer>span{flex:1 1 130px}#amNotePad small,#amNotePad .an-hint,#amNotePad .an-footer>span{font-size:13px;line-height:1.5;color:#576779;display:block}',
-    '#amNotePad textarea{display:block;width:100%;max-width:100%;min-height:190px;height:clamp(208px,28vh,305px);resize:vertical;font:inherit;font-size:16px;line-height:1.65;letter-spacing:-.015em;background:#fbfcfd;color:#192832;padding:12px;text-align:left;border-radius:7px;border:1px solid #c9d3de;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}',
-    '#amNotePad textarea::placeholder{color:#718091;opacity:1}#amNotePad :is(button,textarea,select):focus-visible{outline:2px solid #7089a4;outline-offset:1px}#amNotePad .an-status{color:#39654f;font-size:13px}#amNotePad .an-status:empty,#amNotePad .an-items:empty{display:none}#amNotePad .an-status[data-err="1"]{color:#a9382d}',
+    '#amNotePad textarea{display:block;width:100%;max-width:100%;min-height:190px;height:clamp(208px,28vh,305px);resize:vertical;font:inherit;font-size:16px;line-height:1.65;letter-spacing:-.015em;background:#fff;color:#34383c;padding:10px 12px;text-align:left;border-radius:3px;border:1px solid #dedcdd;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}',
+    '#amNotePad textarea::placeholder{color:#6c727c;opacity:1}#amNotePad :is(button,textarea,select):focus-visible{outline:2px solid #7089a4;outline-offset:1px}#amNotePad .an-status{color:#39654f;font-size:13px}#amNotePad .an-status:empty,#amNotePad .an-items:empty{display:none}#amNotePad .an-status[data-err="1"]{color:#a9382d}',
     '#amNotePad details>summary{cursor:pointer;font-weight:600;color:#3e5165;font-size:14px;padding-block:5px}#amNotePad .an-line{padding:9px 0;border-top:1px solid #e2e7ed}#amNotePad .an-line>div{flex:1 1 125px}#amNotePad .an-line strong{font-size:15px}#amNotePad .an-items{max-height:46vh;overflow:auto;overscroll-behavior:contain}',
     '#amNotePad pre{padding:10px;background:#f5f7fa;color:#37485b;white-space:pre-wrap;font:inherit;font-size:14px;overflow-wrap:anywhere;margin:4px 0 6px;border-radius:6px}#amNotePad .an-chip{border-radius:4px;display:inline-block;color:#744e2e;background:#f9eddf;padding:1px 6px;font-size:12px;font-weight:600;margin-right:6px}',
     '#amNotePad .an-done{color:#346347;font-size:13px;font-weight:600}#amNotePad .an-close{background:transparent;border:0;font-size:13px;padding:4px 0 4px 8px}',
-    '@media(max-width:560px){#galleryView #amNotePad{padding:8px 10px}#amNotePad textarea{padding:10px;min-height:206px}#amNotePad .an-head{gap:4px}#amNotePad .an-meta{gap:6px 8px}#amNotePad .an-meta>span{font-size:13px}}',
-    '#amNotePad .an-head>span{margin-left:auto;color:#526479;font-size:13px}#amNotePad .an-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;position:relative}#amNotePad #amAddProduct{height:38px;min-width:94px;border-color:#bfcddb;color:#2e455c}#amNotePad .an-meta .an-calendar{width:100%;height:38px;padding:0 28px;position:relative;font-size:15px;font-weight:500;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}#amNotePad .an-calendar svg{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#50647a}#amNotePad .an-calendar[aria-expanded=true]{border-color:#71879e}',
-    '#amNotePad .an-month{position:absolute;z-index:105;left:0;top:calc(100% + 5px);width:min(100%,340px);background:#fff;border:1px solid #d4dce5;box-shadow:0 10px 30px #21334b21;padding:9px;border-radius:11px;max-height:min(74dvh,380px);overflow:auto;overscroll-behavior:contain}',
+    '@media(max-width:560px){#amNotePad textarea{padding:10px;min-height:206px}#amNotePad .an-head{gap:4px}#amNotePad .an-meta{gap:6px 8px}#amNotePad .an-meta>span{font-size:13px}}',
+    '#amNotePad .an-head>span{margin-left:auto;color:#6c727c;font-size:13px}#amNotePad .an-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;position:relative}#amNotePad #amAddProduct{height:38px;min-width:94px;border-color:#bfcddb;color:#2e455c}#amNotePad .an-meta .an-calendar{width:100%;height:36px;padding:0 28px;position:relative;font-size:14px;font-weight:500;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}#amNotePad .an-calendar svg{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#50647a}#amNotePad .an-calendar[aria-expanded=true]{border-color:#71879e}',
+    '#amNotePad .an-month{position:absolute;z-index:105;left:0;top:calc(100% + 5px);width:min(100%,340px);background:#fff;border:1px solid #d4dce5;box-shadow:none;padding:9px;border-radius:3px;max-height:min(74dvh,380px);overflow:auto;overscroll-behavior:contain}',
     '#amNotePad .an-month-nav,#amNotePad .an-month-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}#amNotePad .an-month-nav strong{font-size:15px;font-weight:650;color:#25394f}#amNotePad .an-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;gap:2px;margin:4px 0 8px}#amNotePad .an-days>span{font-size:12px;line-height:28px;color:#667588}',
     '#amNotePad .an-month button{min-height:34px;padding:0 6px;line-height:1;border:0;color:#334052;background:#fff;text-align:center;position:relative}#amNotePad .an-month-nav button{font-size:23px;width:36px}#amNotePad .an-days button{height:36px;font-size:14px;padding:0;font-variant-numeric:tabular-nums;width:100%}#amNotePad .an-month button:hover{background:#edf2f7}#amNotePad .an-days [aria-current=date]{box-shadow:inset 0 0 0 1px #8095a8}#amNotePad .an-days [aria-pressed=true]{color:white;background:#374c63}',
     '#amNotePad .an-days button[data-saved]::after,#amNotePad .an-month-foot small::before{content:"";display:inline-block;width:4px;height:4px;background:currentColor;border-radius:50%}#amNotePad .an-days button[data-saved]::after{position:absolute;bottom:3px;left:calc(50% - 2px)}#amNotePad .an-month-foot{border-top:1px solid #e4e8ed;padding-top:6px}#amNotePad .an-month-foot small{padding-left:6px}#amNotePad .an-month-foot small::before{margin:0 6px 3px 0}#amNotePad .an-month-foot button{font-weight:600;padding:0 10px;background:#f0f4f8;color:#344d67}',
     '@media(max-width:350px){#amNotePad .an-meta{gap:5px}#amNotePad .an-meta .an-calendar{padding:0 22px 0 4px;font-size:13px}#amNotePad .an-calendar svg{right:6px;width:15px}#amNotePad #amAddProduct{min-width:78px;padding-inline:6px}}',
-    '#amNotePad #amNoteText{min-height:220px}#amNotePad details strong{display:block;margin:10px 0 3px;font-weight:600;font-size:14px}#amNotePad .an-chip[data-kind="샘플"]{background:#eef1f4;color:#455468}#amNotePad .an-chip[data-kind="발주 예정"]{background:#e5f1ed;color:#2d5c48}#amNotePad .an-items small{white-space:pre-line}#amNotePad .an-head>button{flex:none}',
+    '#amNotePad #amNoteText{min-height:224px;line-height:24px}#amNotePad details strong{display:block;margin:10px 0 3px;font-weight:600;font-size:14px}#amNotePad .an-chip[data-kind="샘플"]{background:#eef1f4;color:#455468}#amNotePad .an-chip[data-kind="발주 예정"]{background:#e5f1ed;color:#2d5c48}#amNotePad .an-items small{white-space:pre-line}#amNotePad .an-head>button{flex:none}',
     '@media print{#galleryView #amNotePad{display:none!important}}'
   ].join('\n');
   padStyle.textContent+=[
     '#galleryView[data-meeting="1"]>:not(#amDayNav):not(#amNotePad):not(.gallery-head):not(#gallerySheetLinkRow){display:none!important}',
-    '#galleryView #amDayNav{display:grid;grid-template-columns:1fr 1fr;background:#edf0f4;padding:4px;border-radius:11px;gap:4px;margin-bottom:12px}',
-    '#galleryView #amDayNav[hidden]{display:none!important}#amDayNav button{font:inherit;font-size:15px;line-height:1.3;color:#546477;border:0;background:none;border-radius:8px;min-height:42px;cursor:pointer}#amDayNav button[aria-pressed=true]{color:#263e53;background:white;box-shadow:0 1px 4px #2c445620;font-weight:700}',
-    '#galleryView #amNotePad{margin-inline:auto;width:100%;max-width:850px}#amNotePad .an-items{max-height:none;overflow:visible;container-type:inline-size}#amNotePad .an-head{padding:3px 0 5px}#amNotePad .an-meta .an-calendar{grid-column:1/-1}#amNotePad .an-meta:has(.an-link:not([hidden])) .an-calendar{grid-column:auto}',
-    '#amNotePad .an-items .an-line{display:grid;grid-template-columns:66px minmax(0,1fr);padding:15px 0;gap:9px 12px;align-items:start;overflow-wrap:anywhere}#amNotePad .an-items .an-thumb{display:flex;align-items:center;justify-content:center;width:66px;height:86px;border-radius:7px;background:#f1f3f6;color:#687582;font-size:12px;overflow:hidden}#amNotePad .an-thumb img{width:100%;height:100%;object-fit:cover}',
-    '#amNotePad .an-copy{display:grid;gap:4px;justify-items:start;text-align:left}#amNotePad .an-copy strong{font-size:16px}#amNotePad .an-copy small{font-size:13px;color:#556577;line-height:1.5}#amNotePad .an-controls{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1;justify-content:flex-end}#amNotePad .an-controls button{font-size:13px;min-height:40px;padding:7px 10px}#amNotePad button.an-review{background:#fff6e5;color:#805411;border-color:#ebd2a9}#amNotePad button.an-checked{background:#eff8f3;color:#285b46;border-color:#cce3d5}',
-    '#amNotePad .an-items h3{font-size:15px;margin:10px 0;color:#33485d}#amNotePad .an-items details{margin:4px 0 8px}#amNotePad .an-items summary{font-size:13px;font-weight:500}#amNotePad .an-items .an-warn{color:#935511}#amNotePad textarea{font-size:16px;line-height:1.65}body .amemo .am-link{white-space:pre-line;overflow-wrap:anywhere}',
+    '#galleryView #amDayNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:white;gap:0;margin:0 0 12px;padding:0;grid-column:1/-1}',
+    '#galleryView #amDayNav[hidden]{display:none!important}#galleryView #amDayNav button{box-sizing:border-box;font-family:var(--aisel-font,system-ui,sans-serif);font-weight:500;font-size:14px;line-height:20px;letter-spacing:-.02em;color:#6c727c;border:0;border-bottom:1px solid #e3e5e7;background:#fff;border-radius:0;box-shadow:none;min-height:40px;min-width:0;cursor:pointer;margin:0;padding:0 4px;position:relative}',
+    '#galleryView #amDayNav button[aria-pressed=true]{color:#34383c;font-weight:600;border-bottom-color:#34383c}#galleryView #amDayNav button[aria-pressed=true]::after{content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:#34383c}',
+    '#galleryView #amDayNav button:focus-visible,#galleryView .am-pair button:focus-visible{outline:2px solid #2f3b52;outline-offset:2px}#galleryView #amDayNav button:hover{color:#2f3b52}',
+    'html:root body #galleryView #galleryActions:not([hidden]):has(+.am-pair #amGallery:not([hidden])){margin-bottom:var(--aisel-list-gap,4px)!important}',
+    'html:root body #galleryView .am-pair:has(#amGallery:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--aisel-list-gap,4px);align-items:stretch;margin:0 0 8px}',
+    'html:root body #galleryView .am-pair :is(#galleryAgenda,#amGallery){margin:0!important;box-sizing:border-box;min-width:0;width:100%!important;min-height:var(--aisel-list-height,28px)!important;height:var(--aisel-list-height,28px)!important;padding:0 8px!important;border:1px solid #dedcdd!important;border-radius:var(--aisel-list-radius,3px)!important;box-shadow:none!important;background:white!important;color:var(--wo-toolbar-ink,#626a73)!important;font:500 var(--aisel-list-font,12px)/1.25 var(--aisel-font,system-ui,sans-serif)!important;letter-spacing:normal;text-align:center;white-space:nowrap;cursor:pointer}',
+    'html:root body #galleryView .am-pair :is(#galleryAgenda,#amGallery):hover{background:var(--wo-tab-selected,#e9edf2)!important;border-color:var(--wo-tab-line,#cbd2da)!important}',
+    '#galleryView #amNotePad .an-rules{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font:400 12px/18px var(--aisel-font,system-ui,sans-serif);color:#626a73;padding:4px 0 8px}#amNotePad .an-rules dt{font-weight:600;color:#34383c}#amNotePad .an-rules :is(dt,dd){padding:0;margin:0;letter-spacing:-.015em}',
+    '#galleryView #amNotePad .an-hint{color:#34383c;font-size:13px;line-height:20px}#amNotePad .an-footer{border-top:1px solid #e3e5e7;padding-top:12px}#amNotePad .an-footer>span{font-size:12px;line-height:18px;color:#626a73}#amNotePad .an-next{font-size:13px;line-height:20px;color:#34383c;background:#f6f6f6;margin:8px 0 12px;padding:10px 12px;white-space:pre-line;border-radius:3px}',
+    '#amNotePad .an-items .an-controls{gap:4px}#amNotePad .an-items .an-controls button{height:auto;font:500 12px/18px var(--aisel-font,system-ui,sans-serif);min-height:34px;padding:6px 8px}#amNotePad .an-items .an-controls .an-link{color:#2f3b52;background:#eef0f3}#amNotePad .an-items .an-controls .an-link:disabled{cursor:default}',
+    '#amNotePad .an-items details small{color:#6c727c;display:block;margin:6px 0}#amNotePad .an-main{min-height:36px;font-size:14px}#amNotePad .an-items .an-thumb{border-radius:3px}#amNotePad .an-meta .an-link{height:36px;padding-block:0}',
+
+    '#galleryView #amNotePad{margin-inline:auto;width:100%;max-width:850px}#amNotePad .an-items{max-height:none;overflow:visible;container-type:inline-size}#amNotePad .an-head{padding:0}#amNotePad .an-meta .an-calendar{grid-column:1/-1}#amNotePad .an-meta:has(.an-link:not([hidden])) .an-calendar{grid-column:auto}',
+    '#amNotePad .an-items .an-line{display:grid;grid-template-columns:66px minmax(0,1fr);padding:15px 0;gap:9px 12px;align-items:start;overflow-wrap:anywhere}#amNotePad .an-items .an-thumb{display:flex;align-items:center;justify-content:center;width:66px;height:86px;border-radius:3px;background:#f1f3f6;color:#687582;font-size:12px;overflow:hidden}#amNotePad .an-thumb img{width:100%;height:100%;object-fit:cover}',
+    '#amNotePad .an-copy{display:grid;gap:4px;justify-items:start;text-align:left}#amNotePad .an-copy strong{font-size:16px}#amNotePad .an-copy small{font-size:13px;color:#556577;line-height:1.5}#amNotePad .an-controls{display:flex;gap:4px;flex-wrap:wrap;grid-column:1/-1;justify-content:flex-end}#amNotePad button.an-review{background:#fff6e5;color:#805411;border-color:#ebd2a9}#amNotePad button.an-checked{background:#eff8f3;color:#285b46;border-color:#cce3d5}',
+    '#amNotePad .an-items h3{font-size:15px;margin:10px 0;color:#33485d}#amNotePad .an-items details{margin:4px 0 8px}#amNotePad .an-items summary{font-size:13px;font-weight:500}#amNotePad .an-items .an-warn{color:#935511}body .amemo .am-link{white-space:pre-line;overflow-wrap:anywhere}',
     '@container (min-width:620px){#amNotePad .an-items .an-line{grid-template-columns:70px minmax(0,1fr) minmax(180px,36%)}#amNotePad .an-controls{grid-column:auto;align-self:center}}'
   ].join('\n');
   document.head.append(padStyle);
@@ -456,12 +467,21 @@
     pad.hidden=!on;
     if(on&&padDate&&!writing)renderPages();
   }
-  const hint=element('span','제품명은 새 줄에 적어주세요. 공장은 나중에 정해도 돼요.','an-hint');
+  const hint=element('span','다음 제품을 적기 전에 엔터를 두 번 눌러주세요.','an-hint');
+  const guide=element('dl',undefined,'an-rules');
+  for(const [kind,description] of [
+    ['샘플','수량 없이 제품명과 컬러만 적어도 돼요.'],
+    ['재샘','제품명 앞에 ‘재샘’을 붙여주세요.'],
+    ['발주','컬러와 사이즈별 수량을 적어주세요.'],
+    ['공장','아직 정해지지 않았다면 비워두세요.']
+  ])guide.append(element('dt',kind),element('dd',description));
+  hint.id='amWritingHint';guide.id='amWritingGuide';
+  padField.setAttribute('aria-describedby',hint.id+' '+guide.id);
   const padFoot=element('div',undefined,'an-footer'),status=element('div','','an-status'),pages=element('div',undefined,'an-items');
   const savePad=action('메모 저장',savePage,'an-main');status.setAttribute('role','status');
   padHead.append(padTitle,staffName);padMeta.append(calendarButton,addProduct,popup);
-  padFoot.append(element('span','원문은 이 기기에만 저장돼요. 저장 후 제품별로 연결하세요.'),savePad);
-  padBody.append(padMeta,hint,padField,padFoot,status,pages);pad.append(padHead,padBody);
+  padFoot.append(element('span','메모를 저장해도 발주되지는 않아요.'),savePad);
+  padBody.append(padMeta,hint,padField,guide,padFoot,status,pages);pad.append(padHead,padBody);
   byId('gallerySheetLinkRow').after(nav,pad);
 
   let padUid='',padDate='',version=0,writing=false,draftTimer=0,days=[],records=[];
@@ -521,7 +541,7 @@
   window.addEventListener('pagehide',storeDraft);
   function pageTime(t){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t);}
   function showEntry(show){
-    hint.hidden=padField.hidden=padFoot.hidden=!show;
+    hint.hidden=guide.hidden=padField.hidden=padFoot.hidden=!show;
     addProduct.hidden=!records.length||!!padField.value;
     addProduct.textContent=show?'입력칸 접기':'메모 추가';
   }
@@ -529,7 +549,7 @@
   function editPart(page,part,review){
     if(!padCurrent(page.uid,page.date)||part.link)return;
     const {body,foot,error,seq}=shell(review?part.name+' · 수량 확인':'내용 수정','edit');
-    body.append(element('small','회의 원문\n'+part.raw,'am-link'));
+    body.append(element('small','처음 쓴 메모\n'+part.raw,'am-link'));
     let values;
     if(review){
       const read=quantityFields(body,part,true);
@@ -548,7 +568,7 @@
       name.maxLength=180;factory.maxLength=100;note.rows=3;inside.rows=2;
       note.value=part.note||'';inside.value=part.privateNote||'';
       const colorField=field('샘플 컬러',color);
-      const explain=element('small','발주 수량은 카드의 수량 확인에서 수정하세요. 제품명이나 공장이 바뀌면 다시 확인합니다.');
+      const explain=element('small','수량을 바꾸려면 저장한 뒤 수량 확인을 눌러주세요.');
       function refreshFields(){colorField.hidden=!['샘플','재샘'].includes(stage.value);explain.hidden=stage.value!=='발주 예정';}
       stage.addEventListener('change',refreshFields);refreshFields();
       body.append(field('제품명',name),field('진행 구분',stage),explain,field('공장 (선택)',factory),colorField,field('수정사항',note),field('내부 메모',inside));
@@ -575,7 +595,7 @@
         });
         if(seq!==token||!padCurrent(page.uid,page.date))return;
         records=records.map(r=>r.id===saved.id?saved:r);dismiss();renderPages();
-        noteStatus(review?'수량을 확인했습니다. 실제 발주는 작업지시서에서 확정하세요.':'카드를 수정했습니다. 원문은 그대로 보관됩니다.');
+        noteStatus(review?'수량을 확인했어요. 이제 작업지시서를 선택해 주세요.':'수정했어요. 처음 쓴 메모는 그대로 남아 있어요.');
       }catch(e){if(seq===token)error.textContent=e.message;}
       finally{if(seq===token){busy=false;save.disabled=false;}}
     },'am-primary');
@@ -597,6 +617,12 @@
     const shared=docs.filter(([code,d])=>!linked.has(code)&&Array.isArray(d.meetingDays)&&d.meetingDays.includes(padDate));
     const pending=parts.filter(p=>!p.link&&!p.resample&&!p.checked&&['발주 예정','수량 확인'].includes(p.kind)).length;
     if(parts.length||shared.length)pages.append(element('h3','회의 제품 '+(parts.length+shared.length)+'개'+(pending?'  ·  수량 확인 필요 '+pending+'개':'')));
+    if(parts.some(p=>!p.link)){
+      const next=[];
+      if(pending)next.push('발주할 제품은 먼저 ‘수량 확인’을 눌러주세요.');
+      next.push('제품마다 ‘작업지시서 선택’을 눌러 메모를 옮겨주세요.');
+      pages.append(element('p',next.join('\n'),'an-next'));
+    }
     function card(wrap,page,part){
       const row=element('div',undefined,'an-line'),desc=element('div',undefined,'an-copy'),controls=element('div',undefined,'an-controls');
       const code=linkCode(part),record=code&&permittedCode(code)&&allWorkOrders[code];
@@ -611,7 +637,7 @@
       if(record?.pumMyeong&&record.pumMyeong!==part.name)desc.append(element('small','회의명 · '+part.name));
       const factory=record?.factory||part.factory||'공장 미정';
       desc.append(element('small',[factory,part.color,part.candidate?'공장 또는 메모 확인 · '+part.candidate:''].filter(Boolean).join('  ·  ')));
-      if(candidate)desc.append(element('small','연결 후보 · '+guess+'  ·  '+(candidate.factory||'공장 미정')));
+      if(candidate)desc.append(element('small','같은 이름의 작업지시서 · '+guess+'  ·  '+(candidate.factory||'공장 미정')));
       if(!part.link&&names.get(norm(part.name))>1)desc.append(element('small','같은 이름이 있습니다. 중복 여부를 확인하세요.','an-warn'));
       if(part.link&&page)desc.append(element('small','회의 당시 기록'));
       if(part.note)desc.append(element('small',part.note));
@@ -620,7 +646,7 @@
       if(total&&!part.resample)desc.append(element('small',qty.map(q=>q.color+'  1번 '+q.qty[0]+'장 · 2번 '+q.qty[1]+'장').join('\n')+'\n합계 '+total+'장'));
       else if(part.amounts?.length)desc.append(element('small',part.amounts.join(' · '),'an-warn'));
       if(part.link){
-        desc.append(element('span',(code?'연결됨 · '+code:'이 기기 초안'),'an-done'));
+        desc.append(element('span',(code?'작업지시서에 저장됨 · '+code:'공유 전 · 품번 미정'),'an-done'));
         if(record)controls.append(action('작업지시서 열기',async()=>{if(permittedCode(code))await openWorkOrderByCode_(code);},'an-link'));
         else if(!code&&page)controls.append(action('초안 열기',async()=>{
           if(!padCurrent(page.uid,page.date))return;
@@ -636,24 +662,26 @@
         const need=!part.resample&&['발주 예정','수량 확인'].includes(kind);
         controls.append(action('내용 수정',()=>editPart(page,part,false)));
         if(need)controls.append(action(part.checked?'수량 확인 완료':'수량 확인',()=>editPart(page,part,true),part.checked?'an-checked':'an-review'));
-        const b=action('제품 연결',()=>{
+        const b=action('작업지시서 선택',()=>{
           if(!padCurrent(page.uid,page.date))return;
           if(need&&!part.checked){editPart(page,part,true);return;}
           if(kind==='확인 필요'){editPart(page,part,false);return;}
           picker({...part,uid:page.uid,date:page.date,pageId:page.id,author:page.author});
         },'an-link');
-        b.setAttribute('aria-label',part.name+' 제품 연결');controls.append(b);
+        b.setAttribute('aria-label',part.name+' 작업지시서 선택');
+        if(need&&!part.checked||kind==='확인 필요')b.disabled=true;
+        controls.append(b);
       }
       row.append(thumb,desc,controls);wrap.append(row);
     }
     for(const page of records){
       const wrap=element('section'),details=element('details'),left=page.parts.filter(p=>!p.link).length;
-      details.append(element('summary',pageTime(page.time)+'  ·  '+page.author+'  ·  '+(left?'연결 전 '+left+'개':'모두 연결됨')+'  ·  원문 보기'),element('pre',page.raw));
-      const copy=action('원문 복사',async()=>{
+      details.append(element('summary',pageTime(page.time)+'  ·  '+page.author+'  ·  '+(left?'작업지시서 선택 전 '+left+'개':'모두 연결됨')+'  ·  처음 쓴 메모 보기'),element('pre',page.raw));
+      const copy=action('메모 복사',async()=>{
         try{await navigator.clipboard.writeText(page.raw);copy.textContent='복사됨';}
-        catch{copy.textContent='위 원문을 선택해서 복사해 주세요.';}
+        catch{copy.textContent='위 메모를 선택해서 복사해 주세요.';}
       });
-      details.append(copy);wrap.append(details);
+      details.append(copy,element('small','처음 쓴 메모는 여기서만 볼 수 있어요. 다른 기기에서는 작업지시서에 저장한 내용을 확인해 주세요.'));wrap.append(details);
       for(const part of page.parts)card(wrap,page,part);
       pages.append(wrap);
     }
@@ -663,7 +691,7 @@
     const uid=padUid,date=padDate,raw=padField.value;
     if(!padCurrent(uid,date)||writing)return;
     if(!clean(raw)){noteStatus('회의 내용을 적어주세요.',true);padField.focus();return;}
-    if(records.some(page=>page.raw===raw)){noteStatus('동일한 원문이 이미 저장돼 있습니다. 아래에서 제품을 연결하세요.',true);return;}
+    if(records.some(page=>page.raw===raw)){noteStatus('이미 저장한 메모예요. 아래에서 제품을 확인해 주세요.',true);return;}
     if(raw.length>40000){noteStatus('메모가 깁니다. 4만 자 이내로 나눠 저장하세요.',true);return;}
     const header=raw.match(/^\s*(?:에이슬\s*)?(?:미팅|디자인\s*회의)\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*$/m);
     if(header&&(Number(header[1])!==Number(date.slice(5,7))||Number(header[2])!==Number(date.slice(8)))&&
@@ -678,7 +706,7 @@
       if(seq!==version||!padCurrent(uid,date))return;
       padField.value='';storeDraft();
       records=[saved,...records];days=[...new Set([date,...days])];updateCalendar();renderPages();showEntry(false);pages.scrollTop=0;
-      noteStatus('원문 저장 완료  ·  '+parts.length+'개로 나눴습니다. 아래에서 제품을 연결하세요.');
+      noteStatus('제품 '+parts.length+'개로 나눴어요. 빠진 제품이 있는지 확인해 주세요.');
     }catch(e){if(seq===version)noteStatus(e.message||'원문 저장 실패 · 내용을 복사해 주세요.',true);}
     finally{
       if(seq===version){writing=false;savePad.disabled=calendarButton.disabled=addProduct.disabled=padField.readOnly=false;savePad.textContent='메모 저장';}
@@ -689,13 +717,13 @@
     if(!padCurrent(src.uid,src.date))return;
     records=records.map(page=>page.id===saved.id?saved:page);renderPages();
     const pending=records.reduce((n,page)=>n+page.parts.filter(p=>!p.link).length,0);
-    noteStatus((code?'작업지시서에 연결했습니다.':'이 기기 초안에 연결했습니다. 품번을 정하면 공유됩니다.')+(pending?'  ·  남은 제품 '+pending+'개':''));
+    noteStatus((code?'작업지시서에 저장했어요.':'초안을 저장했어요. 품번을 정하면 팀에서도 볼 수 있어요.')+(pending?'  ·  남은 제품 '+pending+'개':''));
   }
 
   function picker(source=null){
     if(!allowed()||!isViewVisible_('galleryView'))return;
-    const {body,seq,foot}=shell('회의 메모','pick');
-    if(source)body.append(element('div',[source.resample?'재샘':'',source.name,source.factory,source.date].filter(Boolean).join('  ·  ')+'\n작업지시서를 직접 선택해 주세요. 이름이 바뀌었다면 검색어를 바꿔보세요.','am-link'));
+    const {body,seq,foot}=shell(source?'작업지시서 선택':'제품별 메모','pick');
+    if(source)body.append(element('div',[source.resample?'재샘':'',source.name,source.factory,source.date].filter(Boolean).join('  ·  ')+'\n기존 제품은 아래 목록에서 고르세요. 처음 만드는 제품은 ‘＋ 신규 제품’을 눌러주세요.','am-link'));
     const search=input('search',source?.name||'','제품명 · 이전 이름 · 공장 · 품번');
     search.setAttribute('aria-label','회의 제품 검색');
     const list=element('div',undefined,'am-list'),title=element('h3','예정 · 최근 작업지시서');
@@ -726,11 +754,11 @@
           await restoreUnnumbered_(row.id,uid);
           if(uid===liveUid()&&formDraft_?.id===row.id&&!currentCode&&canEdit())editor(source);
         });
-        b.append(element('strong',row.name),element('small',[row.factory||'공장 미정','이 기기 초안'].join('  ·  ')));
+        b.append(element('strong',row.name),element('small',[row.factory||'공장 미정','품번 미정 · 초안'].join('  ·  ')));
         list.append(b);
       }
       title.textContent=q?'검색 결과 '+(choices.length+local.length)+'건':'예정 · 최근 작업지시서';
-      if(!choices.length&&!local.length)list.append(element('p','목록에 없으면 신규 제품으로 시작하세요.'));
+      if(!choices.length&&!local.length)list.append(element('p','검색 결과가 없어요. 이름이 바뀌었다면 이전 이름이나 품번으로 검색해 보세요.'));
       for(const [code,s] of choices.slice(0,max)){
         const b=action('',async()=>{
           if(seq!==token||!permittedCode(code)||sessionId!==liveUid()||!isViewVisible_('galleryView'))return;
@@ -792,7 +820,7 @@
     const current=review?[]:orderColors_();
     (current.length?current:['']).forEach(add);
     box.append(field('사이즈',preset),list,action('＋ 컬러',()=>{add();rows.at(-1).color.focus();}),total,
-      element('small','발주 전 수량을 미리 채웁니다. 발주 확정은 작업지시서에서 따로 해주세요.'));
+      element('small','여기서는 수량만 확인해요. 실제 발주는 작업지시서에서 ‘발주 확정’을 눌러야 해요.'));
     order.addEventListener('change',()=>{box.hidden=!order.checked;});box.hidden=true;
     if(review){body.append(box);order.checked=true;box.hidden=false;}else body.append(field('발주 수량 입력',order,'am-tick'),box);
     if(source?.amounts.length){
@@ -805,7 +833,7 @@
           row.values={'1번':String(q.qty[0]),'2번':String(q.qty[1])};render(row);
         }
         order.checked=true;box.hidden=false;sum();
-        box.prepend(element('small','원문에서 읽은 발주 예정 수량입니다. 컬러와 수량을 확인해 주세요.'));
+        box.prepend(element('small','메모와 비교해 컬러와 사이즈별 수량이 맞는지 확인해 주세요.'));
       }else if(review)body.append(element('small','컬러와 두 사이즈 수량을 모두 입력하세요. 발주하지 않는 사이즈는 0으로 적으세요.'));
       else body.append(element('small',source.resample?'재샘은 발주 수량을 자동으로 넣지 않습니다.':'수량 표기나 컬러를 확인해 주세요. 발주할 때만 위 수량 칸에 직접 입력하세요.'));
     }
@@ -862,7 +890,7 @@
   function editor(source=null){
     if(!canEdit()){window.alert('작업지시서를 불러온 뒤 다시 눌러주세요.');return;}
     if(source&&source.uid!==liveUid())return;
-    const {body,foot,error,seq}=shell(source?'제품 연결 확인':'회의 메모','edit');
+    const {body,foot,error,seq}=shell(source?'작업지시서에 메모 저장':'회의 메모','edit');
     const code=currentCode||'',draftId=formDraft_?.id||'',log=meetingJournal_;
     const original=clean(pumInput.value),factoryField=byId('factory'),notes=byId('meetingNotes');
     const originalFactory=clean(factoryField.value),originalNotes=notes.value;
@@ -872,13 +900,13 @@
     const name=input('text',source?.name||original,'회의에서 부른 이름'),factory=input('text',factoryText(source?.factory)||factoryText(originalFactory),'나중에 입력');
     if(source){
       date.value=source.date;date.readOnly=true;
-      body.append(element('div',(code?'연결할 제품  ·  '+(original||code)+'  ·  '+(originalFactory||'공장 미정'):'이 기기 초안')+'\n'+source.raw,'am-link'));
+      body.append(element('div',(code?'선택한 제품  ·  '+(original||code)+'  ·  '+(originalFactory||'공장 미정'):'품번 미정 · 초안')+'\n'+source.raw,'am-link'));
     }
     name.maxLength=180;factory.maxLength=100;
     const pair=element('div',undefined,'am-duo');pair.append(field('제품명',name),field('공장 (선택)',factory));
     const link=element('small');
     function explain(){
-      link.textContent=code?code+(original&&clean(name.value)!==original?'  ·  기존 제품명 ‘'+original+'’ 유지 · 두 이름으로 검색 가능':''):'이 기기에 초안으로 저장됩니다. 품번에서 카테고리를 선택하면 팀에 공유됩니다.';
+      link.textContent=code?code+(original&&clean(name.value)!==original?'  ·  기존 제품명 ‘'+original+'’ 유지 · 두 이름으로 검색 가능':''):'아직은 나만 볼 수 있어요. 품번에서 카테고리를 선택하면 팀에서도 볼 수 있어요.';
     }
     name.addEventListener('input',explain);explain();
     const note=element('textarea');note.rows=3;note.placeholder='예) 배 쪽에 남는 분량 줄이기';note.maxLength=4000;
@@ -900,7 +928,7 @@
     const quantities=source&&!source.checked||initialOrderLocked_()||window.AiselProductionFlow?.reorderFor(currentCode)?()=>({total:0,transfer:false}):quantityFields(body,source);
     historyBlock(body,log);
     const context=()=>seq===token&&sessionId===liveUid()&&(currentCode||'')===code&&(formDraft_?.id||'')===draftId&&canEdit();
-    const saveLabel=source?(code?'연결 저장':'초안에 연결'):(code?'메모 저장':'초안 저장');
+    const saveLabel=source?(code?'작업지시서에 저장':'초안에 저장'):(code?'메모 저장':'초안 저장');
     async function commitMemo(){
       if(busy||seq!==token)return;
       error.textContent='';
