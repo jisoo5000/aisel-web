@@ -159,7 +159,7 @@
   // Keep original meeting pages private to this signed-in account on this device.
   // Only one selected product may be copied into the active work order.
   const factoryText=v=>/^(?:공장\s*)?(?:미정|미확정|미지정|나중에|공장명|없음|-)$/.test(clean(v))?'':clean(v);
-  const padExample='셔링티 / 월드\n배 쪽 줄이기\n블랙 1·2번 각 20장\n재샘 랩티\n소매 부리 넓히기\n홀터나시티\n보라색';
+  const padExample='셔링티 / 월드\n배 쪽 줄이기\n블랙 1·2번 각 20장\n\n재샘 랩티 / 소매 부리 넓히기\n\n홀터나시티 보라색';
   const colorOnly=/^(?:블랙|검정|아이보리|베이지|핑크베이지|핑크|여리핑크|보라색|그레이|회색|네이비|차콜|카키|브라운|레드|크림|메란지|화이트|흰색|블루|소라|와인|버건디|[가-힣]{1,6}색)$/;
   function sizeLines(line){
     const plain=line.replace(/^발주(?:\s*수량)?[\s:：]+/,'');
@@ -346,11 +346,11 @@
     '#galleryView[data-meeting="1"]>:not(#amDayNav):not(#amNotePad):not(.gallery-head):not(#gallerySheetLinkRow){display:none!important}',
     '#galleryView #amDayNav{display:grid;grid-template-columns:1fr 1fr;background:#edf0f4;padding:4px;border-radius:11px;gap:4px;margin-bottom:12px}',
     '#galleryView #amDayNav[hidden]{display:none!important}#amDayNav button{font:inherit;font-size:15px;line-height:1.3;color:#546477;border:0;background:none;border-radius:8px;min-height:42px;cursor:pointer}#amDayNav button[aria-pressed=true]{color:#263e53;background:white;box-shadow:0 1px 4px #2c445620;font-weight:700}',
-    '#galleryView #amNotePad{margin-inline:auto;width:100%;max-width:850px}#amNotePad .an-items{max-height:none;overflow:visible}#amNotePad .an-head{padding:3px 0 5px}#amNotePad .an-meta .an-calendar{grid-column:1/-1}#amNotePad .an-meta:has(.an-link:not([hidden])) .an-calendar{grid-column:auto}',
+    '#galleryView #amNotePad{margin-inline:auto;width:100%;max-width:850px}#amNotePad .an-items{max-height:none;overflow:visible;container-type:inline-size}#amNotePad .an-head{padding:3px 0 5px}#amNotePad .an-meta .an-calendar{grid-column:1/-1}#amNotePad .an-meta:has(.an-link:not([hidden])) .an-calendar{grid-column:auto}',
     '#amNotePad .an-items .an-line{display:grid;grid-template-columns:66px minmax(0,1fr);padding:15px 0;gap:9px 12px;align-items:start;overflow-wrap:anywhere}#amNotePad .an-items .an-thumb{display:flex;align-items:center;justify-content:center;width:66px;height:86px;border-radius:7px;background:#f1f3f6;color:#687582;font-size:12px;overflow:hidden}#amNotePad .an-thumb img{width:100%;height:100%;object-fit:cover}',
     '#amNotePad .an-copy{display:grid;gap:4px;justify-items:start;text-align:left}#amNotePad .an-copy strong{font-size:16px}#amNotePad .an-copy small{font-size:13px;color:#556577;line-height:1.5}#amNotePad .an-controls{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1;justify-content:flex-end}#amNotePad .an-controls button{font-size:13px;min-height:40px;padding:7px 10px}#amNotePad button.an-review{background:#fff6e5;color:#805411;border-color:#ebd2a9}#amNotePad button.an-checked{background:#eff8f3;color:#285b46;border-color:#cce3d5}',
     '#amNotePad .an-items h3{font-size:15px;margin:10px 0;color:#33485d}#amNotePad .an-items details{margin:4px 0 8px}#amNotePad .an-items summary{font-size:13px;font-weight:500}#amNotePad .an-items .an-warn{color:#935511}#amNotePad textarea{font-size:16px;line-height:1.65}body .amemo .am-link{white-space:pre-line;overflow-wrap:anywhere}',
-    '@media(min-width:700px){#amNotePad .an-items .an-line{grid-template-columns:70px minmax(0,1fr) minmax(180px,36%)}#amNotePad .an-controls{grid-column:auto;align-self:center}}'
+    '@container (min-width:620px){#amNotePad .an-items .an-line{grid-template-columns:70px minmax(0,1fr) minmax(180px,36%)}#amNotePad .an-controls{grid-column:auto;align-self:center}}'
   ].join('\n');
   document.head.append(padStyle);
   const padHead=element('div',undefined,'an-head'),padTitle=element('h2','회의 메모장'),padBody=element('div',undefined,'an-body');
