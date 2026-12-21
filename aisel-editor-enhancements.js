@@ -885,12 +885,11 @@
       align-items:center;
     }
     html:root body #editorView .editor-mobile-head #firstProductName:not([hidden]) {
-      display:flex;flex-direction:column;justify-content:center;min-width:0;box-sizing:border-box;
+      display:flex;align-items:center;min-width:0;box-sizing:border-box;
       grid-column:3;grid-row:1;padding:0 4px 0 6px;line-height:1.25;text-align:left;
       color:#485563;word-break:keep-all;overflow-wrap:anywhere;
     }
     html:root body #editorView #firstProductName[hidden]{display:none!important}
-    html:root body #editorView #firstProductName>small{font-size:10px!important;line-height:13px!important;font-weight:400;color:#687482}
     html:root body #editorView #firstProductName>span{font-size:12px!important;line-height:16px!important;font-weight:500;white-space:normal}
 
     html:root body #editorView#editorView .editor-mobile-head :is(.editor-mobile-title,.editor-mobile-caption)>.editor-identity-label {box-sizing:border-box;width:24px;min-width:24px;flex:0 0 24px}

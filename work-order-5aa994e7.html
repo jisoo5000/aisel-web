@@ -13887,14 +13887,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       tag=document.createElement('span');
       tag.id='firstProductName';
       tag.className='noprint';
-      const caption=document.createElement('small');
-      caption.textContent='처음 이름';
-      tag.append(caption,document.createElement('span'));
+      tag.append(document.createElement('span'));
       const input=document.querySelector('.editor-mobile-title .mobile-title-input');
       (input||name).after(tag);
     }
     if(tag.lastElementChild.textContent!==first)tag.lastElementChild.textContent=first;
-    tag.title=first;
+    tag.title=first?'기존 품명 · '+first:'';
     tag.hidden=!first;
   }
   function renderProductTitle_(){
@@ -19319,8 +19317,8 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
-<script src="aisel-editor-enhancements.js?v=first-name-261221c"></script>
-<script defer src="workorder-meeting-agenda.js?v=meeting-guide-261221g"></script>
+<script src="aisel-editor-enhancements.js?v=title-row-261221d"></script>
+<script defer src="workorder-meeting-agenda.js?v=meeting-row-261221d"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
