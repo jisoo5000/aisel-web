@@ -10,21 +10,46 @@
   style.textContent="#retailWorkorders{box-sizing:border-box;max-width:860px;margin:16px auto;padding:0 16px;color:var(--ink,#283241)}\n#retailWorkorders[hidden]{display:none!important}#retailWorkorders input{box-sizing:border-box;width:100%;padding:10px;margin-bottom:12px}#retailWorkorders .retail-list{display:grid;gap:5px}#retailWorkorders .retail-list button{text-align:left;height:auto;padding:9px 12px;white-space:normal}#retailWorkorders small{display:block;color:var(--muted,#596572);margin-top:3px}#retailWorkorders dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}#retailWorkorders dd{margin:0;white-space:pre-wrap}#retailWorkorders table{width:100%;border-collapse:collapse}#retailWorkorders :is(th,td){border:1px solid #cbd0d5;padding:5px}#retailWorkorders img{max-width:100%;max-height:560px;object-fit:contain}\n";
   style.textContent += '@media print{html[data-staff-print] body>:not(#retailWorkorders):not(#aiselStaffPrintRoot),html[data-staff-print] body>*::before,html[data-staff-print] body>*::after{display:none!important}html[data-staff-print] body>#retailWorkorders[data-detail]:not([hidden]){display:block!important}html[data-staff-print] #retailWorkorders button{display:none!important}}';
   style.textContent += `
-    #retailWorkorders .receipt-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,198px),1fr));gap:10px;align-items:start}
-    #retailWorkorders .receipt-card{min-width:0;padding:10px;border:1px solid #dce1e4;border-radius:8px;background:#fff}
-    #retailWorkorders .receipt-card .receipt-open{width:100%;padding:0 0 8px;display:flex;flex-direction:column;align-items:stretch;gap:4px;border:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.5;background:transparent;color:#283241;font:inherit;font-size:14px;text-align:left}
-    #retailWorkorders .receipt-card img{width:100%;height:140px;background:#faf9f7;border-radius:4px;object-fit:contain}
+    #retailWorkorders .receipt-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,198px),1fr));gap:12px;align-items:stretch}
+    #retailWorkorders .receipt-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid var(--aisel-line,#e3e5e7);border-radius:var(--aisel-radius,4px);background:#fff}
+    #retailWorkorders .receipt-card .receipt-open{
+      box-sizing:border-box;width:100%;min-width:0;flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+      padding:10px;gap:4px;margin:0;border:0;border-radius:0;box-shadow:none;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;
+      background:transparent;color:var(--aisel-ink,#32383f);font-family:var(--aisel-font,inherit);font-size:13px;font-weight:600;line-height:19px;text-align:left
+    }
+    #retailWorkorders .receipt-open small{margin:0;color:var(--aisel-muted,#6c727c);font-size:11px;font-weight:400;line-height:16px;overflow-wrap:anywhere}
+    #retailWorkorders .receipt-card img{width:100%;height:140px;margin:0 0 6px;background:#fff;object-fit:contain}
     #retailWorkorders .receipt-card img:not([src]){visibility:hidden}
     #retailWorkorders .receipt-card img[hidden]{display:none}
-    #galleryGrid .gcard-info:has(.wo-receipt){grid-template-rows:auto;grid-auto-rows:auto;height:auto}
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt{margin:4px 0;min-width:0}
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt-choice{display:grid;grid-template-columns:1fr 1fr;padding:2px;background:#f1f2f3;border-radius:7px;gap:2px}
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option{display:block;text-align:center;min-width:0;min-height:34px;height:auto;padding:5px 0;margin:0;line-height:1.3;border:0;border-radius:5px;background:transparent;font:inherit;font-size:13px;color:#515c66;cursor:pointer;white-space:nowrap}
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option[aria-pressed=true]{background:#364151;color:white;opacity:1;cursor:default;font-weight:600}
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option:last-child[aria-pressed=true]{background:#256453}
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt-note{font-size:12px;color:#85433c;white-space:normal}
+
+    /* Keep the two actions in the last row, even when labels wrap or status notes appear. */
+    #galleryGrid .gcard:has(>.wo-receipt){display:flex;flex-direction:column;align-self:stretch}
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt{flex:none;align-self:stretch;min-width:0;margin:auto 0 0;cursor:default}
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt-choice{
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;
+      background:var(--aisel-line,#e3e5e7);border-top:1px solid var(--aisel-line,#e3e5e7)
+    }
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option{
+      appearance:none;display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;width:100%;min-width:0;
+      min-height:38px;height:auto;margin:0;padding:6px 2px;border:0;border-radius:0;box-shadow:none;background:#fff;
+      font-family:var(--aisel-font,inherit);font-size:13px;font-weight:400;line-height:18px;white-space:nowrap;letter-spacing:0;
+      color:#626a73;cursor:pointer;touch-action:manipulation;transition:background-color .14s ease
+    }
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option[aria-pressed=true]{
+      color:#32383f;background:#e9edf2;opacity:1;cursor:default;font-weight:600;-webkit-text-fill-color:currentColor
+    }
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt-option[aria-pressed=true]::before{
+      content:"";display:block;width:5px;height:9px;box-sizing:border-box;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+      transform:translateY(-1px) rotate(45deg)
+    }
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt-option:focus-visible{outline:2px solid #586675;outline-offset:-3px}
+    @media(hover:hover){:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option:enabled:hover{color:#32383f;background:#f6f7f9}}
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option:enabled:active{background:#dde3ea}
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt-note:not(:empty){padding:5px 8px 7px;font-size:12px;line-height:17px;color:#724838;white-space:normal;overflow-wrap:anywhere}
     :is(#retailWorkorders,#galleryGrid) .wo-receipt-note button{font:inherit;border:0;background:transparent;padding:4px;text-decoration:underline}
-    @media(max-width:500px){#retailWorkorders .receipt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#retailWorkorders .receipt-card img{height:104px}}
+    @media(max-width:767px),(pointer:coarse){:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option{min-height:44px}}
+    @media(max-width:500px){#retailWorkorders .receipt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#retailWorkorders .receipt-card img{height:104px}}
+    @media(prefers-reduced-motion:reduce){:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option{transition:none}}
     @media print{.wo-receipt{display:none!important}}
     #retailWorkorders .retail-drawing{margin:14px 0 10px;border:1px solid #cfd3d5;color:#34383b;background:#fff;break-inside:avoid}
     #retailWorkorders .retail-drawing h3{margin:0;padding:8px 12px;font-family:inherit;font-weight:600;font-size:14px;line-height:1.4;border-bottom:1px solid #e2e4e4}
@@ -78,7 +103,7 @@
     note.setAttribute('role','status');
     wrap.addEventListener('click',e=>e.stopPropagation());
     wrap.addEventListener('keydown',e=>e.stopPropagation());
-    wrap.append(group,note);
+    wrap.append(note,group);
     const choices=['order','sale'].map(status=>{
       const btn=button(names[status],()=>save(status));
       btn.className='wo-receipt-option';
@@ -116,7 +141,7 @@
     const current=()=>!!uid&&window.AiselAccess?.isOwner===true&&window.AiselAccess.session?.uid===uid&&window.AiselAuth?.currentUser()?.uid===uid;
     if (!current()||!['order','sale'].includes(st.status)) return;
     const item={code,name:st.pumMyeong,status:st.status,updatedAt:st.updatedAt};
-    card.querySelector('.gcard-name').after(receiptControl(item,current,refresh,()=>window.location.reload()));
+    card.append(receiptControl(item,current,refresh,()=>window.location.reload()));
   }
   // Fetch only visible, compressed index images. Never request a detail to draw a list.
   let images;
