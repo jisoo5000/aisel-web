@@ -35,14 +35,14 @@
     :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option{
       appearance:none;position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-width:0;
       min-height:38px;height:auto;margin:0;padding:6px 2px;border:0;border-radius:0;box-shadow:none;background:transparent;
-      font-family:var(--aisel-font,inherit);font-size:12px;font-weight:400;line-height:18px;white-space:nowrap;letter-spacing:.025em;
-      color:#77736f;cursor:pointer;touch-action:manipulation;transition:color .16s ease,background-color .16s ease
+      font-family:var(--aisel-font,inherit);font-size:13px;font-weight:400;line-height:18px;white-space:nowrap;letter-spacing:.025em;
+      color:#716e6a;cursor:pointer;touch-action:manipulation;transition:color .16s ease,background-color .16s ease
     }
     :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option[aria-pressed=true]{
-      color:#403c38;opacity:1;cursor:default;font-weight:500;-webkit-text-fill-color:currentColor
+      color:#302c29;opacity:1;cursor:default;font-weight:600;-webkit-text-fill-color:currentColor
     }
     :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option::after{
-      content:"";position:absolute;top:calc(50% + 10px);left:50%;width:1.9em;height:1px;pointer-events:none;
+      content:"";position:absolute;top:calc(50% + 10px);left:50%;width:2em;height:2px;border-radius:1px;pointer-events:none;
       background:currentColor;transform:translateX(-50%) scaleX(0);transition:transform .16s ease
     }
     :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option[aria-pressed=true]::after{
