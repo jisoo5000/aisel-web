@@ -12362,6 +12362,52 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       String(value || "").toLocaleLowerCase("ko").includes(q));
   }
 
+  // Older compact records lack a separate designer label. Only read name history for
+  // visible, ambiguous cards. Never fetch a full workorder or a photo for a label.
+  const legacyLabelCache_=new Map(),legacyLabelRows_=new WeakMap();
+  function cardDesignerLabel_(slot,label,current){
+    const clean=String(label||'').trim();
+    const different=clean&&clean.replace(/\s+/g,'')!==String(current||'').replace(/\s+/g,'');
+    slot.textContent=different?clean:'';
+    slot.title=different?'디자이너 품명 · '+clean:'';
+    slot.hidden=!different;
+    slot.parentElement.hidden=!different&&!slot.parentElement.querySelector('.gcard-sample-pickup');
+  }
+  const legacyLabelObserver_=typeof IntersectionObserver==='function'?new IntersectionObserver(items=>{
+    for(const row of items){
+      if(!row.isIntersecting)continue;
+      const card=row.target,info=legacyLabelRows_.get(card);
+      legacyLabelObserver_.unobserve(card);
+      if(!info||!card.isConnected)continue;
+      const {code,st,slot,key,uid}=info;
+      const eligible=()=>card.isConnected && window.AiselAccess.session?.uid===uid &&
+        allWorkOrders[code]===st && (window.AiselAccess.isOwner||assignedTrash_(code));
+      if(!eligible())continue;
+      if(!legacyLabelCache_.has(key)){
+        const read=woRoot.child(code).child('nameReview').once('value').then(async snap=>{
+          const review=snap.val();
+          const working=firstProductName_(null,review,st.designer);
+          if(st.meetingId&&eligible()){
+            const first=(await woRoot.child(code).child('meetingJournal/firstName').once('value')).val();
+            return firstProductName_({firstName:first},review,st.designer);
+          }
+          return working;
+        }).catch(()=>{legacyLabelCache_.delete(key);return '';});
+        legacyLabelCache_.set(key,read);
+      }
+      legacyLabelCache_.get(key).then(label=>{if(eligible())cardDesignerLabel_(slot,label,st.pumMyeong);});
+    }
+  }):null;
+  function showDesignerLabel_(card,code,st){
+    const slot=card.querySelector('.gcard-designer-name');
+    cardDesignerLabel_(slot,st.designerProductName,st.pumMyeong);
+    const uid=window.AiselAccess.session?.uid;
+    if(!uid||st.designerProductName!=null||!st.nameAliases||
+       st.nameAliases.trim()===(st.pumMyeong||'').trim()||!legacyLabelObserver_)return;
+    const key=JSON.stringify([uid,code,st.updatedAt,st.nameAliases,st.designer]);
+    legacyLabelRows_.set(card,{code,st,slot,key,uid});
+    legacyLabelObserver_.observe(card);
+  }
   let lastGallerySig_ = null;
   $("#galleryExportSheetBtn")?.addEventListener("click", async ()=>{
     const q = ($("#gallerySearchInput").value || "").trim().toLowerCase();
@@ -13886,52 +13932,6 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       if(original)return original;
     }
     return '';
-  }
-  // Older compact records lack a separate designer label. Only read name history for
-  // visible, ambiguous cards. Never fetch a full workorder or a photo for a label.
-  const legacyLabelCache_=new Map(),legacyLabelRows_=new WeakMap();
-  function cardDesignerLabel_(slot,label,current){
-    const clean=String(label||'').trim();
-    const different=clean&&clean.replace(/\s+/g,'')!==String(current||'').replace(/\s+/g,'');
-    slot.textContent=different?clean:'';
-    slot.title=different?'디자이너 품명 · '+clean:'';
-    slot.hidden=!different;
-    slot.parentElement.hidden=!different&&!slot.parentElement.querySelector('.gcard-sample-pickup');
-  }
-  const legacyLabelObserver_=typeof IntersectionObserver==='function'?new IntersectionObserver(items=>{
-    for(const row of items){
-      if(!row.isIntersecting)continue;
-      const card=row.target,info=legacyLabelRows_.get(card);
-      legacyLabelObserver_.unobserve(card);
-      if(!info||!card.isConnected)continue;
-      const {code,st,slot,key,uid}=info;
-      const eligible=()=>card.isConnected && window.AiselAccess.session?.uid===uid &&
-        allWorkOrders[code]===st && (window.AiselAccess.isOwner||assignedTrash_(code));
-      if(!eligible())continue;
-      if(!legacyLabelCache_.has(key)){
-        const read=woRoot.child(code).child('nameReview').once('value').then(async snap=>{
-          const review=snap.val();
-          const working=firstProductName_(null,review,st.designer);
-          if(st.meetingId&&eligible()){
-            const first=(await woRoot.child(code).child('meetingJournal/firstName').once('value')).val();
-            return firstProductName_({firstName:first},review,st.designer);
-          }
-          return working;
-        }).catch(()=>{legacyLabelCache_.delete(key);return '';});
-        legacyLabelCache_.set(key,read);
-      }
-      legacyLabelCache_.get(key).then(label=>{if(eligible())cardDesignerLabel_(slot,label,st.pumMyeong);});
-    }
-  }):null;
-  function showDesignerLabel_(card,code,st){
-    const slot=card.querySelector('.gcard-designer-name');
-    cardDesignerLabel_(slot,st.designerProductName,st.pumMyeong);
-    const uid=window.AiselAccess.session?.uid;
-    if(!uid||st.designerProductName!=null||!st.nameAliases||
-       st.nameAliases.trim()===(st.pumMyeong||'').trim()||!legacyLabelObserver_)return;
-    const key=JSON.stringify([uid,code,st.updatedAt,st.nameAliases,st.designer]);
-    legacyLabelRows_.set(card,{code,st,slot,key,uid});
-    legacyLabelObserver_.observe(card);
   }
   function renderFirstProductName_(){
     const first=firstProductName_(meetingJournal_,nameReviewState_,document.getElementById('designer')?.value);
