@@ -879,19 +879,33 @@
     html:root[data-app-edition] body #editorView #sheet #partHeaderLabel {font-size:0!important}
     html:root[data-app-edition] body #editorView #sheet #partHeaderLabel::after {content:"부위";font:600 11px/16px var(--aisel-font)}
 
-    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title {column-gap:3px!important}
-    html:root body #editorView .editor-mobile-head .editor-mobile-title:has(>#firstProductName:not([hidden])) {
-      grid-template-columns:var(--aisel-identity-label-width,24px) minmax(0,1fr) minmax(0,clamp(72px,27%,126px)) auto!important;
-      align-items:center;
+    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title {column-gap:5px!important;align-items:center}
+    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title:has(>#firstProductName:not([hidden])) {
+      grid-template-columns:var(--aisel-identity-label-width,24px) minmax(0,1.65fr) minmax(0,1fr) auto!important;
     }
-    html:root body #editorView .editor-mobile-head #firstProductName:not([hidden]) {
-      display:flex;align-items:center;min-width:0;box-sizing:border-box;
-      grid-column:3;grid-row:1;padding:0 4px 0 6px;line-height:1.25;text-align:left;
-      color:#485563;word-break:keep-all;overflow-wrap:anywhere;
+    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title #mobileProductName {
+      box-sizing:border-box;min-width:0!important;min-height:32px!important;height:auto!important;
+      padding:6px 8px!important;font-size:14px!important;font-weight:600!important;line-height:20px!important;
+      word-break:keep-all;white-space:normal!important;overflow-wrap:anywhere;text-align:left;
     }
-    html:root body #editorView #firstProductName[hidden]{display:none!important}
-    html:root body #editorView #firstProductName>span{font-size:12px!important;line-height:16px!important;font-weight:500;white-space:normal}
-
+    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title #pumMyeong.mobile-title-input {
+      min-height:32px!important;height:34px!important;min-width:0!important;box-sizing:border-box;padding:4px 6px!important;
+      font-size:16px!important;font-weight:500!important;
+    }
+    html:root body #editorView#editorView .editor-mobile-head #firstProductName:not([hidden]) {
+      display:flex;align-items:center;min-width:0;box-sizing:border-box;grid-column:3;grid-row:1;
+      padding:0 2px 0 4px;text-align:left;color:#53606a;word-break:keep-all;overflow-wrap:anywhere;
+    }
+    html:root body #editorView #firstProductName[hidden],html:root body #galleryGrid .gcard-code-row[hidden],
+    html:root body #galleryGrid .gcard-designer-name[hidden]{display:none!important}
+    html:root body #editorView #firstProductName>span{font-size:12px!important;line-height:17px!important;font-weight:500;white-space:normal}
+    html:root body #galleryView #galleryGrid .gcard-info .gcard-code-row:not([hidden]) {
+      height:auto!important;min-height:16px;white-space:normal;align-items:baseline;flex-wrap:wrap;overflow:visible!important;
+    }
+    html:root body #galleryView #galleryGrid .gcard-info .gcard-designer-name {
+      min-width:0;font-size:12px!important;line-height:17px!important;font-weight:400!important;color:#66717b;
+      word-break:keep-all;overflow-wrap:anywhere;white-space:normal;
+    }
     html:root body #editorView#editorView .editor-mobile-head :is(.editor-mobile-title,.editor-mobile-caption)>.editor-identity-label {box-sizing:border-box;width:24px;min-width:24px;flex:0 0 24px}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#workorderFabricWidth,#blend,#fabricSampleColor,[data-property=width] input,[data-property=blend] input,[data-property=sampleColor] textarea) {font-size:12px!important;color:#555a5d!important;-webkit-text-fill-color:#555a5d!important}
     html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#workorderFabricWidth,#blend,#fabricSampleColor,[data-property=width] input,[data-property=blend] input,[data-property=sampleColor] textarea)::placeholder {font-size:12px!important;color:#787e84!important;-webkit-text-fill-color:#787e84!important;opacity:1}

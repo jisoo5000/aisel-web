@@ -5504,6 +5504,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(s.initialOrder?.createdAt)e.initialOrderAt=s.initialOrder.createdAt;
     e.nameFinal=!!String(s.pumMyeong||"").trim();
     e.nameAliases=window.AiselNames.aliases(s);
+    e.designerProductName=firstProductName_(s.meetingJournal,s.nameReview,s.designer);
     if(s.meetingJournal?.id){
       const entries=Object.values(s.meetingJournal.entries||{});
       e.meetingId=s.meetingJournal.id;
@@ -12354,7 +12355,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       || CATS.find(cat=>cat.code === String(code).split("-")[2]);
     if(matchesPartialWorkorderCode_(code,q)) return true;
     const compact=v=>String(v||'').toLocaleLowerCase('ko').replace(/\s+/g,'');
-    if([st.pumMyeong,st.nameAliases].some(v=>compact(v).includes(compact(q))))return true;
+    if([st.pumMyeong,st.nameAliases,st.designerProductName].some(v=>compact(v).includes(compact(q))))return true;
     return [st.pumMyeong, st.nameAliases, code, st.designer, st.currentAssigneeName, category?.name].some(value=>
       String(value || "").toLocaleLowerCase("ko").includes(q));
   }
@@ -12463,10 +12464,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const sig = JSON.stringify({
       f: galleryFilter, q, organization:galleryOrganization_, week:window.AiselWeeklyWorkorders.week(window.AiselWeeklyWorkorders.dateOf({createdAt:Date.now()})).key, account:window.AiselAccess.session?.uid,
       samples:lastSampleMgmtSig_,
-      items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.galleryStage, st.designMeetingPlanned, st.initialOrderAt, st.sampleCompletions, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
+      items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.galleryStage, st.designMeetingPlanned, st.initialOrderAt, st.sampleCompletions, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.designerProductName, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
     });
     if(sig === lastGallerySig_) return; // 실제로 바뀐 게 없으면 다시 그리지 않음 (썸네일 깜빡임 방지)
     lastGallerySig_ = sig;
+    legacyLabelObserver_?.disconnect();
     renderGalleryCounts_();
     galleryFilterRefresh_?.();
     const grid = $("#galleryGrid");
@@ -12501,8 +12503,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         const designerLabel = statusInfo.label;
         const card = document.createElement("div");
         card.className = "gcard" + (thumb ? " has-photo" : "");
-        // 2026-08-13 추가: 품번을 품명과 날짜 사이에 표시.
-        // 카페24 자체상품코드를 채울 때 목록에서 바로 보고 옮겨 적을 수 있습니다.
+        // 품번은 검색과 상세에서 유지하고 카드에는 다른 디자이너 품명만 표시합니다.
         // PDP·판매 상태인데 입력 완료 체크가 안 된 작지는 옆에 표시가 뜹니다.
         const productName=String(st.pumMyeong||"(품명 미정)");
         const names=window.colorNames_?window.colorNames_(st.selectedColors||[]):(Array.isArray(st.selectedColors)?st.selectedColors:[]);
@@ -12511,7 +12512,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         card.innerHTML=`<div class="gcard-thumb">${safeThumb?`<img loading="lazy" alt="${esc_(productName)}" data-photo-source="${esc_(safeThumb)}">`:'<span class="empty" aria-label="사진 없음">✎</span>'}</div>
           <div class="gcard-info">
             <div class="gcard-name" title="${esc_(productName)}">${esc_(productName)}</div>
-            <div class="gcard-code-row"><span class="gcard-code-value" title="${esc_(code)}">${esc_(code)}</span>${sampleBadge}</div>
+            <div class="gcard-code-row"><span class="gcard-designer-name"></span>${sampleBadge}</div>
             <div class="gcard-colors-row" title="${esc_(names.join(' · '))}"></div>
             <div class="gcard-date">${esc_(dateLabel)||'—'}${designerLabel && designerLabel !== '미지정' ? '　'+esc_(designerLabel) : ''}</div>
           </div>`;
@@ -12527,6 +12528,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
           edit.onclick=event=>{event.stopPropagation();weekly.editWeek(st,galleryLegacyDate_(st),changes=>saveGalleryWeek_(code,st,changes));};
           line.replaceChildren(edit,document.createTextNode("　"+designerLabel));
         }
+        showDesignerLabel_(card,code,st);
         const colorRow=card.querySelector(".gcard-colors-row");
         names.forEach((name,index)=>{
           const chip=document.createElement("span");chip.className="gcard-color-chip"+(index>=2?" gcard-color-mobile-extra":"");chip.textContent=name;
@@ -13862,22 +13864,75 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   history.replaceState(appRoute_,"");
 
 
-  function firstProductName_(journal,review){
+  // Keep the designer's working name independent of subsequent owner / naming edits.
+  function firstProductName_(journal,review,designer){
     const clean=value=>typeof value==='string'?value.trim():'';
-    const first=clean(journal?.firstName);
-    if(first)return first;
     const history=review?.history||{};
-    const revisions=Object.keys(history).filter(key=>/^r\d+$/.test(key))
-      .sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
-    for(const key of revisions){
-      const entry=history[key];
-      const original=clean(entry?.from)||clean(entry?.name);
+    const rows=Object.keys(history).filter(key=>/^r\d+$/.test(key))
+      .sort((a,b)=>Number(a.slice(1))-Number(b.slice(1))).map(key=>history[key]).filter(Boolean);
+    const assigned=clean(designer);
+    for(let i=rows.length-1;i>=0;i--){
+      const entry=rows[i], by=clean(entry.by);
+      if(!by || (by!==assigned && by!=='강혜주' && by!=='장은영'))continue;
+      if((entry.kind==='edit'||entry.kind==='restore')&&clean(entry.name))return clean(entry.name);
+      if(entry.kind==='request'&&entry.proposed&&rows[i+1]?.kind==='accept'&&
+        clean(rows[i+1].name)===clean(entry.proposed))return clean(entry.proposed);
+    }
+    if(clean(journal?.firstName))return clean(journal.firstName);
+    for(const entry of rows){
+      const original=clean(entry.from)||clean(entry.name);
       if(original)return original;
     }
     return '';
   }
+  // Older compact records lack a separate designer label. Only read name history for
+  // visible, ambiguous cards. Never fetch a full workorder or a photo for a label.
+  const legacyLabelCache_=new Map(),legacyLabelRows_=new WeakMap();
+  function cardDesignerLabel_(slot,label,current){
+    const clean=String(label||'').trim();
+    const different=clean&&clean.replace(/\s+/g,'')!==String(current||'').replace(/\s+/g,'');
+    slot.textContent=different?clean:'';
+    slot.title=different?'디자이너 품명 · '+clean:'';
+    slot.hidden=!different;
+    slot.parentElement.hidden=!different&&!slot.parentElement.querySelector('.gcard-sample-pickup');
+  }
+  const legacyLabelObserver_=typeof IntersectionObserver==='function'?new IntersectionObserver(items=>{
+    for(const row of items){
+      if(!row.isIntersecting)continue;
+      const card=row.target,info=legacyLabelRows_.get(card);
+      legacyLabelObserver_.unobserve(card);
+      if(!info||!card.isConnected)continue;
+      const {code,st,slot,key,uid}=info;
+      const eligible=()=>card.isConnected && window.AiselAccess.session?.uid===uid &&
+        allWorkOrders[code]===st && (window.AiselAccess.isOwner||assignedTrash_(code));
+      if(!eligible())continue;
+      if(!legacyLabelCache_.has(key)){
+        const read=woRoot.child(code).child('nameReview').once('value').then(async snap=>{
+          const review=snap.val();
+          const working=firstProductName_(null,review,st.designer);
+          if(st.meetingId&&eligible()){
+            const first=(await woRoot.child(code).child('meetingJournal/firstName').once('value')).val();
+            return firstProductName_({firstName:first},review,st.designer);
+          }
+          return working;
+        }).catch(()=>{legacyLabelCache_.delete(key);return '';});
+        legacyLabelCache_.set(key,read);
+      }
+      legacyLabelCache_.get(key).then(label=>{if(eligible())cardDesignerLabel_(slot,label,st.pumMyeong);});
+    }
+  }):null;
+  function showDesignerLabel_(card,code,st){
+    const slot=card.querySelector('.gcard-designer-name');
+    cardDesignerLabel_(slot,st.designerProductName,st.pumMyeong);
+    const uid=window.AiselAccess.session?.uid;
+    if(!uid||st.designerProductName!=null||!st.nameAliases||
+       st.nameAliases.trim()===(st.pumMyeong||'').trim()||!legacyLabelObserver_)return;
+    const key=JSON.stringify([uid,code,st.updatedAt,st.nameAliases,st.designer]);
+    legacyLabelRows_.set(card,{code,st,slot,key,uid});
+    legacyLabelObserver_.observe(card);
+  }
   function renderFirstProductName_(){
-    const first=firstProductName_(meetingJournal_,nameReviewState_);
+    const first=firstProductName_(meetingJournal_,nameReviewState_,document.getElementById('designer')?.value);
     let tag=document.getElementById('firstProductName');
     if(!tag){
       const name=document.getElementById('mobileProductName');
@@ -13890,7 +13945,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       (input||name).after(tag);
     }
     if(tag.lastElementChild.textContent!==first)tag.lastElementChild.textContent=first;
-    tag.title=first?'기존 품명 · '+first:'';
+    tag.title=first?'디자이너 품명 · '+first:'';
     tag.hidden=!first;
   }
   function renderProductTitle_(){
@@ -19315,8 +19370,8 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-workorder-pdf.js?v=final-pdf-261208"></script>
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
-<script src="aisel-editor-enhancements.js?v=title-row-261221d"></script>
-<script defer src="workorder-meeting-agenda.js?v=meeting-row-261221d"></script>
+<script src="aisel-editor-enhancements.js?v=designer-label-261222a"></script>
+<script defer src="workorder-meeting-agenda.js?v=factory-261222a"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

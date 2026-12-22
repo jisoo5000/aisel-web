@@ -159,6 +159,8 @@
   // Keep original meeting pages private to this signed-in account on this device.
   // Only one selected product may be copied into the active work order.
   const factoryText=v=>/^(?:공장\s*)?(?:미정|미확정|미지정|나중에|공장명|없음|-)$/.test(clean(v))?'':clean(v);
+  // A factory heading can include a sample instruction. Keep garment-shape notes as notes.
+  const silhouetteHeading=s=>/^실루엣\s*(?:공장\s*)?(?:(?:재)?샘플?(?:\s*(?:넣을\s*[거꺼것]|진행|의뢰|예정))?)?$/.test(clean(s));
   const padExample='홀터나시티 보라색\n\n재샘 랩티\n소매 부리 넓히기\n\n셔링티 / 월드\n배 쪽 줄이기\n블랙 1번 20장 2번 20장';
   const colorOnly=/^(?:블랙|검정|아이보리|베이지|핑크베이지|핑크|여리핑크|보라색|그레이|회색|네이비|차콜|카키|브라운|레드|크림|메란지|화이트|흰색|블루|소라|와인|버건디|[가-힣]{1,6}색)$/;
   function sizeLines(line){
@@ -181,7 +183,7 @@
     return known.has(norm(key))||(/^.{1,42}$/.test(key)&&(/(?:반팔|긴팔|티셔츠|티|팬츠|슬랙스|스커트|나시|블라우스|가디건|조거|셔츠|니트|자켓|재킷|코트|원피스|바지|조끼|베스트|쇼츠|맨투맨|레깅스|데님|후드|점퍼)$/.test(key)));
   }
   function padParse(value){
-    const parts=[],factories=new Set(),known=new Set();
+    const parts=[],factories=new Set([norm('실루엣')]),known=new Set();
     for(const name of Object.keys(factoryContactsMap_||{}))if(clean(name))factories.add(norm(name));
     for(const [key,record] of Object.entries(allWorkOrders||{}))if(record&&permittedCode(key)){
       if(record.factory)factories.add(norm(record.factory));
@@ -199,7 +201,7 @@
         flush();
         const label=clean(heading[1]).replace(/^공장\s*[:：]\s*/,'');
         section=/샘플|실루엣|스와치|회의|확인\s*사항/.test(label)?label:'';
-        group=section?'':factoryText(label);
+        group=silhouetteHeading(label)?'실루엣':section?'':factoryText(label);
         if(group)factories.add(norm(group));continue;
       }
       if(splitProducts(line,buffer,section,known))flush();
@@ -217,7 +219,7 @@
               found.color=[...new Set([...found.color.split(' · '),swatch[2]])].join(' · ');
               found.raw+='\n'+name+' - '+swatch[2]; continue;
             }
-            parts.push({id:crypto.randomUUID(),name,factory:'',raw:name+' - '+swatch[2],resample:false,sampleSection:block.section,
+            parts.push({id:crypto.randomUUID(),name,factory:block.group,raw:name+' - '+swatch[2],resample:false,sampleSection:block.section,
               color:swatch[2],note:/실루엣/.test(block.section)?'실루엣 샘플':'샘플',privateNote:'',amounts:[],quantities:[],kind:'샘플'});
           }
           continue;
@@ -241,6 +243,8 @@
       for(const line of [...split,...tail].map(clean).filter(Boolean)){
         const f=line.match(/^공장(?:명)?(?:\s*[:：]\s*|\s+)(.+)$/);
         if(f){factory=factoryText(f[1]);continue;}
+        if(/^실루엣(?:\s*공장)?$/.test(line)&&!factory){factory='실루엣';continue;}
+        if(/^실루엣\s*(?:재)?샘플?$/.test(line)&&!factory)factory='실루엣';
         if(/스와치|스와칭|스와취/.test(line))swatch=true;
         if(/^메모(?:\s|[:：]|$)/.test(line)||swatch&&/스와치|스와칭|스와취|가져|미팅|확인|준비|^\(/.test(line)){privateNotes.push(line);continue;}
         if(/^발주(?:\s*수량)?(?:\s|[:：]|$)/.test(line)||/\d+\s*장(?:씩)?\s*$/.test(line)||/1\s*[.,·]\s*2\s*[xX×*]\s*\d+/.test(line)){amounts.push(line);continue;}
@@ -897,7 +901,7 @@
     const author=source?.author||clean(byId('designer').value)||clean(window.AiselAccess.defaultDesigner?.())||clean(window.AiselAccess.session.displayName);
     const meta=element('div',undefined,'am-duo am-meta'),date=input('date',today());
     meta.append(field('회의일',date),field('담당자',element('span',author||'미정','am-link')));
-    const name=input('text',source?.name||original,'회의에서 부른 이름'),factory=input('text',factoryText(source?.factory)||factoryText(originalFactory),'나중에 입력');
+    const name=input('text',source?.name||original,'회의에서 부른 이름'),factory=input('text',factoryText(originalFactory)||factoryText(source?.factory),'나중에 입력');
     if(source){
       date.value=source.date;date.readOnly=true;
       body.append(element('div',(code?'선택한 제품  ·  '+(original||code)+'  ·  '+(originalFactory||'공장 미정'):'품번 미정 · 초안')+'\n'+source.raw,'am-link'));
