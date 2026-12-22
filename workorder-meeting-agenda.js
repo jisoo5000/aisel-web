@@ -159,8 +159,84 @@
   // Keep original meeting pages private to this signed-in account on this device.
   // Only one selected product may be copied into the active work order.
   const factoryText=v=>/^(?:공장\s*)?(?:미정|미확정|미지정|나중에|공장명|없음|-)$/.test(clean(v))?'':clean(v);
-  // A factory heading can include a sample instruction. Keep garment-shape notes as notes.
-  const silhouetteHeading=s=>/^실루엣\s*(?:공장\s*)?(?:(?:재)?샘플?(?:\s*(?:넣을\s*[거꺼것]|진행|의뢰|예정))?)?$/.test(clean(s));
+  // Build once per memo from contacts and accessible cards already in memory.
+  function memoFactories(known){
+    const book=new Map();
+    function add(value){
+      const name=factoryText(value);
+      if(name&&name.length<=100&&!colorOnly.test(name)&&!book.has(norm(name)))book.set(norm(name),name);
+    }
+    Object.keys(factoryContactsMap_||{}).forEach(add);
+    for(const [key,record] of Object.entries(allWorkOrders||{}))if(record&&permittedCode(key)){
+      add(record.factory);
+      if(known&&record.pumMyeong)known.add(norm(record.pumMyeong));
+    }
+    ['성광','월드','강명사','실루엣'].forEach(add);
+    for(const [key,name] of [...book])if(key.endsWith('공장')&&key.length>3&&!book.has(key.slice(0,-2)))book.set(key.slice(0,-2),name);
+    return book;
+  }
+  // Recognize whole names and explicit factory assignments, not arbitrary substrings.
+  function factoryCue(value,book,heading=false){
+    let text=clean(value).replace(/^메모(?:\s*[:：]\s*|\s+)/,'');
+    const bracket=text.match(/^[<〈《\[]\s*([^>〉》\]]+?)\s*[>〉》\]]$/);
+    if(bracket)text=bracket[1];
+    const label=/^공장(?:명)?(?:\s*[:：=]\s*|\s+)/;
+    const marked=label.test(text);
+    text=text.replace(label,'').replace(/[.。]$/,'').trim();
+    if(!text)return null;
+    if(!factoryText(text))return marked||heading||/^(?:미정|공장명|공장\s*미정)$/.test(text)?{name:''}:null;
+    if(text.length>120)return null;
+    const match=text.match(/^(.+?)(?:\s*공장)?(?:\s*(?:에서|으로|로|에))?\s*((?:재)?샘플?(?:\s*(?:넣을\s*[거꺼것]|진행|의뢰|예정|제작|넣기))?|진행|제작|의뢰|확정|맡기기|보내기)?$/);
+    const base=clean(match?.[1]||text);
+    const name=book.get(norm(text))||book.get(norm(base));
+    if(name)return {name,sample:/샘/.test(match?.[2]||'')};
+    const tokens=text.replace(/[?？]/g,' ').split(/[\s,，·/／|｜&+()]+/).filter(Boolean);
+    const mentioned=tokens.filter(t=>book.has(norm(t)));
+    if(!marked&&!heading&&!book.has(norm(tokens[0]))&&!/[?？]$/.test(text)){
+      const pair=text.match(/^(\S+?)(?:과|와|랑)\s*(\S+)$/);
+      return pair&&book.has(norm(pair[1]))&&book.has(norm(pair[2]))?{name:'',check:true}:null;
+    }
+    if(!marked&&!heading&&/[/／|｜]/.test(text)&&tokens.some(t=>!book.has(norm(t))))return null;
+    if(mentioned.length>1||((marked||heading||mentioned.length)&&/미정|보류|말고|대신|후보|문의|비교|취소|제외|아님|확인\s*중|변경|또는|아니면|[?？]/.test(text))
+       ||((marked||heading)&&/[,，/／|｜&+]/.test(text)))return {name:'',check:true};
+    if((marked||heading)&&/^[가-힣A-Za-z0-9_(). -]{1,50}$/.test(text)&&!mentioned.length&&!colorOnly.test(text)&&
+       !/스와치|회의|수정|확인|수량|발주|원단|샘플|[0-9]\s*장|공장$|에서\s|진행|부탁|작업|연락|예정|결정|나중|전달/.test(text))return {name:text};
+    return null;
+  }
+  function chooseFactory(cues){
+    const names=new Set(cues.map(c=>c.name));
+    return cues.some(c=>c.check)||names.size>1?{name:'',check:true}:{name:cues[0]?.name||''};
+  }
+  // When the user types directly into one product's memo, only prefill a blank
+  // field. A manual correction (including clearing it) always takes precedence.
+  function suggestMemoFactory(factory,fields){
+    if(factoryText(factory.value))return;
+    let manual=false,book;
+    factory.addEventListener('input',()=>{manual=true;});
+    const sync=()=>{
+      if(manual)return;
+      book=book||memoFactories();
+      const cues=fields.flatMap(f=>f.value.split(/[\r\n/／|｜]/)).map(v=>factoryCue(v,book)).filter(Boolean);
+      factory.value=chooseFactory(cues).name;
+    };
+    for(const f of fields)f.addEventListener('blur',sync);
+    return sync;
+  }
+  function inlineMemoFactory(line,book,known){
+    if(line.length>220||known.has(norm(line))||/^(?:공장|메모|수정|발주|컬러|원단|스와치|샘플\s*컬러)/.test(line))return line;
+    // 월드 / 셔링티, 셔링티 (월드), 셔링티 월드
+    const lead=line.match(/^([^/／|｜:：]{1,40})\s*[/／|｜:：]\s*(.+)$/);
+    if(lead&&book.has(norm(lead[1]))&&!book.has(norm(lead[2])))return lead[2]+' / '+clean(lead[1]);
+    const start=line.match(/^(\S+)\s+(.+)$/);
+    if(start&&book.has(norm(start[1]))&&start[1]!=='실루엣'&&
+       (known.has(norm(start[2]))||/(?:반팔|셔츠|팬츠|스커트|나시|티|가디건|블라우스|니트|자켓|원피스)$/.test(start[2]))&&
+       !/말고|변경|보류|대신|제외|샘플|취소/.test(start[2]))return start[2]+' / '+start[1];
+    const last=line.match(/^([^/／|｜]+?)\s+(\S+)\s+(\S+)$/);
+    if(last&&book.has(norm(last[2]))&&colorOnly.test(last[3]))return clean(last[1])+' / '+last[2]+' / '+last[3];
+    const end=line.match(/^([^/／|｜]+?)\s*[(（\[]([^()（）\[\]]+)[)）\]]$/)||line.match(/^([^/／|｜]+?)\s+(\S+)$/);
+    if(end&&book.has(norm(end[2]))&&!book.has(norm(end[1]))&&!/말고|보류|취소|제외|변경|[?？]/.test(end[1]))return clean(end[1])+' / '+end[2];
+    return line;
+  }
   const padExample='홀터나시티 보라색\n\n재샘 랩티\n소매 부리 넓히기\n\n셔링티 / 월드\n배 쪽 줄이기\n블랙 1번 20장 2번 20장';
   const colorOnly=/^(?:블랙|검정|아이보리|베이지|핑크베이지|핑크|여리핑크|보라색|그레이|회색|네이비|차콜|카키|브라운|레드|크림|메란지|화이트|흰색|블루|소라|와인|버건디|[가-힣]{1,6}색)$/;
   function sizeLines(line){
@@ -183,28 +259,36 @@
     return known.has(norm(key))||(/^.{1,42}$/.test(key)&&(/(?:반팔|긴팔|티셔츠|티|팬츠|슬랙스|스커트|나시|블라우스|가디건|조거|셔츠|니트|자켓|재킷|코트|원피스|바지|조끼|베스트|쇼츠|맨투맨|레깅스|데님|후드|점퍼)$/.test(key)));
   }
   function padParse(value){
-    const parts=[],factories=new Set([norm('실루엣')]),known=new Set();
-    for(const name of Object.keys(factoryContactsMap_||{}))if(clean(name))factories.add(norm(name));
-    for(const [key,record] of Object.entries(allWorkOrders||{}))if(record&&permittedCode(key)){
-      if(record.factory)factories.add(norm(record.factory));
-      if(record.pumMyeong)known.add(norm(record.pumMyeong));
-    }
+    const parts=[],known=new Set(),factories=memoFactories(known);
     const lines=String(value).replace(/\r\n?/g,'\n').split('\n'),blocks=[];
-    let group='',section='',buffer=[];
-    function flush(){if(buffer.length)blocks.push({group,section,lines:buffer});buffer=[];}
-    for(const rawLine of lines){
-      const line=clean(rawLine);
+    let group='',section='',buffer=[],groupCheck=false;
+    function flush(){if(buffer.length)blocks.push({group,section,groupCheck,lines:buffer});buffer=[];}
+    function startGroup(label,cue){
+      flush();
+      section=cue?.sample||/샘플|실루엣|스와치|회의|확인\s*사항/.test(label)?label:'';
+      group=cue?.name||'';groupCheck=!!cue?.check;
+      if(group&&!factories.has(norm(group)))factories.set(norm(group),group);
+    }
+    for(let i=0;i<lines.length;i++){
+      const line=clean(lines[i]);
       if(!line||/^(?:-{3,}|—{2,}|─{3,})$/.test(line)){flush();continue;}
-      if(/^(?:에이슬\s*)?(?:미팅|디자인\s*회의)\s*\d{1,2}\s*[/.-]\s*\d{1,2}\s*$/.test(line)){flush();continue;}
+      if(/^(?:에이슬\s*)?(?:미팅|디자인\s*회의)\s*\d{1,2}\s*[/.-]\s*\d{1,2}\s*$/.test(line)){startGroup('',null);continue;}
       const heading=line.match(/^[<〈《]\s*([^>〉》]+?)\s*[>〉》]$/);
       if(heading){
-        flush();
-        const label=clean(heading[1]).replace(/^공장\s*[:：]\s*/,'');
-        section=/샘플|실루엣|스와치|회의|확인\s*사항/.test(label)?label:'';
-        group=silhouetteHeading(label)?'실루엣':section?'':factoryText(label);
-        if(group)factories.add(norm(group));continue;
+        const label=clean(heading[1]);
+        startGroup(label,factoryCue(label,factories,true));continue;
       }
-      if(splitProducts(line,buffer,section,known))flush();
+      const bracket=line.match(/^\[([^\]]+)\]$|^([^:：]+)[:：]$/);
+      const cue=factoryCue(bracket?bracket[1]||bracket[2]:line,factories);
+      if(cue){
+        const afterQuantity=buffer.length>1&&/\d+\s*장(?:씩)?$/.test(buffer.at(-1));
+        const beforeNext=splitProducts(clean(lines[i+1]),buffer,'',known);
+        if(!buffer.length||bracket||(beforeNext&&!cue.check&&(afterQuantity||group&&cue.name&&!/^메모/.test(line)))){
+          startGroup(line,cue);continue;
+        }
+        buffer.push(line);continue;
+      }
+      if(splitProducts(inlineMemoFactory(line,factories,known),buffer,section,known))flush();
       buffer.push(line);
     }
     flush();
@@ -214,18 +298,18 @@
         const swatch=first.match(/^(.+?)\s+[-–—]\s*(.+)$/);
         if(swatch){
           for(const name of swatch[1].split(/[,，]/).map(clean).filter(Boolean)){
-            const found=parts.find(p=>p.name===name&&p.sampleSection===block.section);
+            const found=parts.find(p=>p.name===name&&p.sampleSection===block.section&&p.factory===block.group&&!block.groupCheck);
             if(found){
               found.color=[...new Set([...found.color.split(' · '),swatch[2]])].join(' · ');
               found.raw+='\n'+name+' - '+swatch[2]; continue;
             }
-            parts.push({id:crypto.randomUUID(),name,factory:block.group,raw:name+' - '+swatch[2],resample:false,sampleSection:block.section,
-              color:swatch[2],note:/실루엣/.test(block.section)?'실루엣 샘플':'샘플',privateNote:'',amounts:[],quantities:[],kind:'샘플'});
+            parts.push({id:crypto.randomUUID(),name,factory:block.group,factoryIssue:block.groupCheck,raw:name+' - '+swatch[2],resample:false,sampleSection:block.section,
+              color:swatch[2],note:block.group==='실루엣'?'실루엣 샘플':'샘플',privateNote:'',amounts:[],quantities:[],kind:'샘플'});
           }
           continue;
         }
       }
-      const header=first.replace(/^(?:[-•]\s+|\d+[.)]\s+)/,'').replace(/^제품명(?:\s*[:：]\s*|\s+)/,'');
+      const header=inlineMemoFactory(first,factories,known).replace(/^(?:[-•]\s+|\d+[.)]\s+)/,'').replace(/^제품명(?:\s*[:：]\s*|\s+)/,'');
       const prefix=header.match(/^(?:\[(?:재샘플|재샘|제쎔|제쌤|재쌤)\]|(?:재샘플|재샘|제쎔|제쌤|재쌤)(?=\s|[:：/]))\s*[:：]?\s*/);
       const split=header.slice(prefix?.[0].length||0).replace(/1(?:번)?\s*\/\s*2번(?=\s*(?:각|[xX×*]))/g,'1·2번').split(/\s*[\/／|｜]\s*/);
       let name=clean(split.shift())||header;
@@ -233,18 +317,17 @@
       if(endColor&&colorOnly.test(endColor[2])&&!known.has(norm(name))){
         name=clean(endColor[1]);split.push(endColor[2]);
       }
-      let factory=block.group,candidate='';
+      const cues=[];let candidate='';
       const second=clean(split[0]);
-      if(second&&(factories.has(norm(second))||/^(?:미정|공장명|공장\s*미정)$/.test(second)))factory=factoryText(split.shift());
+      const secondCue=second&&factoryCue(second,factories);
+      if(secondCue){cues.push(secondCue);if(!secondCue.sample)split.shift();}
       else if(split.length===1&&tail.length&&/^[가-힣A-Za-z0-9]{2,15}$/.test(second)&&!colorOnly.test(second)&&
          !/(?:수정|확인|메모|발주|변경|없음|보류|추가|교체|기$|임$|함$|정$|장$|cm$)/i.test(second))candidate=split.shift();
       const notes=[],amounts=[],privateNotes=[],colors=[];
       let swatch=/스와치/.test(block.section);
       for(const line of [...split,...tail].map(clean).filter(Boolean)){
-        const f=line.match(/^공장(?:명)?(?:\s*[:：]\s*|\s+)(.+)$/);
-        if(f){factory=factoryText(f[1]);continue;}
-        if(/^실루엣(?:\s*공장)?$/.test(line)&&!factory){factory='실루엣';continue;}
-        if(/^실루엣\s*(?:재)?샘플?$/.test(line)&&!factory)factory='실루엣';
+        const f=factoryCue(line,factories);
+        if(f){cues.push(f);if(!f.sample)continue;}
         if(/스와치|스와칭|스와취/.test(line))swatch=true;
         if(/^메모(?:\s|[:：]|$)/.test(line)||swatch&&/스와치|스와칭|스와취|가져|미팅|확인|준비|^\(/.test(line)){privateNotes.push(line);continue;}
         if(/^발주(?:\s*수량)?(?:\s|[:：]|$)/.test(line)||/\d+\s*장(?:씩)?\s*$/.test(line)||/1\s*[.,·]\s*2\s*[xX×*]\s*\d+/.test(line)){amounts.push(line);continue;}
@@ -252,11 +335,12 @@
         const note=line.replace(/^수정(?:사항)?\s*[:：]\s*/,'');
         if(!/^(?:-|없음|수정\s*없음)$/.test(note))notes.push(note);
       }
+      const decision=cues.length?chooseFactory(cues):{name:block.group,check:block.groupCheck};
       let quantities=amounts.flatMap(sizeLines);
       const hold=/취소|보류|발주\s*(?:안|금지|제외|취소)|재샘|제쌤|제쎔|재쌤|리오더|추가\s*발주|중단|드롭/.test(raw);
       if(prefix||hold||swatch||colors.length||amounts.some(x=>!sizeLines(x).length)||new Set(quantities.map(q=>norm(q.color))).size!==quantities.length)quantities=[];
       const kind=prefix?'재샘':hold?'확인 필요':swatch?'스와치 확인':quantities.length?'발주 예정':amounts.length?'수량 확인':!notes.length&&privateNotes.length&&!colors.length?'내부 메모':'샘플';
-      parts.push({id:crypto.randomUUID(),name,factory,candidate,raw,resample:!!prefix,kind,note:notes.join('\n'),color:colors.join(' · '),
+      parts.push({id:crypto.randomUUID(),name,factory:decision.name,factoryIssue:!!decision.check,candidate,raw,resample:!!prefix,kind,note:notes.join('\n'),color:colors.join(' · '),
         privateNote:privateNotes.join('\n'),amounts,quantities});
     }
     return parts;
@@ -477,7 +561,7 @@
     ['샘플','수량 없이 제품명과 컬러만 적어도 돼요.'],
     ['재샘','제품명 앞에 ‘재샘’을 붙여주세요.'],
     ['발주','컬러와 사이즈별 수량을 적어주세요.'],
-    ['공장','아직 정해지지 않았다면 비워두세요.']
+    ['공장','셔링티 / 월드처럼 적으면 자동으로 채워져요. 미정이면 비워두세요.']
   ])guide.append(element('dt',kind),element('dd',description));
   hint.id='amWritingHint';guide.id='amWritingGuide';
   padField.setAttribute('aria-describedby',hint.id+' '+guide.id);
@@ -571,6 +655,7 @@
       stage.value=oldStage;
       name.maxLength=180;factory.maxLength=100;note.rows=3;inside.rows=2;
       note.value=part.note||'';inside.value=part.privateNote||'';
+      const autoFactory=suggestMemoFactory(factory,[note,inside]);
       const colorField=field('샘플 컬러',color);
       const explain=element('small','수량을 바꾸려면 저장한 뒤 수량 확인을 눌러주세요.');
       function refreshFields(){colorField.hidden=!['샘플','재샘'].includes(stage.value);explain.hidden=stage.value!=='발주 예정';}
@@ -579,9 +664,10 @@
       if(part.candidate)body.append(element('small','연결할 때 공장인지 확인할 내용 · '+part.candidate));
       values=()=>{
         if(!clean(name.value))throw Error('제품명을 입력해 주세요.');
+        autoFactory?.();
         const kind=stage.value,order=kind==='발주 예정',keep=order&&oldStage===kind&&clean(name.value)===part.name&&factoryText(factory.value)===part.factory;
         if(!order&&oldStage==='발주 예정'&&part.quantities.length&&!window.confirm('발주 예정 수량을 비울까요? 원문은 유지됩니다.'))return null;
-        return {kind,name:clean(name.value),factory:factoryText(factory.value),candidate:factoryText(factory.value)?'':part.candidate,
+        return {kind,name:clean(name.value),factory:factoryText(factory.value),factoryIssue:false,candidate:factoryText(factory.value)?'':part.candidate,
           resample:kind==='재샘',note:clean(note.value),privateNote:clean(inside.value),color:colorField.hidden?'':clean(color.value),
           amounts:keep?part.amounts:order?['발주']:[],quantities:keep?part.quantities:[],checked:!!(keep&&part.checked)};
       };
@@ -641,6 +727,7 @@
       if(record?.pumMyeong&&record.pumMyeong!==part.name)desc.append(element('small','회의명 · '+part.name));
       const factory=record?.factory||part.factory||'공장 미정';
       desc.append(element('small',[factory,part.color,part.candidate?'공장 또는 메모 확인 · '+part.candidate:''].filter(Boolean).join('  ·  ')));
+      if(part.factoryIssue&&!part.link)desc.append(element('small','공장이 분명하지 않아요. 내용 수정에서 확인해 주세요.','an-warn'));
       if(candidate)desc.append(element('small','같은 이름의 작업지시서 · '+guess+'  ·  '+(candidate.factory||'공장 미정')));
       if(!part.link&&names.get(norm(part.name))>1)desc.append(element('small','같은 이름이 있습니다. 중복 여부를 확인하세요.','an-warn'));
       if(part.link&&page)desc.append(element('small','회의 당시 기록'));
@@ -915,9 +1002,11 @@
     name.addEventListener('input',explain);explain();
     const note=element('textarea');note.rows=3;note.placeholder='예) 배 쪽에 남는 분량 줄이기';note.maxLength=4000;
     body.append(meta,pair,link,field('수정사항',note),element('small','수정사항은 날짜와 함께 작업지시서에 추가되며 공장용 인쇄물에 표시될 수 있습니다.'));
+    const autoFactory=source?null:suggestMemoFactory(factory,[note]);
     let unresolved='';
     if(source){
       note.value=[source.note,source.color?'샘플 컬러 · '+source.color:''].filter(Boolean).join('\n');
+      if(source.factory&&factoryText(originalFactory)&&norm(source.factory)!==norm(originalFactory))pair.after(element('small','메모에 적힌 공장 · '+source.factory+'   기존 공장 유지 · '+originalFactory));
       if(source.candidate&&norm(source.candidate)!==norm(originalFactory)){
         unresolved=source.candidate;
         const review=element('div',undefined,'am-group');
@@ -942,6 +1031,7 @@
         if(!date.value||!date.validity.valid)throw Error('회의일을 확인해 주세요.');
         if(!clean(name.value)){name.focus();throw Error('제품명을 입력해 주세요.');}
         if(unresolved)throw Error('‘'+unresolved+'’이 공장명인지 수정사항인지 확인해 주세요.');
+        autoFactory?.();
         const qty=quantities(),id=crypto.randomUUID();
         if(source?.checked&&!qty.transfer&&!window.confirm('확인한 수량이 이 작업지시서에 들어가지 않습니다. 기존 발주와 컬러를 확인한 뒤 메모만 연결할까요?'))return;
         const item={id,at:Date.now(),date:date.value,name:clean(name.value),author,writerUid:sessionId,factory:factoryText(factory.value)||originalFactory,note:clean(note.value),...qty};
