@@ -12577,6 +12577,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
           line.replaceChildren(edit,document.createTextNode("　"+designerLabel));
         }
         showDesignerLabel_(card,code,st);
+        if(window.AiselAccess?.isOwner) window.AiselRetailOrders?.mountReceipt?.(card,code,st,result=>{
+          const current=allWorkOrders[code];
+          if(current && (Number(current.updatedAt)||0)<=result.updatedAt){
+            allWorkOrders[code]={...current,status:result.status,updatedAt:result.updatedAt};
+            renderGallery();
+          }
+        });
         const colorRow=card.querySelector(".gcard-colors-row");
         names.forEach((name,index)=>{
           const chip=document.createElement("span");chip.className="gcard-color-chip"+(index>=2?" gcard-color-mobile-extra":"");chip.textContent=name;
@@ -19422,7 +19429,7 @@ window.AiselUnifiedAdapter={
 
 
 
-<script src="retail-workorders.js?v=editor-compact-261208"></script>
+<script src="retail-workorders.js?v=sample-receipt-261222"></script>
 <script src="staff-personal-work.js?v=personal-work-261203"></script>
 <script src="unified-app.js?v=retire-status-261215"></script>
 
