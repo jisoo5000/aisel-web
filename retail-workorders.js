@@ -25,31 +25,38 @@
     /* Keep the two actions in the last row, even when labels wrap or status notes appear. */
     #galleryGrid .gcard:has(>.wo-receipt){display:flex;flex-direction:column;align-self:stretch}
     :is(#retailWorkorders,#galleryGrid) .wo-receipt{flex:none;align-self:stretch;min-width:0;margin:auto 0 0;cursor:default}
+    /* Let the label carry the state. The whole half of the footer is still tappable. */
     :is(#retailWorkorders,#galleryGrid) .wo-receipt-choice{
-      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;
-      background:var(--aisel-line,#e3e5e7);border-top:1px solid var(--aisel-line,#e3e5e7)
+      position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:#fff
+    }
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt-choice::before{
+      content:"";position:absolute;top:0;left:10px;right:10px;height:1px;background:#efeeec;pointer-events:none
     }
     :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option{
-      appearance:none;display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;width:100%;min-width:0;
-      min-height:38px;height:auto;margin:0;padding:6px 2px;border:0;border-radius:0;box-shadow:none;background:#fff;
-      font-family:var(--aisel-font,inherit);font-size:13px;font-weight:400;line-height:18px;white-space:nowrap;letter-spacing:0;
-      color:#626a73;cursor:pointer;touch-action:manipulation;transition:background-color .14s ease
+      appearance:none;position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-width:0;
+      min-height:38px;height:auto;margin:0;padding:6px 2px;border:0;border-radius:0;box-shadow:none;background:transparent;
+      font-family:var(--aisel-font,inherit);font-size:12px;font-weight:400;line-height:18px;white-space:nowrap;letter-spacing:.025em;
+      color:#77736f;cursor:pointer;touch-action:manipulation;transition:color .16s ease,background-color .16s ease
     }
     :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option[aria-pressed=true]{
-      color:#32383f;background:#e9edf2;opacity:1;cursor:default;font-weight:600;-webkit-text-fill-color:currentColor
+      color:#403c38;opacity:1;cursor:default;font-weight:500;-webkit-text-fill-color:currentColor
     }
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt-option[aria-pressed=true]::before{
-      content:"";display:block;width:5px;height:9px;box-sizing:border-box;border:solid currentColor;border-width:0 1.5px 1.5px 0;
-      transform:translateY(-1px) rotate(45deg)
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option::after{
+      content:"";position:absolute;top:calc(50% + 10px);left:50%;width:1.9em;height:1px;pointer-events:none;
+      background:currentColor;transform:translateX(-50%) scaleX(0);transition:transform .16s ease
     }
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt-option:focus-visible{outline:2px solid #586675;outline-offset:-3px}
-    @media(hover:hover){:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option:enabled:hover{color:#32383f;background:#f6f7f9}}
-    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option:enabled:active{background:#dde3ea}
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option[aria-pressed=true]::after{
+      transform:translateX(-50%) scaleX(1)
+    }
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt-option:focus-visible{outline:2px solid #817466;outline-offset:-4px}
+    @media(hover:hover){:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option:enabled:hover{color:#403c38;background:#faf9f7}}
+    :is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option:enabled:active{background:#f3f1ee;color:#403c38}
+    @media(forced-colors:active){:is(#retailWorkorders,#galleryGrid) .wo-receipt-option[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}}
     :is(#retailWorkorders,#galleryGrid) .wo-receipt-note:not(:empty){padding:5px 8px 7px;font-size:12px;line-height:17px;color:#724838;white-space:normal;overflow-wrap:anywhere}
     :is(#retailWorkorders,#galleryGrid) .wo-receipt-note button{font:inherit;border:0;background:transparent;padding:4px;text-decoration:underline}
     @media(max-width:767px),(pointer:coarse){:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option{min-height:44px}}
     @media(max-width:500px){#retailWorkorders .receipt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#retailWorkorders .receipt-card img{height:104px}}
-    @media(prefers-reduced-motion:reduce){:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option{transition:none}}
+    @media(prefers-reduced-motion:reduce){:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option,:is(#retailWorkorders,#galleryGrid) .wo-receipt .wo-receipt-option::after{transition:none}}
     @media print{.wo-receipt{display:none!important}}
     #retailWorkorders .retail-drawing{margin:14px 0 10px;border:1px solid #cfd3d5;color:#34383b;background:#fff;break-inside:avoid}
     #retailWorkorders .retail-drawing h3{margin:0;padding:8px 12px;font-family:inherit;font-weight:600;font-size:14px;line-height:1.4;border-bottom:1px solid #e2e4e4}
