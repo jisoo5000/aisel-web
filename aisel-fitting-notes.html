@@ -369,6 +369,9 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 #notes #feed{color:#76512e;text-align:left;margin-left:8px}
 #journal{width:min(92vw,620px);max-height:90dvh;overflow:auto;box-sizing:border-box;color:#28231e}
 #journal h2{font-size:17px;font-weight:600}
+#journal{padding-top:0;overscroll-behavior:contain;scroll-padding-top:52px}
+#journal>.line:first-child{position:sticky;top:0;z-index:5;background:#fff;min-height:48px;justify-content:space-between;border-bottom:1px solid #eeeae6}
+#journal>.line:first-child .close{width:44px;height:44px;flex:none;font-size:24px;margin-right:-8px;color:#463d37}
 #journal #journalName{font-size:19px;font-weight:550;letter-spacing:-.025em;margin:14px 0 0}
 #journal #journalCode{font-size:12px;color:#79716a}
 #journal .dateBar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0 5px}
@@ -1436,7 +1439,7 @@ function showJournal(){
   box.append(node('small',e.time+' · '+e.heading+(e.ref?' · 참고 '+e.ref:''),'stamp'));
   for(let j=0;j<2;j++){const side=node('div'),caption=j?'뒷면':'앞면';side.append(artImage(e.sides[j],caption),node('span',caption));pair.append(side)}
   box.append(pair,node('p',e.raw));
-  if(e.fit&&e.fit!==e.raw){const more=node('details');more.append(node('summary','변경 치수'),node('p',e.fit,'noteDetail'));box.append(more)}
+  if(e.fit&&e.fit!==e.raw){const more=node('details');more.open=true;more.append(node('summary','변경 치수'),node('p',e.fit,'noteDetail'));box.append(more)}
   if(e.files?.length){const attachments=node('div');for(const file of e.files){const btn=node('button',file.name+' ↓','docFile');btn.onclick=()=>downloadDoc(file);attachments.append(btn)}box.append(attachments)}
   const go=node('button','이 도식으로 이어서 수정 ›','reopen');go.onclick=()=>{
    if(!$('internal').disabled){$('copyFeedback').textContent='작성 중인 메모를 먼저 저장해 주세요.';go.textContent='작성 중인 메모가 있어요';return}

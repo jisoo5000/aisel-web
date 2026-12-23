@@ -1214,6 +1214,12 @@
     const panel=document.createElement('dialog');panel.id='fitPanel';panel.className='noprint';panel.setAttribute('aria-label','피팅노트');document.body.append(panel);
     let current=null,template=null;
     let historyCode=new URLSearchParams(window.AiselInitialLocation?.search||'').get('fitHistory');
+    if(historyCode){
+      if(window.AiselInitialLocation?.hash!=='#workorder='+encodeURIComponent(historyCode))historyCode=null;
+      const cleanUrl=new URL(location.href);
+      cleanUrl.searchParams.delete('fitHistory');
+      history.replaceState(history.state,'',cleanUrl.href)
+    }
     const jobs=new Map();
     const draftKey=c=>'aisel.fit.pending.v1:'+encodeURIComponent(c.uid)+':'+encodeURIComponent(c.code);
     function recovery(c,notes){
@@ -1374,7 +1380,7 @@
       const c=current={code:currentCode,uid:liveUid(),ref:woRef,busy:false,dirty:false};
       launch.disabled=true;launch.textContent='여는 중…';
       try{
-        const url=new URL('aisel-fitting-notes.html?v=261224d',document.baseURI);
+        const url=new URL('aisel-fitting-notes.html?v=261224e',document.baseURI);
         const [doc,rows]=await Promise.all([
           template||fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('screen');return r.text()}),
           bounded(c.ref.child(field).once('value'),15000)
