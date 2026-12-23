@@ -379,7 +379,7 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell :is(.amemo,.agenda-panel,.wo-week-edit,#aiselAccountDialog) :is(input:not([type=checkbox]),textarea,select) {background-color:var(--studio-faint)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell :is(.amemo,.agenda-panel,.wo-week-edit) :is(.am-link,.am-qty,.am-group,.am-list button:hover) {background:var(--studio-wash);color:var(--studio-action);border-color:var(--studio-line);border-radius:2px}
  html:root[data-app-edition="staff"] body.aisel-erp-shell :is(.amemo,.agenda-panel,.wo-week-edit) :is(.am-meta,small,.am-field>span) {color:var(--studio-mute)}
- html:root[data-app-edition="staff"] body.aisel-erp-shell :is(.amemo button.am-primary,.wo-week-buttons button[type=submit]) {background:var(--studio-dark);border-color:var(--studio-dark);color:white}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell :is(.amemo button.am-primary,.wo-week-buttons button[type=submit]) {background:var(--studio-dark)!important;border-color:var(--studio-dark)!important;color:white!important;-webkit-text-fill-color:white!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #amNotePad :is(.an-month,.an-line,.an-head,.an-month-foot,.an-items,.an-body,.an-calendar,.an-controls,.an-footer) {border-color:var(--studio-line);color:var(--studio-ink)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad :is(.an-month-nav,.an-month-nav button,.an-days button,.an-meta,.an-status,button:not(.an-main,.an-checked,.an-review)) {color:var(--studio-action);border-color:var(--studio-line)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad :is(.an-next,.an-chip,.an-items .an-thumb,.an-items .an-controls .an-link,.an-month button:hover,.an-month-foot button) {background:var(--studio-wash);color:var(--studio-action);border-radius:2px}
@@ -394,6 +394,7 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell .agenda-panel :is(header,h2,li,button,small,p) {color:var(--studio-action)!important;border-color:var(--studio-line)!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell .agenda-panel button {background-color:var(--studio-faint)!important;border-radius:2px!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell .agenda-panel h2 {font-weight:500}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .an-month :is(strong,small,span) {color:var(--studio-mute)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .an-head>span {color:var(--studio-mute)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad #amMeetingDate {background-color:var(--studio-faint);color:var(--studio-ink);border-color:var(--studio-line)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad #amNoteText::placeholder {color:#81766d}
