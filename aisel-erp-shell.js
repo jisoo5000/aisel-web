@@ -326,12 +326,14 @@
  });
  function refresh(){
   const result=selection();link.hidden=!result;
+  const caption=staffEdition&&result?.view==='sales'?'판매수량표':'구글시트';
+  if(link.textContent!==caption)link.textContent=caption;
   const parent=(result?.view==='orders' && document.getElementById('gallerySheetLinkRow')) || header;
   if(staffEdition&&!result)link.remove();
   else if(link.parentElement!==parent)parent.append(link);
   if(!staffEdition)updateDesignReview(result);
   const url=safeUrl(result?.item?.url),title=result?.item?.title;
-  if(url){link.href=url;link.removeAttribute('aria-disabled');link.removeAttribute('tabindex');link.title=title;link.setAttribute('aria-label','구글시트 · '+title);}
+  if(url){link.href=url;link.removeAttribute('aria-disabled');link.removeAttribute('tabindex');link.title=title;link.setAttribute('aria-label',caption+' · '+title);}
   else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.tabIndex=-1;link.title='이 화면은 앱에서 관리하며 연결된 구글시트가 없습니다.';link.setAttribute('aria-label','구글시트 연결 없음');}
  }
  link.addEventListener('click',event=>{refresh();if(link.hidden||!link.hasAttribute('href'))event.preventDefault();});

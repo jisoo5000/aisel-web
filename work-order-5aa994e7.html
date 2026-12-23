@@ -17828,7 +17828,7 @@ root.AiselAccess.watchLegacy(canonicalApp.database().ref("workorderIndex"),"chil
    note:'발송 다음 날 수령을 가정한 반품 신청률입니다. 관찰 기한이 지난 출고분 기준이며, 실제 수령일이나 최종 반품 완료율을 뜻하지 않습니다.'
   };
   if(key==='sales-cohort-return-request-rate-provisional')return {
-   key,label:'판매 대비 반품 접수율(잠정)',shortLabel:'반품 접수%',
+   key,label:'판매 대비 반품 접수율(잠정)',shortLabel:'반품 접수율',
    note:'같은 최근 30일 판매수량 대비 반품 접수 수량의 잠정 비율입니다. 교환은 제외하며 추가 반품으로 바뀔 수 있습니다. 출고 대비 비율이나 기한 종료 표본, 최종 반품 완료율과 구분해 주세요.'
   };
   throw Error('시트 반품 지표를 확인해 주세요.');
@@ -17860,7 +17860,7 @@ root.AiselAccess.watchLegacy(canonicalApp.database().ref("workorderIndex"),"chil
    if(item.launchDate)identity.append(E('span','sp-launch','출시 '+item.launchDate));
    if(photo)product.append(image);product.append(identity);row.append(product);
    if(!ready){
-    const share=E('div','sp-share');share.append(E('span','sp-mobile-label','판매비중'),E('span','',number(item.share)?item.share.toFixed(1)+'%':'미연결'));
+    const share=E('div','sp-share');share.append(E('span','sp-mobile-label','판매비중'),E('span','',number(item.share)?item.share.toFixed(2)+'%':'미연결'));
     const returns=E('div','sp-returns');returns.append(E('span','sp-mobile-label',metric.shortLabel),E('span','',number(item.returns)?item.returns.toFixed(1)+'%':'확인 중'));
     row.append(share,returns);host.append(row);continue;
    }
@@ -17876,7 +17876,7 @@ root.AiselAccess.watchLegacy(canonicalApp.database().ref("workorderIndex"),"chil
    insight.append(E('span','',item.insight?.text||'주간 판매수량이 연결되면 전주 대비 변화를 확인할 수 있어요.'));row.append(insight);host.append(row);
   }
   if(!shown.length)host.append(E('p','sp-empty','표시할 상품이 없습니다.'));
-  host.append(E('p','sp-footnote',metric.label+' · '+(snapshot.returnPeriod||snapshot.periodLabel||'집계기간 확인 필요')+' · 반품 관찰 기간은 주간 판매 비교와 다를 수 있습니다.'));
+  host.append(E('p','sp-footnote',metric.label+' · '+(snapshot.returnPeriod||snapshot.periodLabel||'집계기간 확인 필요')+(ready?' · 반품 관찰 기간은 주간 판매 비교와 다를 수 있습니다.':pageScope==='core'?'':' · 출고 전 판매분도 포함해 추후 접수에 따라 달라질 수 있습니다.')));
  }
  function safeImage(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.search&&!u.username&&!u.password&&(u.hostname==='aisel.me'||u.hostname==='cafe24.com'||u.hostname.endsWith('.cafe24.com')||u.hostname.endsWith('.cafe24img.com'))&&/\/web\/product\//.test(u.pathname)?u.href:'';}catch{return '';}}
  async function read(endpoint,group='new'){
@@ -17890,7 +17890,7 @@ root.AiselAccess.watchLegacy(canonicalApp.database().ref("workorderIndex"),"chil
  }
  function start(endpoint){
   const host=document.getElementById('salesTableBody'),search=document.getElementById('salesSearchInput');
-  const freshFor=5*60*1000,cacheMaxAge=30*60*1000,cachePrefix='aisel.sales-sheet.account.v20261223:';
+  const freshFor=5*60*1000,cacheMaxAge=30*60*1000,cachePrefix='aisel.sales-sheet.account.v20261223b:';
   // Restore only after current server-verified access. Assigned-only accounts
   // keep data in memory because assignments can change independently of roles.
   try{root.localStorage.removeItem('aisel.sales-sheet.cache.v1');}catch(_){}
@@ -19500,7 +19500,7 @@ window.AiselUnifiedAdapter={
 
 <!-- ERP navigation: existing router and permissions remain authoritative. -->
 <link rel="stylesheet" href="aisel-erp-shell.css?v=ipad-pane-20261116" media="screen">
-<script src="aisel-erp-shell.js?v=sales-261223a"></script>
+<script src="aisel-erp-shell.js?v=sales-261223b"></script>
 
 <!-- Company ERP: additive workspace; legacy menus and editor remain unchanged. -->
 
