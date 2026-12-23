@@ -1215,7 +1215,7 @@
     }
     function refreshFit(){
       if(current&&!matches(current))dispose();
-      launch.hidden=!accessible()
+      launch.hidden=!accessible()||(!current&&!canEdit())
     }
     function closeFit(){
       if(!current||!current.port)return dispose();
@@ -1230,6 +1230,7 @@
     window.AiselAccess.subscribe(refreshFit);
     new MutationObserver(refreshFit).observe(byId('editorView'),{attributes:true,attributeFilter:['style','hidden','class']});
     new MutationObserver(refreshFit).observe(amEditor,{attributes:true,attributeFilter:['hidden']});
+    if(window.AiselMeetingMemo)window.AiselMeetingMemo.refresh=()=>{summary();refreshFit()};
     queueMicrotask(refreshFit);
     const field='fittingNotesV1',maxBytes=4*1024*1024;
     function noteRows(raw,uid){
