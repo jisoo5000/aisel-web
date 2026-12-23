@@ -421,7 +421,9 @@
 
 
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #workorderOutput button {border-radius:2px!important;color:var(--studio-action)!important;border-color:var(--studio-line)!important;background:white!important}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #workorderOutput button:is(#printBtn,[aria-label="저장"]) {background:var(--studio-dark)!important;color:white!important;-webkit-text-fill-color:white!important;border-color:var(--studio-dark)!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #workorderOutput button:is(#printBtn,[aria-label="저장"]) {background:#eee9eb!important;color:var(--studio-wine)!important;-webkit-text-fill-color:currentColor!important;border-color:#e2dade!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #workorderOutput button:is(#printBtn,[aria-label="저장"]):enabled:hover {background:#e7dfe2!important;border-color:#d7cacf!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #workorderOutput button:is(#printBtn,[aria-label="저장"]):enabled:active {background:#ded3d7!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #workorderOutput button span {color:inherit!important;-webkit-text-fill-color:currentColor!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView :is(#sheet,#orderFabricPosition,#orderSizePanel,#orderSubmitBar,#orderQuantityEditor) :is(input:not([type=color],[type=checkbox],[type=radio],[type=range]),textarea,select,.aisel-select-trigger,.mobile-contact-name) {border-color:var(--studio-line)!important;caret-color:var(--studio-ink)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView :is(#sheet,#orderFabricPosition,#orderSizePanel,#orderSubmitBar,#orderQuantityEditor) :is(input,textarea)::placeholder {color:#777175!important;-webkit-text-fill-color:#777175!important;opacity:1}
@@ -447,7 +449,6 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView :is(#gallerySearchRow,#galleryFilters,.am-pair,#galleryActions) button:not(#galleryNewWorkorder):enabled:hover,
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView #amEditor:hover, html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView #sheetSalesRefresh:enabled:hover, html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView .sp-row:hover {background-color:var(--studio-wash)!important;border-color:var(--studio-edge)!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryActions #galleryNewWorkorder:enabled:hover,
- html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #workorderOutput #printBtn:enabled:hover,
  html:root[data-app-edition="staff"] body.aisel-erp-shell .amemo .am-primary:enabled:hover, html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad button.an-main:enabled:hover {background:#252226!important}
 }
 
