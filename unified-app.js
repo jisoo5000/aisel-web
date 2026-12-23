@@ -415,6 +415,9 @@
   if(busy)return;queueMicrotask(()=>{if(busy)return;select(e.detail.view==='orders'?(A.editorVisible()?'editor':'orders'):e.detail.view);});
  });
  function historyTarget(state,hash){
+  // A same-tab link can arrive with no history payload. Use the normal guarded editor route.
+  if(staffEntry&&!state&&/^#workorder=AS-[a-z0-9-]+$/i.test(hash))
+   return {owner:'unified',view:allowedView('retailOrders')?'retailOrders':'editor',code:hash.slice(11)};
   if(staffEntry&&hash==='#meeting-notes')return {owner:'unified',view:'meetingNotes'};
   if(staffEntry&&hash==='#workorders'&&!state?.aisel)return {owner:'unified',view:allowedView('retailOrders')?'retailOrders':'orders'};
   if(staffEntry&&hash==='#sales'&&!state?.aisel)return {owner:'unified',view:'sales'};
