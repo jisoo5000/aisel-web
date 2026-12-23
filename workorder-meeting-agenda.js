@@ -570,6 +570,12 @@
   padHead.append(padTitle,staffName);padMeta.append(calendarButton,addProduct,popup);
   padFoot.append(element('span','메모를 저장해도 발주되지는 않아요.'),savePad);
   padBody.append(padMeta,hint,padField,guide,padFoot,status,pages);pad.append(padHead,padBody);
+  // Keep the original controls and permission checks when moving them to the memo view.
+  if(document.documentElement.dataset.appEdition==='staff' && typeof meetingJournal_!=='undefined'){
+    galleryTools.setAttribute('role','group');
+    galleryTools.setAttribute('aria-label','회의 도구');
+    pad.insertBefore(galleryTools,padBody);
+  }
   byId('gallerySheetLinkRow').after(nav,pad);
 
   let padUid='',padDate='',version=0,writing=false,draftTimer=0,days=[],records=[];

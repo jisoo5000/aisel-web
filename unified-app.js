@@ -17,6 +17,11 @@
  const homeBrand=restrictedEntry?'':'<p class="aisel-home-brand">AISEL</p>';
  homeCard.innerHTML=homeBrand+'<h2>업무 관리</h2><p id="aiselHomeIdentity"></p><button type="button" id="aiselHomeStart">로그인</button><p id="aiselHomeStatus" role="status" aria-live="polite"></p>';
  if(restrictedEntry)homeCard.querySelector('h2').textContent=document.title;
+ if(staffEntry){
+  const wordmark=homeCard.querySelector('h2'),caption=document.createElement('p');
+  wordmark.textContent='AISEL';wordmark.setAttribute('aria-label',document.title);
+  caption.className='aisel-home-caption';caption.textContent='WORKSPACE';wordmark.after(caption);
+ }
  home.append(homeCard);main.after(home);
  function renderHome(){
   const session=window.AiselAccess?.session,active=session?.active===true&&!session.legacy&&!session.passwordChangeRequired;
@@ -166,7 +171,7 @@
    if(accessIdentity&&current)accessRestore={uid:accessIdentity,view:current,code};
    A.hide();window.AiselCompanyERP?.hide();$('referenceCollectionView').hidden=true;$('designMeetingView').hidden=true;window.AiselMoodboards?.hide();window.AiselMeetingMaterials?.hide();window.AiselStaffDirectory?.hide();window.AiselPermissionAudit?.hide();window.AiselOperations?.hide();current='home';home.hidden=false;renderHome();$('appPageTitle').textContent='로그인';
    document.getElementById('aiselStartupNotice')?.remove();$('appBrandHeader').hidden=false;
-    info(event.detail?.error?.message||event.detail?.error||'로그인 후 작업지시서를 이용할 수 있습니다.');
+    info(event.detail?.error?.message||event.detail?.error||(staffEntry?'':'로그인 후 작업지시서를 이용할 수 있습니다.'));
     return;
   }
   const changedIdentity=accessIdentity&&accessIdentity!==session.uid,restore=accessRestore?.uid===session.uid?accessRestore:null;
@@ -218,7 +223,7 @@
   if(staffEntry&&view!=='meetingNotes'&&$('galleryView')?.dataset.meeting==='1')window.AiselMeetingPad?.select(false);
   current=view;home.hidden=view!=='home';if(view==='home'){renderHome();$('aiselHomeStatus').textContent='';}
   document.getElementById('aiselStartupNotice')?.remove();
-  $('appBrandHeader').hidden=false;$('appPageTitle').textContent=({home:'로그인',meetingNotes:'회의 메모',sales:staffEntry?'판매현황':'신상품 판매 성과',references:'레퍼런스',designmeeting:'디자인회의',moodboards:'무드보드',meetingmaterials:'회의자료 준비',orders:'작업지시서',editor:'작업지시서',staff:'직원·권한 관리',permissionaudit:'권한 점검',operations:'업무 연결'})[view]||companyView(view)?.label||'작업지시서';
+  $('appBrandHeader').hidden=false;$('appPageTitle').textContent=({home:staffEntry&&window.AiselAccess?.session?.active?'시작':'로그인',meetingNotes:'회의 메모',sales:staffEntry?'판매현황':'신상품 판매 성과',references:'레퍼런스',designmeeting:'디자인회의',moodboards:'무드보드',meetingmaterials:'회의자료 준비',orders:'작업지시서',editor:'작업지시서',staff:'직원·권한 관리',permissionaudit:'권한 점검',operations:'업무 연결'})[view]||companyView(view)?.label||'작업지시서';
   for(const b of main.querySelectorAll('.maintab')){const on=b.dataset.main===(view==='editor'?'orders':view);b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
   const active=main.querySelector('.maintab.active');if(active){const a=active.getBoundingClientRect(),n=main.getBoundingClientRect();if(a.left<n.left)main.scrollLeft+=a.left-n.left;else if(a.right>n.right)main.scrollLeft+=a.right-n.right;}
   window.dispatchEvent(new CustomEvent('aisel-workspace-route',{detail:{view}}));
