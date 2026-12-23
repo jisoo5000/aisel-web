@@ -41,7 +41,7 @@
   host.replaceChildren();host.classList.add('sp-list');
   const E=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
   const ready=snapshot.source==='sales-comparison',metric=returnMetric(snapshot);
-  const notice=E('p','sp-coverage',ready?'전체 신상품 '+snapshot.totalCount+'개 · 판매수량 연결 '+snapshot.rankedCount+'개'+(snapshot.rankScope==='all_new'?' · 전체 순위':' · 연결된 상품 기준 순위'):pageScope==='core'?'핵심 SKU · 저장된 판매비중과 반품률':'전체 비교 연결 준비 중 · 현재 조회 권한의 상품');
+  const notice=E('p','sp-coverage',ready?'전체 신상품 '+snapshot.totalCount+'개 · 판매수량 연결 '+snapshot.rankedCount+'개'+(snapshot.rankScope==='all_new'?' · 전체 순위':' · 연결된 상품 기준 순위'):pageScope==='core'?'핵심 SKU · 저장된 판매비중과 반품률':(root.AiselAccess?.ownOnly?'내 담당 상품 ':'신상품 ')+snapshot.items.length+'종 · 판매수량순 · 전체 판매량 대비 비중');
   host.append(notice);
   if(ready&&snapshot.period)host.append(E('p','sp-period','이번 기간 '+snapshot.period.start+' ~ '+snapshot.period.end+' / 전주 '+snapshot.comparisonPeriod.start+' ~ '+snapshot.comparisonPeriod.end));
   const header=E('div','sp-grid sp-head'+(ready?'':' sp-legacy'));
@@ -61,10 +61,10 @@
    if(mine)identity.append(E('span','sp-own','내 상품'));
    if(item.isNew)identity.append(E('span','sp-new','신규'));
    if(item.launchDate)identity.append(E('span','sp-launch','출시 '+item.launchDate));
-   product.append(image,identity);row.append(product);
+   if(photo)product.append(image);product.append(identity);row.append(product);
    if(!ready){
     const share=E('div','sp-share');share.append(E('span','sp-mobile-label','판매비중'),E('span','',number(item.share)?item.share.toFixed(1)+'%':'미연결'));
-    const returns=E('div','sp-returns');returns.append(E('span','sp-mobile-label',metric.shortLabel),E('span','',number(item.returns)?item.returns.toFixed(1)+'%':'미연결'));
+    const returns=E('div','sp-returns');returns.append(E('span','sp-mobile-label',metric.shortLabel),E('span','',number(item.returns)?item.returns.toFixed(1)+'%':'확인 중'));
     row.append(share,returns);host.append(row);continue;
    }
    const sales=E('div','sp-sales'),label=E('span','sp-mobile-label','전주 → 이번 기간');
@@ -74,7 +74,7 @@
    if(number(item.changeRate))change.append(E('small','',(item.changeRate>0?'+':'')+item.changeRate.toFixed(1)+'%'));
    if(number(item.rankChange))change.append(E('small','',item.rankChange>0?'↑ '+item.rankChange+'계단':item.rankChange<0?'↓ '+Math.abs(item.rankChange)+'계단':'순위 유지'));
    row.append(change);
-   const returns=E('div','sp-returns');returns.append(E('span','sp-mobile-label',metric.shortLabel),E('span','',number(item.returns)?item.returns.toFixed(1)+'%':'미연결'));returns.title=metric.label+' · '+(snapshot.returnPeriod||snapshot.periodLabel||'기간 확인 필요');row.append(returns);
+   const returns=E('div','sp-returns');returns.append(E('span','sp-mobile-label',metric.shortLabel),E('span','',number(item.returns)?item.returns.toFixed(1)+'%':'확인 중'));returns.title=metric.label+' · '+(snapshot.returnPeriod||snapshot.periodLabel||'기간 확인 필요');row.append(returns);
    const insight=E('div','sp-insight');insight.append(E('span','sp-insight-label',item.insight?.kind==='gpt'?'GPT 한줄 분석':'수치 요약'));
    insight.append(E('span','',item.insight?.text||'주간 판매수량이 연결되면 전주 대비 변화를 확인할 수 있어요.'));row.append(insight);host.append(row);
   }
@@ -85,7 +85,7 @@
  async function read(endpoint,group='new'){
   if(!root.AiselAccess?.allowed('sales'))throw Error('로그인 후 판매성과를 확인해주세요.');
   let snapshot;
-  if(group==='core'||root.AiselAccess.session?.permissions?.salesComparisonVersion!==1)snapshot=await root.AiselAccess.request('sales',{group});
+  if(group==='core'||root.AiselAccess.ownOnly||root.AiselAccess.session?.permissions?.salesComparisonVersion!==1)snapshot=await root.AiselAccess.request('sales',{group});
   else try{snapshot=await root.AiselAccess.request('salesComparison');}
   catch(error){if(!['invalid_action','comparison_not_ready'].includes(error?.code))throw error;snapshot=await root.AiselAccess.request('sales',{group});}
   if(snapshot.ok!==true||!['operations-sheet','sales-comparison'].includes(snapshot.source)||!Array.isArray(snapshot.items))throw Error('판매 자료를 확인해주세요.');
@@ -93,7 +93,7 @@
  }
  function start(endpoint){
   const host=document.getElementById('salesTableBody'),search=document.getElementById('salesSearchInput');
-  const freshFor=5*60*1000,cacheMaxAge=30*60*1000,cachePrefix='aisel.sales-sheet.account.v20261116:';
+  const freshFor=5*60*1000,cacheMaxAge=30*60*1000,cachePrefix='aisel.sales-sheet.account.v20261223:';
   // Restore only after current server-verified access. Assigned-only accounts
   // keep data in memory because assignments can change independently of roles.
   try{root.localStorage.removeItem('aisel.sales-sheet.cache.v1');}catch(_){}
@@ -136,7 +136,8 @@
   document.getElementById('salesAuth').hidden=true;
   document.getElementById('salesSourceNote').textContent='전체 상품 비교 · 내 상품 강조';
   document.querySelector('#salesView h2').textContent='신상품 판매 성과';
-  document.querySelectorAll('[data-main="sales"]').forEach(x=>x.textContent='신상품 판매 성과');
+  const staff=document.documentElement?.dataset?.appEdition==='staff';
+  document.querySelectorAll('[data-main="sales"]').forEach(x=>x.textContent=staff?'판매현황':'신상품 판매 성과');
   const scan=document.querySelector('#salesView .sales-scan-note');if(scan)scan.hidden=true;
   const sort=document.getElementById('salesSort');sort.replaceChildren(new Option('판매순','quantity'));sort.disabled=true;
   const updated=document.getElementById('salesUpdated');
@@ -166,6 +167,7 @@
   function show(){
    const state=current(),snapshot=state.snapshot;
    if(snapshot){
+    if(scope)scope.textContent=group==='core'?'핵심 SKU':snapshot.source==='sales-comparison'?'주간 판매 비교':'최근 30일 · 반품 접수율은 교환 제외 잠정치';
     const signature=JSON.stringify([group,search.value,contentKey(snapshot),search.value?snapshot.items.map(row=>root.AiselWorkorderCodeForName?.(row.name)||''):[]]);
     if(signature!==lastPaint){
      lastPaint=signature;
@@ -236,7 +238,7 @@
   },true);
   root.AiselAccess.subscribe(session=>{
    document.querySelector('#salesView h2').textContent=session?.role==='designer'?'내 신상품 판매 성과':'신상품 판매 성과';
-   const newTab=document.querySelector('#salesGroupTabs [data-group="new"]');if(newTab)newTab.textContent='신상품 전체';
+   const newTab=document.querySelector('#salesGroupTabs [data-group="new"]');if(newTab)newTab.textContent=session?.role==='designer'?'내 신상품':'신상품 전체';
    const next=session?JSON.stringify([session.uid,session.enabled,session.active,session.role,session.permissions]):'';
    for(const button of tabs.querySelectorAll('[data-group="core"]'))button.hidden=session?.role!=='owner';
    if(next===accountScope)return;
@@ -248,7 +250,7 @@
   function invalidate(){forgetCache();generation++;groups.clear();lastPaint='';show();return refreshIfStale();}
   root.addEventListener('aisel-assigned-index-change',event=>{
    if(!root.AiselAccess.ownOnly)return;const codes=new Set(event.detail?.codes||[]);
-   if([...groups.values()].some(state=>state.snapshot?.items.some(row=>row.code&&!codes.has(row.code))))invalidate();
+   if([...groups.values()].some(state=>state.inFlight||state.snapshot?.items.some(row=>!row.code||!codes.has(row.code))))invalidate();
   });
   async function readSummary(){
    if(root.AiselAccess?.session?.role!=='designer'||!root.AiselAccess.ownOnly||!root.AiselAccess.allowed('sales'))return null;
@@ -262,6 +264,12 @@
   root.AiselSheetSalesSource={render:show,refreshIfStale,invalidate,readSummary};
   root.dispatchEvent(new CustomEvent('aisel-sales-source-ready'));
   document.addEventListener('visibilitychange',refreshIfStale);
+  // One daily refresh for a sales screen left open. Inactive tabs refresh on return.
+  function nextMorning(){
+   const now=Date.now(),day=86400000,at=day-2*3600000;
+   setTimeout(()=>{nextMorning();if(visible())refreshIfStale();},(at-now%day+day)%day||day);
+  }
+  nextMorning();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshIfStale,{once:true});else queueMicrotask(refreshIfStale);
  }
  root.AiselSheetSalesView={read,render,start,performance,periodStatus};

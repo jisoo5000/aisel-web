@@ -69,7 +69,7 @@
       :role==='md'?[['판매',['sales']],['상품',['references','meetingmaterials','designmeeting','orders']]]
       :[['상품·제작',['references','meetingmaterials','designmeeting','orders']],['판매',['sales']]];
     if(document.documentElement?.dataset?.appEdition==='staff'){
-      groups.splice(0,groups.length,['작업지시서',['orders','retailOrders']],['근무·휴가',['company-myLeave']]);
+      groups.splice(0,groups.length,['작업지시서',['orders','retailOrders','sales']],['근무·휴가',['company-myLeave']]);
     }else groups.push(['업무',['operations']],['근무·휴가',[]],['관리',['staff','permissionaudit']]);
     for(const item of window.AiselCompanyERP?.navigation()||[]){let group=groups.find(g=>g[0]===item.group);if(!group){group=[item.group,[]];groups.push(group);}group[1].push(item.view);}
     groups.forEach(([label,views])=>{
@@ -273,7 +273,8 @@
   const view=root.AiselUnified?.view,s=root.AiselAccess?.session;
   // A company-wide workbook must never expand a staff member's assigned-record access.
   if(!view||['home','company-links'].includes(view)||s?.active!==true||s.role!=='owner'||!s.uid||s.legacy||s.passwordChangeRequired)return null;
-  if(staffEdition && view!=='orders')return null;
+  if(staffEdition&&view==='sales'){const account=root.AiselAuth?.currentUser?.();return account?.uid===s.uid&&account?.emailVerified&&root.AiselAccess?.allowed('sales')&&root.AiselUnifiedAdapter?.isOwner?.()===true?{view,item:registry.sales}:null;}
+  if(staffEdition&&view!=='orders')return null;
   if(view==='orders'){
    const account=root.AiselAuth?.currentUser?.();
    if(account?.uid!==s.uid||!account?.emailVerified||root.AiselUnifiedAdapter?.isOwner?.()!==true)return null;
