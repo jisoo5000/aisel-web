@@ -1633,7 +1633,7 @@ html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #st
   new MutationObserver(paint).observe(quantity,{attributes:true,attributeFilter:['data-transport','aria-pressed']});
   new MutationObserver(titleSave).observe(save,{childList:true});
   const enhancements=root.AiselEditorEnhancements;
-  if(enhancements){const previous=enhancements.refresh;enhancements.refresh=function(...args){previous.apply(this,args);root.AiselMaterialNotes.render();instructions.refresh();paint();};}
+  if(enhancements){const previous=enhancements.refresh;enhancements.refresh=function(...args){previous.apply(this,args);root.AiselMaterialNotes.render();instructions.refresh();paint();root.dispatchEvent(new Event('aisel-entry-repaint'));};}
   root.addEventListener('aisel-workorder-detached',()=>{shownCode=null;requestedCode=null;nextFactoryPrint=null;factoryPage.replaceChildren();statusNote.textContent='';closeQuantity();delete editor.dataset.orderRecorded;heading.textContent='';details.textContent='';});
   root.addEventListener('beforeprint',()=>{
     // Safari can omit afterprint. A later Share > Print always starts a fresh job.
@@ -1666,3 +1666,176 @@ html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #st
   pinReferences();const currentNotice=byId('cafe24RegistrationNotice');if(currentNotice)positionNotice(currentNotice);
   paint();
 })(window);
+
+// Designer entry: the screen is a view over existing fields. No document migration.
+(function installDesignerEntry(d){
+  'use strict';
+  const get=id=>d.getElementById(id), editor=get('editorView'), body=get('sizeSpecRows'),
+    head=get('sizeSpecHead'), usage=get('factoryUsageRows'), cost=get('costLines');
+  if(!editor||!body||!head||!usage||!cost||get('woPartsToggle'))return;
+  const style=d.createElement('style');
+  style.media='screen';
+  style.textContent= [
+    '#editorView #sheet #sizeSpecRows tr[data-wo-row="keep"]{display:table-row!important}',
+    '#editorView #sheet #sizeSpecRows tr[data-wo-row="skip"]:not(:focus-within){display:none!important}',
+    '#editorView .wo-entry-tools{display:flex;align-items:center;flex-wrap:wrap;gap:4px;width:100%;min-width:0;margin:4px 0;color:#645958;font:inherit;font-size:12px}',
+    '#editorView #sheet .wo-entry-tools button,#editorView #sheet #woPartsToggle{display:inline-flex!important;justify-content:center;align-items:center;min-height:30px!important;padding:3px 8px!important;border:1px solid #ded7d6!important;border-radius:5px;background:#faf8f7!important;color:#6b424a!important;font:inherit!important;font-size:12px!important;line-height:1.3!important;white-space:nowrap;cursor:pointer}',
+    '#editorView #sheet #woPartsToggle{margin-left:auto!important;flex:0 0 auto}',
+    '#editorView #sheet #woPartsToggle[hidden],#editorView .wo-entry-tools[hidden]{display:none!important}',
+    '#editorView #sheet #woPartsToggle:focus-visible,#editorView .wo-entry-tools button:focus-visible{outline:2px solid #784853;outline-offset:1px}',
+    '#editorView #sheet #woEntryReview{margin:0 0 6px;padding:0 8px;box-sizing:border-box;gap:4px}',
+    '#editorView #sheet #woEntryReview button{background:#fff!important}',
+    '#editorView #sheet #factoryInstructionFields .factory-field-heading strong{white-space:nowrap}',
+    '#editorView #sheet #woUsageAssist{margin:6px 0 0}',
+    '#editorView #sizeSpecRows input.ss-val{scroll-margin-block:110px}'
+  ].join('\n');
+  d.head.append(style);
+  function button(id,label,action){
+    const e=d.createElement('button');e.type='button';e.id=id;e.textContent=label;
+    e.className='noprint';e.addEventListener('click', action);return e;
+  }
+  function bar(id){
+    const e=d.createElement('div');e.id=id;e.className='wo-entry-tools noprint';e.hidden=true;return e;
+  }
+  const toggle=button('woPartsToggle','전체 부위',()=>{all=!all;refresh();});
+  toggle.setAttribute('aria-controls',body.id);
+  body.closest('.sizespec').querySelector('.sec-title').append(toggle);
+  const assist=bar('woUsageAssist'),review=bar('woEntryReview');
+  usage.after(assist);
+  const facts=get('orderFabricPosition')||get('fabricSupplierField')?.parentElement;
+  if(facts)facts.after(review);
+  let all=false,key='',scheduled=false;
+  const known='총기장 허리 엉덩이 앞밑위 뒷밑위 밑단둘레 어깨 가슴 암홀 소매길이 소매밑단 목둘레 목넓이 목깊이 끈길이'.split(' ');
+  const upper='총기장 어깨 가슴 허리 밑단둘레 암홀';
+  const sets=[
+    [['VT','SL'],upper],
+    [['BL','SH','HT','LT','KT','KN','CD','JK','CT','OPS'],upper+' 소매길이 소매밑단'],
+    [['OP'],upper+' 엉덩이 소매길이 소매밑단'],
+    [['PT','CP','DN'],'총기장 허리 엉덩이 앞밑위 뒷밑위 밑단둘레 허벅지'],
+    [['SK','WSK'],'총기장 허리 엉덩이 밑단둘레']
+  ];
+  const vals=r=>[...r.querySelectorAll('.ss-val')];
+  const has=x=>!!x.value.trim()&&!/^[-–—]+$/.test(x.value.trim());
+  const part=r=>r.querySelector('.ss-part')?.value.trim()||'';
+  function displayParts(){
+    const code=get('codeView')?.textContent.trim()||'';
+    const cat=code.match(/-([A-Z]+)-\d+$/)?.[1]||get('cat')?.selectedOptions[0]?.textContent.split('·').pop().trim();
+    if(key!==code+':'+cat){key=code+':'+cat;all=false;}
+    const wanted=sets.find(([types])=>types.includes(cat))?.[1].split(' ');
+    const rows=[...body.rows],filled=new Set(rows.filter(r=>vals(r).some(has)).map(part));
+    let optional=false,firstBlank=null,partial=null;
+    for(const r of rows){
+      const name=part(r),inputs=vals(r),started=inputs.some(has);
+      const extra=!started&&!r.hasAttribute('data-new-size-row')&&known.includes(name)&&
+        (filled.has(name)||!!wanted&&!wanted.includes(name));
+      optional=optional||extra;
+      const state=extra&&!all?'skip':'keep';
+      if(r.dataset.woRow!==state)r.dataset.woRow=state;
+      for(const [i,x] of inputs.entries()){
+        if(x.inputMode!=='decimal')x.inputMode='decimal';
+        if(x.enterKeyHint!=='next')x.enterKeyHint='next';
+        const label=(name||'부위')+' '+(head.querySelectorAll('.ss-colname')[i]?.value||String(i+1));
+        if(x.getAttribute('aria-label')!==label)x.setAttribute('aria-label',label);
+        if(!has(x)&&!extra){firstBlank??=x;if(started)partial??=x;}
+      }
+    }
+    toggle.hidden=!optional;
+    const label=all?'기본 부위':'전체 부위';
+    if(toggle.textContent!==label)toggle.textContent=label;
+    toggle.setAttribute('aria-expanded',String(all));
+    return partial||(!filled.size&&firstBlank);
+  }
+  function focus(e){
+    if(!e)return;
+    e.focus({preventScroll:true});e.scrollIntoView({block:'center',behavior:'instant'});
+  }
+  body.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||e.isComposing||!e.target.matches('.ss-val'))return;
+    e.preventDefault();
+    const cells=[...body.querySelectorAll('.ss-val')].filter(x=>!x.disabled&&x.getClientRects().length);
+    const next=cells[cells.indexOf(e.target)+(e.shiftKey?-1:1)];
+    if(next){focus(next);next.select();}else if(!e.shiftKey)e.target.blur();
+  });
+  function variants(id){
+    try{return !!JSON.parse(get(id)?.value||'{"rows":[]}').rows.length;}catch{return true;}
+  }
+  function yardInfo(){
+    const rows=[...usage.querySelectorAll('.factory-usage-row')];
+    if(rows.length!==1||variants('costVariantsData')||variants('fabricVariantsData'))return null;
+    const materials=[...cost.querySelectorAll('tr')].filter(r=>/^원단(?:\s|\(|$)/.test(r.querySelector('.nm')?.value.trim()||''));
+    if(materials.length!==1||!/^원단(?:\s*\(야드\))?$/.test(materials[0].querySelector('.nm').value.trim()))return null;
+    const q=materials[0].querySelector('.qty'),y=rows[0].querySelector('input');
+    if(!q||!y||[q,y].some(x=>x.disabled||x.readOnly))return null;
+    const cols=[...head.querySelectorAll('.ss-colname')].map(i=>i.value.trim().replace(/^([12])(?:번)?\s*(?:\([^)]*\))?$/,'$1번'));
+    const buttons=[...rows[0].querySelectorAll('button[data-size]')],chosen=buttons.filter(b=>b.getAttribute('aria-pressed')==='true');
+    if(!cols.length||new Set(cols).size!==cols.length||!cols.every(c=>buttons.some(b=>b.dataset.size===c&&!b.disabled)))return null;
+    if(chosen.length&&(chosen.length!==cols.length||chosen.some(b=>!cols.includes(b.dataset.size))))return null;
+    return {q,y,cols,chosen,buttons};
+  }
+  const numeric=s=>/^\d+(?:\.\d+)?$/.test(s)&&Number(s)>0&&Number.isFinite(Number(s));
+  const set=(node,value)=>{node.value=value;node.dispatchEvent(new Event('input',{bubbles:true}));};
+  function applyYards(direction){
+    const x=yardInfo();if(!x)return;
+    const {q,y,buttons,chosen,cols}=x;
+    if(direction==='sizes'){
+      if(!chosen.length&&numeric(y.value.trim()))for(const b of buttons)if(cols.includes(b.dataset.size))b.click();
+      refresh();return;
+    }
+    const source=direction==='cost'?y:q,target=direction==='cost'?q:y;
+    const value=source.value.trim();
+    if(!numeric(value)||direction==='cost'&&!chosen.length)return;
+    if(target.value.trim()&&Number(target.value)!==Number(value)&&
+      !window.confirm((target===q?'원가표의 원단 수량':'공장 요척')+'을 '+target.value+'에서 '+value+'야드로 바꿀까요?'+(target===q?' 원가와 자동 판매가가 다시 계산됩니다.':'')))return;
+    if(!chosen.length)for(const b of buttons)if(cols.includes(b.dataset.size))b.click();
+    if(target.value.trim()!==value)set(target,value);
+    refresh();
+  }
+  function linkYards(){
+    const x=yardInfo(),actions=[];
+    if(x){
+      const a=x.q.value.trim(),b=x.y.value.trim();
+      if(!x.chosen.length&&numeric(b))actions.push(['sizes',x.cols.join('·')+' 공통 요척']);
+      if(numeric(a)&&(!x.chosen.length||Number(a)!==Number(b))&&(!b||x.chosen.length))
+        actions.push(['usage','원가표 '+a+'y → '+x.cols.join('·')]);
+      if(numeric(b)&&x.chosen.length&&Number(a)!==Number(b))actions.push(['cost','요척 '+b+'y → 원가표']);
+    }
+    const key=JSON.stringify(actions);
+    if(assist.dataset.actions!==key){
+      assist.dataset.actions=key;assist.replaceChildren(...actions.map(([dir,label])=>button('woCopy'+dir,label,()=>applyYards(dir))));
+      assist.hidden=!actions.length;
+    }
+  }
+  function refresh(){
+    scheduled=false;
+    const missing=displayParts();linkYards();
+    const checks=[];
+    for(const [k,label] of [['factory','공장'],['fabricSupplierField','원단처'],['fabricNameField','원단명'],['blend','혼용률']]){
+      if(get(k)&&!get(k).value.trim())checks.push([label,get(k)]);
+    }
+    if(missing)checks.push(['실측',missing]);
+    for(const row of usage.querySelectorAll('.factory-usage-row')){
+      const y=row.querySelector('input'),selected=row.querySelector('button[aria-pressed=true]');
+      if(!selected||!numeric(y.value.trim())){checks.push(['요척',selected?y:row.querySelector('button:not(:disabled)')]);break;}
+    }
+    const labels=checks.map(([l])=>l).join(' ');
+    if(review.dataset.items!==labels){
+      review.dataset.items=labels;
+      review.replaceChildren('입력 확인',...checks.map(([l],i)=>button('woCheck'+i,l,()=>{
+        const node=review.targets.get(l);if(!node)return;
+        if(node.id==='factory'&&!node.getClientRects().length)get('mobileFactoryName')?.click();
+        focus(node);
+      })));
+      review.hidden=!checks.length;
+    }
+    review.targets=new Map(checks);
+  }
+  function schedule(){if(!scheduled){scheduled=true;queueMicrotask(refresh);}}
+  const observer=new MutationObserver(schedule);
+  for(const node of [body,head,cost,usage,get('codeView')])if(node)observer.observe(node,{childList:true,subtree:true});
+  editor.addEventListener('input',schedule);
+  editor.addEventListener('change',schedule);
+  editor.addEventListener('click',schedule);
+  window.addEventListener('aisel-workorder-detached',()=>{all=false;key='';});
+  window.addEventListener('aisel-entry-repaint',schedule);
+  refresh();
+})(document);
