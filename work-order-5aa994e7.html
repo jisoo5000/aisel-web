@@ -3468,7 +3468,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     <button type="button" class="gtab" data-status="prep" aria-pressed="false">판매 준비</button>
     <button type="button" class="gtab" data-status="all" aria-pressed="false">전체</button>
   </div>
-  <div class="gallery-tabs" id="salesGroupTabs" aria-label="판매성과 구분"><button type="button" class="gtab" data-group="core" aria-pressed="false">핵심 SKU</button><button type="button" class="gtab active" data-group="new" aria-pressed="true">신상성과</button></div>
+  <div class="gallery-tabs" id="salesGroupTabs" role="group" aria-label="판매성과 구분"><button type="button" class="gtab active" data-group="new" aria-pressed="true">신상품 전체</button><button type="button" class="gtab" data-group="core" aria-pressed="false" hidden>핵심 SKU</button></div>
   <div class="sales-toolbar">
     <label class="aisel-search-field">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
@@ -19499,7 +19499,7 @@ window.AiselUnifiedAdapter={
 </style>
 
 <!-- ERP navigation: existing router and permissions remain authoritative. -->
-<link rel="stylesheet" href="aisel-erp-shell.css?v=studio-261223e" media="screen">
+<link rel="stylesheet" href="aisel-erp-shell.css?v=sales-toggle-261223f" media="screen">
 <script src="aisel-erp-shell.js?v=studio-261223e"></script>
 
 <!-- Company ERP: additive workspace; legacy menus and editor remain unchanged. -->

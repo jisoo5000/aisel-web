@@ -450,3 +450,35 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #workorderOutput #printBtn:enabled:hover,
  html:root[data-app-edition="staff"] body.aisel-erp-shell .amemo .am-primary:enabled:hover, html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad button.an-main:enabled:hover {background:#30251f!important}
 }
+
+/* Staff sales selector uses the same segmented control as the production status. */
+@media screen {
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs {
+   position:relative;isolation:isolate;box-sizing:border-box;flex-wrap:nowrap!important;
+   padding:3px!important;border:1px solid var(--studio-line)!important;
+   background:var(--studio-wash)!important;border-radius:3px!important
+ }
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs>button.gtab[hidden] {display:none!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs>button.gtab:not([hidden]) {
+   position:relative;flex:1 1 0!important;min-width:0;z-index:1;
+   background:transparent!important;box-shadow:none!important;
+   height:32px!important;min-height:32px!important;max-height:32px!important;
+   border-radius:2px!important;color:var(--studio-mute)!important;font-size:12px!important
+ }
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs>button.gtab[aria-pressed=true] {
+   color:var(--studio-dark)!important;font-weight:600!important;
+   background:white!important;box-shadow:inset 0 0 0 1px var(--studio-edge)!important
+ }
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs>button.gtab:focus-visible {outline-offset:-2px!important}
+ @supports selector(:has(*)) {
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs::before {
+     content:"";position:absolute;pointer-events:none;inset:3px auto 3px 3px;
+     width:calc(100% - 6px);box-sizing:border-box;border-radius:2px;
+     border:1px solid var(--studio-edge);background:white;box-shadow:0 1px 2px #37241808
+   }
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs:has(>button[data-group=core]:not([hidden]))::before {width:calc((100% - 6px)/2)}
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs:has(>button[data-group=core]:not([hidden])[aria-pressed=true])::before {transform:translateX(100%)}
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs>button.gtab[aria-pressed=true] {background:transparent!important;box-shadow:none!important}
+   @media (prefers-reduced-motion:no-preference) { html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs::before {transition:transform .14s ease} }
+ }
+}
