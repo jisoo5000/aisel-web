@@ -1141,6 +1141,21 @@
     if(!ok){if(panel.open)panel.close();rows.replaceChildren();}
     else if(panel.open)list();
   }
+  if(document.documentElement.dataset.appEdition==='staff'){
+    window.AiselMeetingPad=Object.freeze({
+      flush:()=>!padUid||padUid!==liveUid()||storeDraft(),
+      select(on){
+        if(on){
+          if(!allowed()||!liveUid()||typeof meetingJournal_==='undefined')return false;
+          if(padUid!==liveUid())padRefresh(true);
+          if(!padUid||padUid!==liveUid())return false;
+        }
+        selectTab(on);
+        return pad.hidden===!on;
+      }
+    });
+    window.dispatchEvent(new Event('aisel-pad-ready'));
+  }
   window.AiselAccess.subscribe(refresh);
   window.addEventListener('aisel-access-workorders-changed',refresh);
   toggle.addEventListener('click',async()=>{

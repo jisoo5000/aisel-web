@@ -42,6 +42,12 @@
  const boards=main.querySelector('[data-main="meetingmaterials"]')||document.createElement('button');boards.type='button';boards.className='maintab';boards.dataset.main='meetingmaterials';boards.textContent='회의자료 준비';
  const sales=main.querySelector('[data-main="sales"]');sales.textContent=staffEntry?'판매현황':'신상품 판매 성과';
  main.append(sales,refs,boards,main.querySelector('[data-main="designmeeting"]'),orders);
+ if(staffEntry){
+  const memo=document.createElement('button');
+  memo.type='button';memo.className='maintab';memo.dataset.main='meetingNotes';
+  memo.hidden=true;memo.disabled=true;memo.textContent='회의 메모';
+  memo.setAttribute('aria-controls','amNotePad');main.append(memo);
+ }
  const operationsTab=document.createElement('button');operationsTab.type='button';operationsTab.className='maintab';operationsTab.dataset.main='operations';operationsTab.textContent='업무 연결';operationsTab.hidden=true;if(!staffEntry)main.append(operationsTab);
  const retailTab=document.createElement('button');retailTab.type='button';retailTab.className='maintab';retailTab.dataset.main='retailOrders';retailTab.textContent='작업지시서';retailTab.hidden=true;main.append(retailTab);
  const staffTab=document.createElement('button');staffTab.type='button';staffTab.className='maintab';staffTab.dataset.main='staff';staffTab.textContent='직원·권한 관리';staffTab.hidden=true;if(!staffEntry)main.append(staffTab);
@@ -126,7 +132,7 @@
  }
  function role(){return window.AiselAccess?.session?.role||(A.isOwner()?'owner':knownRole||DM.getRole());}
  function companyView(view){if(staffEntry)return view==='company-myLeave'?window.AiselStaffPeople:undefined;return window.AiselCompanyERP?.route(view);}
- function allowedView(view){if(view==='products'||view==='samples')return false;if(view==='home')return true;
+ function allowedView(view){if(view==='meetingNotes')return staffEntry&&allowedView('orders')&&allowedView('editor')&&typeof meetingJournal_!=='undefined';if(view==='products'||view==='samples')return false;if(view==='home')return true;
   if(restrictedEntry){
    const s=window.AiselAccess?.session;
    if(s?.active!==true||!s.uid||s.legacy||s.passwordChangeRequired)return false;
@@ -144,7 +150,7 @@
  function applyRole(){
   const awaitingAccess=!window.AiselAccess?.session;
   for(const button of main.querySelectorAll('[data-main]')){
-   const preferred=role()==='designer'?['references','designmeeting','sales','orders']:role()==='logistics'?['orders','operations']:role()==='cs'?['orders']:null;
+   const preferred=role()==='designer'?['references','designmeeting','sales','orders','meetingNotes']:role()==='logistics'?['orders','operations']:role()==='cs'?['orders']:null;
    button.hidden=button.dataset.main.startsWith('company-')?!allowedView(button.dataset.main):['retailOrders','staff','permissionaudit','operations'].includes(button.dataset.main)?!allowedView(button.dataset.main):!awaitingAccess&&(!allowedView(button.dataset.main)||preferred&&!preferred.includes(button.dataset.main));
    if(restrictedEntry)button.hidden=!allowedView(button.dataset.main)||button.hidden;
    button.disabled=awaitingAccess;
@@ -209,9 +215,10 @@
  window.addEventListener('aisel-role-verified',e=>{if(!validRoles.includes(e.detail?.role))return;if(e.detail.uid!==undefined&&e.detail.uid!==window.AiselAuth?.currentUser()?.uid)return;if(e.detail.generation!==undefined&&e.detail.generation!==window.AiselAuth?.generation)return;knownRole=e.detail.role;rememberRole(knownRole);applyRole();restoreLanding();});
  function select(view,{keepMaterials=false}={}){
   if(view==='products'||view==='samples'||(restrictedEntry&&!allowedView(view)))return;
+  if(staffEntry&&view!=='meetingNotes'&&$('galleryView')?.dataset.meeting==='1')window.AiselMeetingPad?.select(false);
   current=view;home.hidden=view!=='home';if(view==='home'){renderHome();$('aiselHomeStatus').textContent='';}
   document.getElementById('aiselStartupNotice')?.remove();
-  $('appBrandHeader').hidden=false;$('appPageTitle').textContent=({home:'로그인',sales:staffEntry?'판매현황':'신상품 판매 성과',references:'레퍼런스',designmeeting:'디자인회의',moodboards:'무드보드',meetingmaterials:'회의자료 준비',orders:'작업지시서',editor:'작업지시서',staff:'직원·권한 관리',permissionaudit:'권한 점검',operations:'업무 연결'})[view]||companyView(view)?.label||'작업지시서';
+  $('appBrandHeader').hidden=false;$('appPageTitle').textContent=({home:'로그인',meetingNotes:'회의 메모',sales:staffEntry?'판매현황':'신상품 판매 성과',references:'레퍼런스',designmeeting:'디자인회의',moodboards:'무드보드',meetingmaterials:'회의자료 준비',orders:'작업지시서',editor:'작업지시서',staff:'직원·권한 관리',permissionaudit:'권한 점검',operations:'업무 연결'})[view]||companyView(view)?.label||'작업지시서';
   for(const b of main.querySelectorAll('.maintab')){const on=b.dataset.main===(view==='editor'?'orders':view);b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
   const active=main.querySelector('.maintab.active');if(active){const a=active.getBoundingClientRect(),n=main.getBoundingClientRect();if(a.left<n.left)main.scrollLeft+=a.left-n.left;else if(a.right>n.right)main.scrollLeft+=a.right-n.right;}
   window.dispatchEvent(new CustomEvent('aisel-workspace-route',{detail:{view}}));
@@ -226,13 +233,16 @@
   if(view!=='operations')window.AiselOperations?.hide();
   if(!companyView(view))window.AiselCompanyERP?.hide();
  }
- function route(view,replace=false,code,home=false){const url=new URL(location.href);url.hash=view==='retailOrders'?(code?'retail-order='+encodeURIComponent(code):'retail-orders'):view==='home'?'login':companyView(view)?view:view==='operations'?'operations':view==='staff'?'staff':view==='permissionaudit'?'permission-audit':view==='orders'?'workorders':view==='sales'?'sales':view==='moodboards'?'moodboards':view==='meetingmaterials'?(!home&&url.hash.startsWith('#meeting-materials')?url.hash.slice(1):'meeting-materials'):view==='editor'?'workorder='+encodeURIComponent(code):url.hash;history[replace?'replaceState':'pushState']({aiselUnified:true,view,code:code||null},'',url);}
+ function route(view,replace=false,code,home=false){const url=new URL(location.href);url.hash=view==='retailOrders'?(code?'retail-order='+encodeURIComponent(code):'retail-orders'):view==='home'?'login':companyView(view)?view:view==='operations'?'operations':view==='staff'?'staff':view==='permissionaudit'?'permission-audit':view==='meetingNotes'?'meeting-notes':view==='orders'?'workorders':view==='sales'?'sales':view==='moodboards'?'moodboards':view==='meetingmaterials'?(!home&&url.hash.startsWith('#meeting-materials')?url.hash.slice(1):'meeting-materials'):view==='editor'?'workorder='+encodeURIComponent(code):url.hash;history[replace?'replaceState':'pushState']({aiselUnified:true,view,code:code||null},'',url);}
  async function navigationWait(task,intent=navigationRevision){
   let timer;try{return await Promise.race([Promise.resolve(task),new Promise((_,reject)=>{timer=setTimeout(()=>{if(intent===navigationRevision)navigationRevision++;reject(Error('연결 시간이 길어지고 있습니다. 입력은 유지했습니다. 다른 메뉴로 이동하거나 다시 시도해 주세요.'));},30000);})]);}
   finally{clearTimeout(timer);}
  }
  async function guard(target,intent=navigationRevision){
   const isCurrent=()=>intent===navigationRevision;
+  if(current==='meetingNotes'&&target!=='meetingNotes'&&window.AiselMeetingPad?.flush()===false){
+   info('메모를 임시 저장할 공간이 부족합니다. 메모를 먼저 저장해 주세요.');return false;
+  }
   if(companyView(current)&&window.AiselCompanyERP?.canLeave()===false)return false;
   if((current==='meetingmaterials'||window.AiselMeetingMaterials?.visible)&&window.AiselMeetingMaterials?.canLeave({allowDraft:true})===false)return false;
   if(current==='operations'&&target!=='operations'&&window.AiselOperations?.canLeave({allowDraft:true})===false){info('작성 중인 요청을 저장하거나 닫은 뒤 이동해 주세요.');return false;}
@@ -265,6 +275,7 @@
   else if(view==='staff')window.AiselStaffDirectory?.show();
   else if(view==='permissionaudit')window.AiselPermissionAudit?.show();
   else if(view==='operations')window.AiselOperations?.show();
+  else if(view==='meetingNotes'){await A.orders();window.AiselMeetingPad?.select(true);select(view);}
   else if(view==='sales')await A.sales();
   else if(view==='editor'&&previousCode)await A.open(previousCode);
   else{await A.orders();select('orders');}
@@ -272,7 +283,7 @@
  }
  async function show(view,{history:writeHistory=true,replace=false,code,id,home=false}={}){
   if((view==='orders'||view==='editor')&&allowedView('retailOrders'))view='retailOrders';
-  if(!['home','retailOrders','orders','sales','editor','references','designmeeting','moodboards','meetingmaterials','staff','permissionaudit','operations'].includes(view)&&!companyView(view))return false;
+  if(!['home','retailOrders','orders','meetingNotes','sales','editor','references','designmeeting','moodboards','meetingmaterials','staff','permissionaudit','operations'].includes(view)&&!companyView(view))return false;
   if(!allowedView(view)){info('이 메뉴는 담당 권한이 있는 계정에서 사용할 수 있습니다.');return false;}
   if(view==='moodboards'&&current===view&&window.AiselMoodboards?.visible&&!home)return true;
   if(view==='editor'&&(typeof code!=='string'||!code.trim()||code.length>160||/[.#$\[\]\/\u0000-\u001f]/.test(code)))return false;
@@ -326,7 +337,18 @@
     document.body.dataset.aiselListView='staff';
    }
    else if(view==='retailOrders'){document.body.dataset.aiselListView=view;window.AiselRetailOrders.show(code);}
-   else if(view==='orders')await A.orders();
+   else if(view==='orders'||view==='meetingNotes'){
+    await A.orders();
+    if(view==='meetingNotes'){
+     if(!window.AiselMeetingPad&&document.readyState!=='complete'){
+      await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+     }
+     if(intent!==navigationRevision||!allowedView(view))return false;
+     if(!window.AiselMeetingPad?.select(true)){
+      select('orders');route('orders',true);info('회의 메모를 열 수 없습니다. 새로고침해 주세요.');return false;
+     }
+    }
+   }
    else if(view==='sales'){await A.sales();window.AiselSheetSalesSource?.refreshIfStale?.();}
    else if(view==='editor'){
     openingEditor=true;
@@ -366,7 +388,7 @@
   if(!await guard('references'))return false;A.hide();select('references');$('appBrandHeader').hidden=false;$('appPageTitle').textContent='레퍼런스';document.body.dataset.aiselListView='references';return true;
  }});
  // Capture before the existing tab handlers so only one navigation runs.
- main.addEventListener('click',e=>{const b=e.target.closest('.maintab[data-main]');if(!b)return;landingOpen=false;e.preventDefault();e.stopImmediatePropagation();show(b.dataset.main,{home:b.dataset.main==='designmeeting'});},true);
+ main.addEventListener('click',e=>{const b=e.target.closest('.maintab[data-main]');if(!b)return;landingOpen=false;e.preventDefault();e.stopImmediatePropagation();if(staffEntry)window.AiselErpShell?.closeMenu();show(b.dataset.main,{home:b.dataset.main==='designmeeting'});},true);
  // The shared heading returns to the current menu's list through the same
  // permission checks, save guards and queued navigation as the sidebar.
  let titleNavigation=0;
@@ -388,6 +410,9 @@
   if(busy)return;queueMicrotask(()=>{if(busy)return;select(e.detail.view==='orders'?(A.editorVisible()?'editor':'orders'):e.detail.view);});
  });
  function historyTarget(state,hash){
+  if(staffEntry&&hash==='#meeting-notes')return {owner:'unified',view:'meetingNotes'};
+  if(staffEntry&&hash==='#workorders'&&!state?.aisel)return {owner:'unified',view:allowedView('retailOrders')?'retailOrders':'orders'};
+  if(staffEntry&&hash==='#sales'&&!state?.aisel)return {owner:'unified',view:'sales'};
   if(hash==='#retail-orders')return {owner:'unified',view:'retailOrders'};
   if(/^#retail-order=AS-[a-z0-9-]+$/i.test(hash))return {owner:'unified',view:'retailOrders',code:hash.slice(14)};
   if(hash==='#login')return {owner:'unified',view:'home'};
@@ -457,6 +482,7 @@
    const reloadCode=window.AiselReloadStartup?.workorderCode;
    if(reloadCode)return {view:allowedView('retailOrders')?'retailOrders':'editor',code:reloadCode};
    if(hash==='#login')return {view:'home'};
+   if(staffEntry&&hash==='#meeting-notes')return {view:'meetingNotes'};
    if(hash==='#workorders')return {view:allowedView('retailOrders')?'retailOrders':'orders'};
    if(/^#company-[A-Za-z]+$/.test(hash))return {view:hash.slice(1)};
    if(hash==='#operations')return {view:'operations'};
