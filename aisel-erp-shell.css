@@ -255,7 +255,7 @@
 
 /* Staff work order navigation. Preserve the editor, sheets and print geometry. */
 @media screen {
- html:root[data-app-edition="staff"] body.aisel-erp-shell {--studio-paper:#f1f0ef;--studio-line:#e3e0e1;--studio-ink:#302d30;--studio-mute:#686367;--erp-sidebar:224px;--studio-wine:#72263f;--studio-track:#f0eeef}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell {--studio-paper:#f1f0ef;--studio-line:#e3e0e1;--studio-ink:#302d30;--studio-mute:#686367;--erp-sidebar:224px;--studio-wine:#50343e;--studio-track:#f0eeef}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselErpNavigation{background:var(--studio-paper);color:var(--studio-ink);border-right:1px solid #e6e3e4;padding:24px 26px;width:min(263px,calc(100vw - 44px))}
  html:root[data-app-edition="staff"] body.aisel-erp-shell.erp-nav-pinned #aiselErpNavigation{width:var(--erp-sidebar)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselErpNavigation .erp-nav-heading{margin:0;height:40px}
@@ -269,7 +269,7 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell #mainBar>.maintab[data-main]::before,html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselQuickViews button::before{content:"";display:inline-block;box-sizing:border-box;flex:none;width:8px;height:8px;border:1px solid #aaa4a6;border-radius:100%;background:transparent}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #mainBar>.maintab[data-main].active,html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselQuickViews button[aria-current=page]{color:var(--studio-wine)!important;font-weight:600!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #mainBar>.maintab[data-main].active::before,html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselQuickViews button[aria-current=page]::before{background:var(--studio-wine);border-color:var(--studio-wine)}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #mainBar>.maintab[data-main]:hover,html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselQuickViews button:hover{color:#5f1e36!important;text-decoration:underline;text-underline-offset:5px}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #mainBar>.maintab[data-main]:hover,html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselQuickViews button:hover{color:#402b33!important;text-decoration:underline;text-underline-offset:5px}
  html:root[data-app-edition="staff"] body.aisel-erp-shell :is(#mainBar,#aiselQuickViews) button:focus-visible{outline:1px solid var(--studio-wine);outline-offset:-1px}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #appBrandHeader{border-bottom-color:var(--studio-line);color:var(--studio-ink)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #appBrandHeader .app-brand{font-size:18px!important}
@@ -286,7 +286,7 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView,html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView{--wo-tab-selected:#f0edef;--wo-tab-line:#dad5d7;--wo-toolbar-ink:#504c4f;--aisel-line:#e3dfe0;--aisel-ink:#302c30;--aisel-soft:#f6f5f5;color:#353136}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryTabs,html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView #salesGroupTabs{margin:6px 0 12px!important;gap:0!important;border-bottom:1px solid var(--studio-line)!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab,html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs>button.gtab{background:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important;min-height:36px!important;max-height:40px!important;height:36px!important;padding:0 2px!important;color:#686266!important;font-weight:400!important}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab.active,html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs>button.gtab.active{color:#382e33!important;box-shadow:inset 0 -1.5px #632339!important;font-weight:600!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab.active,html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs>button.gtab.active{color:#382e33!important;box-shadow:inset 0 -1.5px #50343e!important;font-weight:600!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryTabs>.gtab :is(.gtab-label,.gtab-count){color:inherit!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryTabs>.gtab .gtab-count{font-size:10px!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryGrid .gcard{border-color:#e8e5e6!important;border-radius:1px!important;box-shadow:none}
@@ -309,7 +309,7 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView .sp-legacy .sp-returns{grid-column:3}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView .sp-legacy .sp-mobile-label{display:inline;color:#6c666a;font-size:11px}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView .sp-mine{background:#f9f7f8}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView .sp-own{background:#f2e8ec;color:#66273c}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView .sp-own{background:#f1edef;color:#50343e}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView .sp-coverage{border-bottom:1px solid var(--studio-line);padding:8px 0 12px;margin-bottom:0;color:#6d666a}
 }
 @media screen and (max-width:370px){
@@ -324,8 +324,8 @@
 @media screen {
  html:root[data-app-edition="staff"] body.aisel-erp-shell {
    --studio-wash:#f6f5f5; --studio-faint:#fbfafa; --studio-dark:#353236;
-   --studio-edge:#d4cfd1; --studio-action:#504b4f; --studio-alert:#8b3b4e;
-   --studio-alert-bg:#f8f1f3; --studio-focus:#804057;
+   --studio-edge:#d4cfd1; --studio-action:#504b4f; --studio-alert:#6b4c57;
+   --studio-alert-bg:#f7f5f6; --studio-focus:#674c57;
    --aisel-ink:var(--studio-ink); --aisel-line:var(--studio-line); --aisel-soft:var(--studio-wash);
    --aisel-muted:var(--studio-mute); --aisel-focus:var(--studio-focus);
    --aisel-accent:var(--studio-dark); --aisel-list-color:var(--studio-action);
@@ -385,7 +385,7 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad :is(.an-next,.an-chip,.an-items .an-thumb,.an-items .an-controls .an-link,.an-month button:hover,.an-month-foot button) {background:var(--studio-wash);color:var(--studio-action);border-radius:2px}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad :is(.an-days button[aria-pressed=true],button.an-main) {background:var(--studio-dark);border-color:var(--studio-dark);color:white;border-radius:2px}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .an-days button[data-saved]::after, html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .an-month-foot small::before {background:currentColor}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad :is(button.an-review,.an-chip[data-kind="재샘"]) {background:var(--studio-alert-bg);color:var(--studio-alert);border-color:#e5d3d9}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad :is(button.an-review,.an-chip[data-kind="재샘"]) {background:var(--studio-alert-bg);color:var(--studio-alert);border-color:#e2dadd}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad :is(button.an-checked,.an-chip[data-kind="발주 예정"],.an-done) {background:#eeeae1;color:#57503d;border-color:#d9d2c0}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView :is(.sp-launch,.sp-new,.sp-period,.sp-footnote,.sp-insight-label,.sp-change small,.sp-head,.sp-mobile-label,.sp-coverage) {color:var(--studio-mute);border-color:var(--studio-line)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView :is(.sp-grid,.sp-insight,.sp-product,.sp-row,.sp-name,table,th,td) {border-color:#e8e5e6;color:var(--studio-ink)}
@@ -428,10 +428,10 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-part-input):placeholder-shown,
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #sheet #costCell .cost-pair input.nego-price-empty,
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView :is(input,textarea,select).field-missing {
-   background-color:var(--studio-alert-bg)!important;border-color:#ebdee2!important
+   background-color:var(--studio-alert-bg)!important;border-color:#e7e1e4!important
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #orderFabricPosition :is(input,textarea):placeholder-shown::placeholder,
- html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #sheet #costCell .cost-pair input.nego-price-empty::placeholder {color:#7a5360!important;-webkit-text-fill-color:#7a5360!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #sheet #costCell .cost-pair input.nego-price-empty::placeholder {color:#715d65!important;-webkit-text-fill-color:#715d65!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #sheet :is(.retail-price-field,.factory-usage-hint,.part-cell,.part-h,.size-cost-add,.total-row td,.ss-table-wrap th,.cost-table th,.sizespec th) {background-color:var(--studio-wash)!important;color:var(--studio-action)!important;border-color:var(--studio-line)!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #sheet :is(.cost-table,.sizespec,.ss-table-wrap,.size-cost-block) :is(td,th,tr) {border-color:var(--studio-line)!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView :is(.fabric-variant-add,.size-cost-add,.factory-size-choices button,#addFactoryUsage,#addMaterialNote,#addLine,.photo-src button,#addSizeSpecCol,#addSizeSpecRow,#orderColorAdd,.mobile-change-add,.ref-icon-btn,.aisel-select-trigger) {border-color:var(--studio-line)!important;color:var(--studio-action)!important;border-radius:2px!important}
@@ -459,11 +459,11 @@
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar>button.status-btn[data-status] {border-radius:99px!important;color:var(--studio-mute)!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar>button.status-btn[data-status][aria-pressed=true] {color:white!important;font-weight:600!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar:not(:has(>button[data-status][aria-pressed=true]:not([hidden])))::before {opacity:0}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar[data-dragging]::before {background:#e3cbd3!important}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar[data-dragging]>button.status-btn[data-status] {color:#482333!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar[data-dragging]::before {background:#ded6d9!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar[data-dragging]>button.status-btn[data-status] {color:#443039!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar #meetingPlanButton {border:0!important;border-radius:99px!important;color:var(--studio-action)!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar #meetingPlanButton::before {content:"";position:absolute;top:27%;bottom:27%;left:0;width:1px;background:#d4cdd0}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar #meetingPlanButton[aria-pressed=true] {background:#eadbe0!important;color:var(--studio-wine)!important;box-shadow:inset 0 0 0 1px #d6bfc7}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar #meetingPlanButton[aria-pressed=true] {background:#eae5e7!important;color:var(--studio-wine)!important;box-shadow:inset 0 0 0 1px #d4cbce}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar #meetingPlanButton[aria-pressed=true]::before {display:none}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #statusBar#statusBar button:focus-visible {outline-offset:1px!important}
  @supports not selector(:has(*)) {
@@ -551,7 +551,7 @@
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselHomeView .aisel-home-card::before {
    content:"";display:block;width:130px;height:84px;margin:0 auto 18px;
-   background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 94' fill='none' stroke='%2372263f' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 72C33 78 56 60 74 41C58 22 21 12 24 28C27 44 58 45 75 40C90 38 136 14 119 8C105 3 81 27 75 40C83 61 107 85 142 77'/%3E%3Cpath d='M70 38C70 34 78 34 79 39C81 45 75 48 71 44C68 42 69 39 70 38M73 44C66 59 59 77 36 86M78 43C97 62 109 65 123 63' stroke-width='1.1'/%3E%3C/svg%3E")
+   background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 94' fill='none' stroke='%2350343e' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 72C33 78 56 60 74 41C58 22 21 12 24 28C27 44 58 45 75 40C90 38 136 14 119 8C105 3 81 27 75 40C83 61 107 85 142 77'/%3E%3Cpath d='M70 38C70 34 78 34 79 39C81 45 75 48 71 44C68 42 69 39 70 38M73 44C66 59 59 77 36 86M78 43C97 62 109 65 123 63' stroke-width='1.1'/%3E%3C/svg%3E")
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselHomeView .aisel-home-card h2 {
    font:300 42px/1.15 "Segoe UI Light","Helvetica Neue",Arial,sans-serif;
@@ -570,7 +570,7 @@
    content:"";position:absolute;right:19px;top:calc(50% - 6px);height:12px;width:20px;
    background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Cpath d='M1 6H18M13 1L18 6L13 11' fill='none' stroke='white' stroke-width='1.2'/%3E%3C/svg%3E")
  }
- html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselHomeView #aiselHomeStart:enabled:hover, html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselAccountDialog #aiselEmailLogin button[type=submit]:enabled:hover {background:#5b1b31}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselHomeView #aiselHomeStart:enabled:hover, html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselAccountDialog #aiselEmailLogin button[type=submit]:enabled:hover {background:#402b33}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselHomeView #aiselHomeStart:disabled, html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselAccountDialog button:disabled {opacity:.55}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselHomeStart:focus-visible, html:root[data-app-edition="staff"] body.aisel-erp-shell .aisel-home-link:focus-visible {outline:2px solid var(--studio-wine);outline-offset:4px}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselHomeView #aiselHomeStatus, html:root[data-app-edition="staff"] body.aisel-erp-shell #aiselAccountDialog #aiselAccountStatus {color:var(--studio-alert);line-height:1.6}
@@ -636,7 +636,7 @@
    background:white!important;color:var(--studio-action)!important;border-color:#dad6d8!important
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryActions #weeklyOrderLedgerBtn:is(:hover,[aria-expanded=true]) {
-   color:var(--studio-wine)!important;background:#f8f4f5!important;border-color:#d9c5cc!important
+   color:var(--studio-wine)!important;background:#f7f5f6!important;border-color:#d8cfd2!important
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryGrid>.wo-week-title {margin-top:14px;gap:10px;color:#2e292d;font-size:16px;font-weight:600;letter-spacing:-.035em}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryGrid>.wo-week-title small {font-size:12px;letter-spacing:.015em;color:#746d71}
@@ -650,19 +650,19 @@
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryGrid .gcard .wo-missing {
    position:relative;box-sizing:border-box;width:fit-content;max-width:100%;padding:4px 0 1px 11px;
-   margin:0;border:0;background:none;color:#793248;font-weight:400;font-size:11px;
+   margin:0;border:0;background:none;color:#705660;font-weight:400;font-size:11px;
    line-height:1.5;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #galleryGrid .gcard .wo-missing::before {
    content:"";position:absolute;top:9px;left:0;box-sizing:border-box;width:6px;height:6px;
-   border-radius:50%;border:1px solid #90465d
+   border-radius:50%;border:1px solid #856d76
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #orderFabricPosition :is(#fabricSupplierField,#fabricNameField,#workorderFabricWidth,#blend,#fabricSampleColor,.fabric-variant-fields input,.fabric-variant-fields textarea,.fabric-part-input):placeholder-shown,
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView :is(input,textarea,select).field-missing {
-   background-color:#faf6f7!important;border-color:#eadfe3!important
+   background-color:#f9f7f8!important;border-color:#e7e2e4!important
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #editorView#editorView #productionOrderFlow #orderFabricPosition :is(input,textarea):placeholder-shown::placeholder {
-   color:#795461!important;-webkit-text-fill-color:#795461!important
+   color:#705c64!important;-webkit-text-fill-color:#705c64!important
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .am-pair {margin:0 0 14px;gap:0;border-bottom:1px solid var(--studio-line)}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .am-pair:has(#amGallery:not([hidden])) {margin:0 0 14px;gap:0}
@@ -677,7 +677,7 @@
  }
  html:root[data-app-edition="staff"] body.aisel-erp-shell #amNotePad #galleryAgenda {--meeting-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M7 3v4m10-4v4M3 10h18M8 15l3 3 5-5'/%3E%3C/svg%3E")}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #amNotePad #amGallery {--meeting-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4H4v16h16v-7M17 3l4 4-10 10-5 1 1-5zM15 5l4 4'/%3E%3C/svg%3E")}
- html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .am-pair :is(#galleryAgenda,#amGallery):hover {background:#faf6f7!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .am-pair :is(#galleryAgenda,#amGallery):hover {background:#f9f7f8!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .am-pair [hidden] {display:none!important}
  html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView #amNotePad .an-head {border:0;padding-bottom:8px}
 }
