@@ -8110,8 +8110,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(ctx.candidate&&ctx.serverReady&&!loading&&!ctx.reconciling){
       queueMicrotask(()=>{if(currentDraft_(ctx)&&ctx.candidate&&!loading)restoreDraft_(ctx);});
     }
-    if(ctx.dirty&&(ctx.awaitingServer||navigator.onLine===false||ctx.local==='failed')){
-      paintEditorSaveStatus_('waiting',ctx.local==='failed'?'저장 확인 필요':'연결 대기');
+    if(ctx.dirty&&ctx.local==='failed'){
+      paintEditorSaveStatus_('error','기기 저장 실패','입력한 내용을 유지하고 있어요. 서버 저장을 확인하기 전에는 닫지 마세요.');
+    }else if(ctx.dirty&&ctx.local==='saved'&&!ctx.liveConflict){
+      if(ctx.awaitingServer||navigator.onLine===false)paintEditorSaveStatus_('waiting','기기 저장 · 연결 대기');
+      else if(ctx.delayed&&editorSaveFeedback_?.result!==false)paintEditorSaveStatus_('waiting','기기 저장 · 서버 확인 중');
     }
   }
   function draftQueue_(ctx,task){
@@ -8159,7 +8162,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const changed=Object.keys(buildPatch_(base,draftSnapshot_(data))).filter(key=>!draftIgnored_.has(key));
     if(!changed.length&&!ctx.dirty)return ctx;
     if(ctx.data){const a=draftSnapshot_(ctx.data),b=draftSnapshot_(data);for(const key of draftIgnored_){delete a[key];delete b[key];}if(sameValue_(a,b))return ctx;}
-    if(!ctx.dirty){ctx.base=base===null?null:AiselDraftStorage.clone(base);ctx.delayed=false;clearTimeout(ctx.pendingTimer);ctx.pendingTimer=setTimeout(()=>{if(ctx.dirty){ctx.delayed=true;renderDraft_(ctx);}},3000);}
+    if(!ctx.dirty){ctx.base=base===null?null:AiselDraftStorage.clone(base);ctx.delayed=false;clearTimeout(ctx.pendingTimer);ctx.pendingTimer=setTimeout(()=>{if(ctx.dirty){ctx.delayed=true;renderDraft_(ctx);}},2400);}
     ctx.data=AiselDraftStorage.clone(data);ctx.dirty=true;ctx.revision++;
     persistDraft_(ctx);return ctx;
   }
@@ -8410,14 +8413,14 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       host=document.createElement('span');host.id='editorSaveStatus';host.className='noprint';
       const note=document.createElement('span');note.className='save-status-text';note.setAttribute('role','status');note.setAttribute('aria-live','polite');
       const retry=document.createElement('button');retry.type='button';retry.textContent='재시도';retry.hidden=true;
-      retry.addEventListener('click',async()=>{try{if(codePending_){if(host.dataset.state==='error')await persistFormDraft_(true);else window.openMobileCodeSettings_?.();return;}if(await waitForEditorComposition_())await save();}catch(error){rejectEditorSave_(error.message||'저장을 확인하지 못했습니다. 다시 시도해주세요.');}});
+      retry.addEventListener('click',async()=>{try{if(codePending_){if(host.dataset.state==='error')await persistFormDraft_(true);else window.openMobileCodeSettings_?.();return;}if(host.dataset.state==='sheet-error'){document.getElementById('saveBtn')?.click();return;}if(await waitForEditorComposition_())await save();}catch(error){rejectEditorSave_(error.message||'저장을 확인하지 못했습니다. 다시 시도해주세요.');}});
       const detail=document.createElement('span');detail.className='save-status-detail';detail.hidden=true;
       host.append(note,retry,detail);row.prepend(host);
     }
     const sig=JSON.stringify([phase,label,title]);if(sig===lastEditorSaveStatusSig_)return;lastEditorSaveStatusSig_=sig;
     host.dataset.state=phase;host.title=title;
     const note=host.querySelector('.save-status-text');if(note.textContent!==label)note.textContent=label;
-    host.querySelector('button').hidden=!['error','index-error','pending-code'].includes(phase);
+    host.querySelector('button').hidden=!['error','index-error','sheet-error','pending-code'].includes(phase);
     host.querySelector('button').textContent=phase==='pending-code'?'품번 설정':'재시도';
     const detail=host.querySelector('.save-status-detail');
     detail.hidden=phase!=='error';
@@ -8434,7 +8437,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     else if(state.confirmed){phase=state.indexFailed?"index-error":state.sheetError?"sheet-error":"saved";label=state.indexFailed?"저장됨 · 목록 재시도":state.sheetError?"저장됨 · 시트 재시도":"저장됨 ✓";}
     button.dataset.saveState=phase;button.textContent=label;button.disabled=state.manual;
     button.style.opacity="1";
-    paintEditorSaveStatus_(phase,phase==="pending-code"?(typeof formDraft_!=="undefined"&&formDraft_?.revision?"이 기기에 초안 저장됨 · 품번 미정":"품번 미정"):phase==="index-error"?"저장 완료 · 목록 반영 대기":phase==="saved"||phase==="sheet-error"?"저장 완료":phase==="saving"?"저장 중":phase==="error"?"저장 실패":phase==="waiting"?"연결 대기":"",state.blockReason||"");
+    paintEditorSaveStatus_(phase,phase==="pending-code"?(typeof formDraft_!=="undefined"&&formDraft_?.revision?"이 기기에 초안 저장됨 · 품번 미정":"품번 미정"):phase==="index-error"?"저장 완료 · 목록 반영 대기":phase==="sheet-error"?"앱 저장 · 시트 재시도":phase==="saved"?"저장 완료":phase==="saving"?"저장 중":phase==="error"?"저장 실패":phase==="waiting"?"연결 대기":"",state.blockReason||"");
     renderDraft_();
     button.title=state.blockReason|| (state.sheetError?"앱 저장 완료 · 구글시트 전송 실패. 눌러 다시 전송합니다.":phase==="error"?"작업지시서 저장에 실패했습니다. 눌러 다시 저장합니다.":"");
   }
@@ -8442,9 +8445,20 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     editorSaveFeedback_=null;const state=editorSaveState_();state.confirmed=!!confirmed;
     renderEditorSaveState_(state,true);
   }
+  // Keep the first keystroke durable promptly; coalesce the rest of a burst.
+  // Save, navigation, pagehide and beforeunload still flush synchronously.
+  let typingCapture_=null;
   function markEditorSavePending_(){
     if(loading || !woRef || currentCode===justDeletedCode_)return;
-    captureDraft_();
+    if(!currentDraft_(activeDraft_)||!activeDraft_.dirty)captureDraft_();
+    else if(typingCapture_!==activeDraft_){
+      const ctx=typingCapture_=activeDraft_;
+      setTimeout(()=>{
+        if(typingCapture_!==ctx)return;
+        typingCapture_=null;
+        if(currentDraft_(ctx)&&!loading)captureDraft_();
+      },75);
+    }
     if(statusChanging_ || codeConflictNow_())return;
     const state=editorSaveState_();state.revision++;state.queued=true;
     renderEditorSaveState_(state);
@@ -8510,7 +8524,11 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       st.createdByName=window.AiselAccess.session.displayName||window.AiselAccess.session.email||'';
     }
     if(woRef!==targetRef || currentCode!==targetCode)return false;
-    const state=editorSaveState_(),id=++state.serial,revision=state.revision;
+    const state=editorSaveState_(),revision=state.revision;
+    const prior=state.pending.get(state.latest);
+    if(prior?.promise&&prior.revision===revision&&prior.draftRevision===draftContext?.revision&&
+       !state.queued&&!Object.keys(buildPatch_(prior.snapshot,st)).some(k=>!draftIgnored_.has(k)))return prior.promise;
+    const id=++state.serial;
     state.latest=id;state.queued=false;state.result="pending";state.blockReason='';
     if(newOrderMode_ && !autoCreatedCode_)autoCreatedCode_=targetCode;
     // Compare with the normalized screen after loading, so defaults and read-only viewing
@@ -8531,12 +8549,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     }
     lastSentJSON=JSON.stringify(st);lastSentUpdatedAt_=st.updatedAt;
     if(Object.keys(patch).length===0 && !state.indexFailed){state.result=true;state.confirmed=true;acknowledgeDraft_(draftContext,st);renderEditorSaveState_(state);return Promise.resolve(true);}
-    const keys=Object.keys(patch);state.pending.set(id,{keys,revision,draftRevision:draftContext?.revision});renderEditorSaveState_(state);
+    const keys=Object.keys(patch);state.pending.set(id,{keys,revision,draftRevision:draftContext?.revision,snapshot:st});renderEditorSaveState_(state);
     const writtenServerState={...lastSavedState_,...patch};
     state.sentSnapshots.push({id,at:st.updatedAt,signature:serverSnapshotSignature_(writtenServerState)});
     while(state.sentSnapshots.length>16&&!state.pending.has(state.sentSnapshots[0].id))state.sentSnapshots.shift();
     let originalWritten=false;
-    const pendingNotice=setTimeout(()=>{if(state.pending.has(id)&&state.latest===id){state.waiting=true;if(draftContext){draftContext.delayed=true;renderDraft_(draftContext);}renderEditorSaveState_(state);}},12000);
+    const pendingNotice=setTimeout(()=>{if(state.pending.has(id)&&state.latest===id){state.waiting=true;if(draftContext){draftContext.delayed=true;renderDraft_(draftContext);}renderEditorSaveState_(state);}},2400);
     const creating=newOrderMode_&&!editorContentBaseline_;
     const originalDraft=creating&&typeof formDraft_!=='undefined'&&formDraft_&&formDraft_.uid===window.AiselAccess?.session?.uid?formDraft_:null;
     if(originalDraft)st.unnumberedDraftId=originalDraft.id;
@@ -8592,9 +8610,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         try{if(window.AiselSheetBridge)Promise.resolve(window.AiselSheetBridge.sync(targetCode,st.updatedAt)).catch(()=>{});}catch(e){}
       }
       if(isCurrentSaveState_(state)&&state.latest===id){
+        if(state.revision!==revision&&state.queued)captureDraft_();
         state.result=true;state.confirmed=true;acknowledgeDraft_(draftContext,st);
         // Rendering is not a storage write. Its exception must not turn an acknowledged save into a failed save.
-        try{window.AiselEditorEnhancements?.refresh(st,targetCode,{saved:true});}
+        try{if(state.revision===revision&&!state.queued&&!draftContext?.dirty)window.AiselEditorEnhancements?.refresh(st,targetCode,{saved:true});}
         catch(error){console.error('AISEL saved view refresh failed',error);}
       }
       return true;
@@ -8625,6 +8644,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         }
       });
     }
+    state.pending.get(id).promise=writePromise;
     pendingSaveWrites_.add(writePromise);state.writes.add(writePromise);
     writePromise.then(()=>{pendingSaveWrites_.delete(writePromise);state.writes.delete(writePromise);});
     return writePromise;
@@ -13878,6 +13898,15 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     try{ save(); }catch(e){}
   }
   window.addEventListener("pagehide", flushPendingSave_);
+  // Pending Firebase writes already resume automatically. Only retry a failed network write.
+  window.addEventListener('online',()=>{
+    const ctx=activeDraft_,state=editorSaveFeedback_;
+    if(!ctx||!state||!currentDraft_(ctx)||!isCurrentSaveState_(state)||!ctx.dirty||ctx.local!=='saved'||
+       ctx.remotePending||ctx.liveConflict||ctx.awaitingServer||state.pending.size||state.queued||
+       loading||newOrderMode_||codePending_||statusChanging_||isEditorComposing_()||state.result!==false||
+       !/network|disconnected|offline|연결이 끊|network_error/i.test(state.blockReason||''))return;
+    saveSoon();
+  });
   document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "hidden") flushPendingSave_(); });
 
   // 2026-08-13 수정: 예전에는 화면 어디에서 타이핑하든(갤러리 검색창·판매현황 등) 자동저장이 걸려서
@@ -13927,7 +13956,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const sameIntent=()=>isCurrent()&&ref===woRef&&code===currentCode&&isCurrentSaveState_(state)&&state.revision===revision&&!isEditorComposing_();
     // A navigation deadline must never skip the durable local draft.
     const ctx=captureDraft_();
-    if(ctx){await ctx.ready;await ctx.chain;if(ctx.dirty&&ctx.local==='failed'){alert("기기 초안 저장을 확인하지 못해 현재 작지를 유지합니다. 다시 저장해주세요.");return false;}}
+    if(ctx){
+      let alarm;
+      try{
+        const ready=await Promise.race([(async()=>{await ctx.ready;await ctx.chain;return true})(),new Promise(resolve=>{alarm=setTimeout(()=>resolve(false),2800)})]);
+        if(!ready){if(sameIntent())alert('기기 저장이 지연돼 화면을 유지합니다. 잠시 뒤 다시 시도해 주세요.');return false;}
+      }finally{clearTimeout(alarm)}
+      if(ctx.dirty&&ctx.local==='failed'){alert("기기 초안 저장을 확인하지 못해 현재 작지를 유지합니다. 다시 저장해주세요.");return false;}}
     if(!sameIntent())return false;
     if(!loading&&woRef&&currentCode!==justDeletedCode_&&(codeConflictNow_()||statusChanging_)){
       alert("현재 작업 처리가 끝난 뒤 다시 이동해주세요.");return false;
@@ -13943,13 +13978,15 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       return !(await Promise.all([...state.writes])).includes(false);
     })().catch(()=>false);
     let timer;
-    const result=await Promise.race([remote,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),15000);})]);
+    const mayLeave=!!arguments[0]?.offerDraft&&!newOrderMode_&&!codePending_;
+    const result=await Promise.race([remote,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),mayLeave?2800:15000);})]);
     clearTimeout(timer);
     if(!sameIntent())return false;
+    
     if(result===null){
       state.waiting=true;renderEditorSaveState_(state);
       if(allowLocal&&ctx?.local==='saved')return true;
-      if(arguments[0]?.offerDraft&&window.confirm&&ctx?.local==='saved'&&ctx.dirty&&!ctx.liveConflict&&isCurrent()){
+      if(mayLeave&&window.confirm&&ctx?.local==='saved'&&ctx.dirty&&!ctx.liveConflict&&!ctx.remotePending&&!ctx.awaitingServer&&isCurrent()){
         return window.confirm('서버 응답이 늦어지고 있어요. 이 기기에 저장한 초안을 남기고 이동할까요?')&&sameIntent();
       }
       alert('아직 서버 저장을 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.');
@@ -14209,6 +14246,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(currentCode!==codeSettingsKey_&&codeSettingsKey_){
       codeSettingsStatus.textContent='열린 작지가 바뀌었습니다. 닫고 다시 확인해주세요.';return false;
     }
+    const issuing=!currentCode||codePending_;
+    const progress=setTimeout(()=>{
+      if(codeSettings.open)codeSettingsStatus.textContent='서버 확인 중 · 닫아도 저장은 계속됩니다.';
+    },2400);
     const task=(async()=>{
       codeSettingsStatus.textContent='카테고리와 품번 저장 중';
       catSel.value=codeCategory.value;document.getElementById('season').value=codeSeason.value;
@@ -14217,6 +14258,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         codeSettingsKey_=currentCode;correctionInput.value=currentCode||'';
         document.getElementById('codeCorrectionLabel').hidden=!currentCode;
         codeSettingsStatus.textContent='저장됨 · '+currentCode;
+        if(issuing&&currentCode&&!codePending_&&!newOrderMode_&&codeSettings.open&&editorSaveState_().confirmed)codeSettings.close();
         if(typeof codeSettings!=='undefined'&&!codeSettings.open)setCodeChangeNotice_(codeSettingsStatus.textContent);
         return true;
       }catch(error){
@@ -14232,7 +14274,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(repair)repair.hidden=true;
     codeSettingsFlight_=task;codeSeason.disabled=codeCategory.disabled=correctionInput.disabled=true;
     try{return await task;}finally{
-      codeSettingsFlight_=null;codeSeason.disabled=codeCategory.disabled=correctionInput.disabled=false;
+      clearTimeout(progress);codeSettingsFlight_=null;codeSeason.disabled=codeCategory.disabled=correctionInput.disabled=false;
       if(repair)showCodeRepair_();
     }
   }
@@ -19498,7 +19540,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
 <script src="aisel-editor-enhancements.js?v=designer-entry-261223m"></script>
-<script defer src="workorder-meeting-agenda.js?v=fit-261224e"></script>
+<script defer src="workorder-meeting-agenda.js?v=fit-261224f"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

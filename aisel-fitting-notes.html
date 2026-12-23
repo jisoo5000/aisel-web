@@ -1606,6 +1606,7 @@ if(typeof ResizeObserver!=='undefined'){
  watchWidth.observe($('memoBox'))
 }
 function handleDraft(){
+ const previous=adjusting?null:JSON.stringify([look,color,part,back]);
  if(adjusting)cancelAdjustment();
  undoFit=null;
  if(!typedBase)typedBase={l:{...look},c:color,b:back};
@@ -1624,7 +1625,7 @@ function handleDraft(){
  typedPreview=Object.keys(diff).some(k=>baseline[k]!==look[k])||color!==typedBase.c;
  }
  if(!draft.value)typedBase=null;
- render()
+ if(previous===JSON.stringify([look,color,part,back]))update();else render()
 }
 function update(){
  fitDraft();$('internal').disabled=loading||adjusting||saving||attaching||!byCode.has(activeCode)||(!files.length&&!draft.value.trim()&&stateId()===lastId);
@@ -1740,11 +1741,52 @@ const hasDraft=()=>!!(draft.value.trim()||stateId()!==lastId||files.length);
 let dirtyFlag=false,seq=0,renaming=false,nameBusy=false;
 const waits=new Map();
 let retryFit=null;
+let typingTimer,typingCache,autoRetry=false;
+function sameFitInput(item){
+ return !!item&&item.input===draft.value&&item.state===stateId()&&files.length===item.files.length&&
+   files.every((file,i)=>file===item.files[i])&&!adjusting&&!attaching&&!dragging&&!composing;
+}
+function persistTyping(forId){
+ clearTimeout(typingTimer);
+ if(loading||activeCode!==config.code||adjusting||attaching||dragging)return;
+ const pending=sameFitInput(retryFit);
+ // Unsubmitted notes remain separate from queued saves. Never re-encode attachments per keystroke.
+ let body=null;
+ if(hasDraft()&&!pending){
+   const d=snapshotData();
+   body=JSON.stringify({raw:draft.value,look:d.look,color:d.color,part:d.part,back:d.back,
+     source:d.sourceCode,photos:d.photos,ink:d.ink,docs:[],fit:'',heading:'',omitted:files.length>0});
+ }
+ if(body===typingCache)return;
+ typingCache=body;
+ port.postMessage({type:'typing',code:activeCode,body,forId:typeof forId==='string'?forId:undefined});
+}
+function rememberFit(entry,body){
+ retryFit={id:entry.id,body,input:entry.input,state:entry.state,files:entry.files,entry};
+}
+function finishFit(entry,at){
+ if(!Number.isFinite(at)||entry.code!==activeCode)return;
+ entry.at=at;entry.day=kstDate(at);entry.time=kstTime(at);entry.mine=true;
+ if(!journalEntries.some(v=>v.id===entry.id))journalEntries.push(entry);
+ const unchanged=sameFitInput(entry);
+ if(unchanged){typingCache=undefined;files=[];cleanView();draft.value='';lastId=stateId();showHelp('')}
+ if(retryFit?.id===entry.id){retryFit=null;autoRetry=false}
+ storageWarning=unchanged?'저장 완료 · 피팅 기록 '+journalEntries.length+'건':'이전 기록 저장 완료 · 새 입력은 작성 중';
+ persistTyping();
+}
+function resumeFit(){
+ if(!autoRetry||!retryFit||saving||loading||nameBusy||renaming||navigator.onLine===false||!sameFitInput(retryFit))return;
+ autoRetry=false;void record();
+}
+window.addEventListener('online',resumeFit);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persistTyping();else resumeFit()});
 function showSaveStatus(text){
  const feed=$('feed');feed.textContent=text;
  if(text)feed.scrollIntoView?.({block:'nearest'})
 }
 function queueDraft(){
+ clearTimeout(typingTimer);
+ if(!loading)typingTimer=setTimeout(persistTyping,220);
  const dirty=hasDraft()||adjusting||attaching||saving||renaming||nameBusy;
  if(dirty!==dirtyFlag){dirtyFlag=dirty;port.postMessage({type:'dirty',dirty})}
 }
@@ -1758,6 +1800,14 @@ function requestSave(type,args){
 }
 port.onmessage=({data:r})=>{
  if(r.type==='close'){requestClose();return}
+ if(r.type==='online'){resumeFit();return}
+ if(r.type==='storage-failed'){
+   typingCache=undefined;storageWarning='이 탭에 초안을 보관하지 못했어요. 닫기 전에 저장해 주세요.';$('feed').textContent=storageWarning;return
+ }
+ if(r.type==='confirmed'){
+   if(!saving&&retryFit?.id===r.id&&retryFit.entry){finishFit(retryFit.entry,r.value.at);render()}
+   return
+ }
  const req=waits.get(r.n);if(!req)return;waits.delete(r.n);clearTimeout(req.timer);
  if(r.error)req.reject(Error(r.error));else req.resolve(r.value)
 };
@@ -1811,7 +1861,7 @@ function requestClose(){
  if(nameBusy)return;
  if(renaming){cancelName();return}
  if(saving||attaching){$('feed').textContent='저장이나 첨부가 끝난 뒤 닫아 주세요.';return}
- endSpeech();port.postMessage({type:'close',dirty:hasDraft()||adjusting,retryId:retryFit?.id})
+ endSpeech();persistTyping();port.postMessage({type:'close',dirty:hasDraft()||adjusting,retryId:sameFitInput(retryFit)?retryFit.id:null})
 }
 $('leaveFit').onclick=requestClose;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();requestClose()}});
@@ -1821,9 +1871,9 @@ async function commit(e){
  const docs=await Promise.all(e.files.map(async f=>({name:f.name,url:await asUrl(f)})));
  const ink=d.ink.filter(([k])=>[false,true].some(b=>penKey(d.look,b)===k));
  const payload={raw:e.raw,heading:e.heading,fit:e.fit,source:d.sourceCode,look:d.look,color:d.color,part:d.part,back:d.back,photos:d.photos,ink,docs};
- const body=retryFit?.restored&&retryFit.raw===e.raw&&retryFit.state===stateId()&&e.files.length===retryFit.files.length&&e.files.every((file,i)=>file===retryFit.files[i])?retryFit.body:JSON.stringify(payload);
+ const body=retryFit&&e.input===retryFit.input&&retryFit.state===e.state&&e.files.length===retryFit.files.length&&e.files.every((file,i)=>file===retryFit.files[i])?retryFit.body:JSON.stringify(payload);
  if(retryFit&&retryFit.body===body)e.id=retryFit.id;
- retryFit={id:e.id,body};
+ rememberFit(e,body);
  const result=await requestSave('save',{body,id:e.id});
  e.at=result.at;e.day=kstDate(e.at);e.time=kstTime(e.at);e.mine=true;
 }
@@ -1893,7 +1943,7 @@ function unpack(id,record){
 
 
 async function record(){
- if(adjusting||saving||loading||$('internal').disabled||!byCode.has(activeCode))return;
+ if(adjusting||saving||loading||composing||$('internal').disabled||!byCode.has(activeCode))return;
  endSpeech();finishPending();
  const {title:name,code}=previewInfo(),at=Date.now(),day=kstDate(at),time=kstTime(at);
  const heading=[$('shapeText').textContent,color[0],back?'뒷면':'앞면',$('inkTag').textContent].filter(Boolean).join(' · ');
@@ -1902,13 +1952,21 @@ async function record(){
  const sides=[false,true].map(rev=>sheetSvg(look,rev,color[1]));
  const text=['AISEL · '+name+' / '+code+(sourceCode?' · 참고 '+sourceCode+' '+byCode.get(sourceCode):''),day+' '+time+' · '+heading,raw].join('\n');
  const entry={id:crypto.randomUUID(),at,day,code,time,text,heading,fit,ref:sourceCode,raw,sides,art:sides[+back],base:cloneData(look),data:snapshotData(),files:files.slice()};
- saving=true;showSaveStatus('저장 중…');$('internal').disabled=true;document.querySelector('main').inert=true;$('orderView').disabled=true;queueDraft();
+ entry.state=stateId();entry.input=draft.value;
+ typingCache=undefined;persistTyping(entry.id);autoRetry=false;saving=true;storageWarning='저장 중…';$('feed').textContent=storageWarning;$('internal').disabled=true;$('orderView').disabled=true;queueDraft();
+ const notice=setTimeout(()=>{if(saving){storageWarning='서버 확인 중 · 계속 입력하셔도 됩니다.';$('feed').textContent=storageWarning}},2200);
  try{
   const pendingWrite=commit(entry);if(pendingWrite)await pendingWrite;
- journalEntries.push(entry);files=[];cleanView();draft.value='';lastId=stateId();showHelp('');storageWarning='저장 완료 · 피팅 기록 '+journalEntries.length+'건';retryFit=null;
+ finishFit(entry,entry.at);
  }catch(err){
- storageWarning=err.message==='pending'?'저장 확인이 늦어지고 있어요. 잠시 뒤 ↑를 다시 눌러 주세요.':err.message==='offline'?'연결이 끊겼어요. 연결 후 ↑를 다시 눌러 주세요.':err.message==='size'?'사진과 첨부 용량을 줄여 주세요.':err.message==='access'?'이 제품을 수정할 권한을 다시 확인해 주세요.':'저장 확인이 필요해요. 입력한 내용은 그대로 두었습니다.';
- }finally{document.querySelector('main').inert=false;$('orderView').disabled=false;saving=false;render();showSaveStatus(storageWarning)}
+ autoRetry=err.message==='offline'&&sameFitInput(retryFit);
+ if(!['pending','offline'].includes(err.message))retryFit=null;
+ storageWarning=err.message==='busy'?'이전 기록 저장 중 · 새 입력은 잠시 뒤 다시 저장해 주세요.':err.message==='storage'?'초안 보관 실패 · 입력을 유지했습니다. 닫지 말고 다시 저장해 주세요.':err.message==='pending'?'서버 확인 중 · 완료되면 알려드려요.':err.message==='offline'?(autoRetry?'이 탭에 보관 · 연결되면 자동 저장':'연결 대기 · 변경한 내용은 다시 저장해 주세요.'):err.message==='size'?'사진과 첨부 용량을 줄여 주세요.':err.message==='access'?'이 제품을 수정할 권한을 다시 확인해 주세요.':'저장 확인이 필요해요. 입력한 내용은 그대로 두었습니다.';
+ }finally{
+  clearTimeout(notice);$('orderView').disabled=false;saving=false;
+  if(!composing&&!dragging&&!adjusting)render();else update();
+
+ }
 }
 $('internal').onclick=record;
 let composing=false;
@@ -1978,11 +2036,22 @@ if(config.recovery&&!config.notes[config.recovery.id]){
  try{
   const item=unpack(config.recovery.id,config.recovery);
   files=item.files;draft.value=item.raw;
-  retryFit={...config.recovery,restored:true,state:stateId(),files:files.slice(),raw:item.raw};
+  item.input=draft.value;item.state=stateId();rememberFit(item,config.recovery.body);
+  autoRetry=!!config.recovery.offline;
   storageWarning='저장 확인이 필요한 메모예요. ↑를 눌러 확인해 주세요.'
  }catch{restoreState(saved);storageWarning='이전 메모를 불러오지 못했어요.'}
 }
+if(config.typing&&(!retryFit||config.typing.at>config.recovery.at)){
+ const prior=snapshotData(),baseline=lastId,oldText=draft.value,oldFiles=files;
+ try{
+   const item=unpack('local',config.typing);
+   if(item.ref&&!byCode.has(item.ref))throw Error();
+   lastId=baseline;draft.value=item.raw;files=[];autoRetry=false;
+   storageWarning=JSON.parse(config.typing.body).omitted?'메모 초안 복구 · 첨부는 다시 선택해 주세요.':'이 탭에서 작성한 초안을 불러왔어요.';
+ }catch{restoreState(prior);files=oldFiles;draft.value=oldText;storageWarning='초안을 확인할 수 없어요. 기존 기록은 유지됩니다.'}
+}
 loading=false;render();port.postMessage({type:'ready'});
+if(autoRetry)queueMicrotask(resumeFit);
 if(config.showHistory)openJournal();
 else if(retryFit)showSaveStatus(storageWarning);
 

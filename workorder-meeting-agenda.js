@@ -1222,6 +1222,26 @@
     }
     const jobs=new Map();
     const draftKey=c=>'aisel.fit.pending.v1:'+encodeURIComponent(c.uid)+':'+encodeURIComponent(c.code);
+    // An unsent draft is local to this tab, account and workorder. Only Save may submit it.
+    const typingKey=c=>draftKey(c)+':typing';
+    function readTyping(c,notes){
+      try{
+        const item=JSON.parse(sessionStorage.getItem(typingKey(c))||'null');
+        if(!item)return null;
+        if(item.at>Date.now()-86400000&&typeof item.body==='string'&&!(item.id&&notes[item.id]))return item;
+        sessionStorage.removeItem(typingKey(c));
+      }catch{}
+      return null;
+    }
+    function writeTyping(c,msg){
+      if(!matches(c)||!canEdit()||msg.code!==c.code)return false;
+      try{
+        if(msg.body===null){sessionStorage.removeItem(typingKey(c));return true}
+        if(typeof msg.body!=='string'||msg.body.length>1048576)return false;
+        sessionStorage.setItem(typingKey(c),JSON.stringify({body:msg.body,id:msg.forId,at:Date.now()}));return true
+      }catch{return false}
+    }
+    window.addEventListener('online',()=>{if(current&&matches(current))current.port?.postMessage({type:'online'})});
     function recovery(c,notes){
       const key=draftKey(c);
       let pending=jobs.get(key)?.entry;
@@ -1248,18 +1268,30 @@
       const key=draftKey(c);
       let job=jobs.get(key);
       if(job){
-        if(msg.code!==c.code||msg.type!=='save'||msg.id!==job.entry.id||msg.body!==job.entry.body)throw Error('pending');
+        if(msg.code!==c.code||msg.type!=='save'||msg.id!==job.entry.id||msg.body!==job.entry.body)throw Error('busy');
       }else{
-        if(navigator.onLine===false)throw Error('offline');
-        if(msg.type!=='save')return bounded(mutate(c,msg),12000);
-        const entry={id:msg.id,body:msg.body,at:Date.now()};
+        if(msg.type!=='save'){
+          if(navigator.onLine===false)throw Error('offline');
+          return bounded(mutate(c,msg),12000);
+        }
+        if(msg.code!==c.code||!/^[a-f0-9-]{36}$/i.test(msg.id)||typeof msg.body!=='string')throw Error('access');
+        if(new Blob([msg.body]).size>maxBytes)throw Error('size');
+        const entry={id:msg.id,body:msg.body,at:Date.now(),offline:navigator.onLine===false};
+        if(c.busy)throw Error('busy');
+        const backed=stash(c,entry);
+        if(entry.offline)throw Error(backed?'offline':'storage');
+
         job={entry,task:mutate(c,msg)};
         jobs.set(key,job);
-        job.task.then(()=>forget(c,entry.id),()=>{}).finally(()=>{if(jobs.get(key)===job)jobs.delete(key)});
+        job.task.then(value=>{
+          forget(c,entry.id);
+          try{if(JSON.parse(sessionStorage.getItem(typingKey(c))||'null')?.id===entry.id)sessionStorage.removeItem(typingKey(c))}catch{}
+          if(job.late&&matches(c))c.port.postMessage({type:'confirmed',id:entry.id,value});
+        },()=>{}).finally(()=>{if(jobs.get(key)===job)jobs.delete(key)});
       }
-      try{return await bounded(job.task,12000)}
+      try{return await bounded(job.task,2600)}
       catch(err){
-        if(err.message==='pending'&&matches(c)&&jobs.get(key)===job)stash(c,job.entry);
+        if(err.message==='pending'&&matches(c)&&jobs.get(key)===job){job.late=true;if(!stash(c,job.entry))throw Error('storage')}
         throw err
       }
     }
@@ -1380,7 +1412,7 @@
       const c=current={code:currentCode,uid:liveUid(),ref:woRef,busy:false,dirty:false};
       launch.disabled=true;launch.textContent='여는 중…';
       try{
-        const url=new URL('aisel-fitting-notes.html?v=261224e',document.baseURI);
+        const url=new URL('aisel-fitting-notes.html?v=261224f',document.baseURI);
         const [doc,rows]=await Promise.all([
           template||fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('screen');return r.text()}),
           bounded(c.ref.child(field).once('value'),15000)
@@ -1405,13 +1437,17 @@
           }
           if(msg.type==='ready'){clearTimeout(c.watch);launch.textContent='피팅노트';return}
           if(msg.type==='failed')return failed(c);
+          if(msg.type==='typing'){
+            if(!writeTyping(c,msg))c.port.postMessage({type:'storage-failed'});
+            return
+          }
           if(msg.type==='dirty'){c.dirty=!!msg.dirty;return}
           if(msg.type==='close'){
             const pending=jobs.get(draftKey(c))?.entry;
             if(pending||c.busy){
               const stored=pending&&pending.id===msg.retryId&&stash(c,pending);
               if(window.confirm(stored?'저장 확인 중이에요. 이 탭에 보관한 메모는 다시 열어 확인할 수 있어요. 닫을까요?':'저장 결과가 아직 확인되지 않았어요. 추가로 수정한 내용은 사라질 수 있어요. 닫을까요?'))dispose();
-            }else if(!msg.dirty||window.confirm('저장하지 않은 피팅 내용을 닫을까요?'))dispose();
+            }else if(!msg.dirty||window.confirm('피팅노트를 닫을까요? 저장하지 않은 첨부와 일부 변경은 사라질 수 있어요.'))dispose();
             return
           }
           if(msg.type==='review'){
@@ -1429,13 +1465,13 @@
           try{
             const value=await submit(c,msg);
             if(matches(c))c.port.postMessage({n:msg.n,value})
-          }catch(err){if(matches(c))c.port.postMessage({n:msg.n,error:['access','size','pending','offline'].includes(err.message)?err.message:'failed'})}
+          }catch(err){if(matches(c))c.port.postMessage({n:msg.n,error:['access','size','pending','offline','storage','busy'].includes(err.message)?err.message:'failed'})}
         };
         frame.onload=()=>{
           if(!matches(c))return;
           frame.onload=null;
           const notes=noteRows(rows.val(),c.uid);
-          frame.contentWindow.postMessage({type:'aisel-fit-1',items,code:c.code,name,...fitHeader(),notes,recovery:recovery(c,notes),showHistory:showHistory===true},'*',[channel.port2])
+          frame.contentWindow.postMessage({type:'aisel-fit-1',items,code:c.code,name,...fitHeader(),notes,recovery:recovery(c,notes),typing:readTyping(c,notes),showHistory:showHistory===true},'*',[channel.port2])
         };
         c.watch=setTimeout(()=>failed(c),16000);
         frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal()
