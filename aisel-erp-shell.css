@@ -482,3 +482,41 @@
    @media (prefers-reduced-motion:no-preference) { html:root[data-app-edition="staff"] body.aisel-erp-shell #salesView#salesView #salesGroupTabs::before {transition:transform .14s ease} }
  }
 }
+
+/* Work-order list filter. Only the visual selection changes, never a product status. */
+@media screen {
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs {
+   position:relative;isolation:isolate;box-sizing:border-box;width:100%;padding:3px!important;
+   background:#eeebe7!important;border:1px solid #d8d1ca!important;border-radius:4px!important
+ }
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab {
+   position:relative;z-index:1;box-sizing:border-box;min-width:0;
+   height:34px!important;min-height:34px!important;max-height:34px!important;
+   background:transparent!important;box-shadow:none!important;border-radius:2px!important;
+   padding:0 1px!important;gap:4px!important;color:#665d56!important;font-size:12px!important
+ }
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab.active {
+   color:#352620!important;font-weight:600!important;background:#fff!important;
+   box-shadow:inset 0 0 0 1px #c7bdb3!important
+ }
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab:focus-visible {outline-offset:-2px!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab .gtab-count {font-size:11px!important}
+ @supports selector(:has(*)) {
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs:has(>button.active)::before {
+     content:"";position:absolute;z-index:0;pointer-events:none;inset:3px auto 3px 3px;
+     width:calc((100% - 6px)/5);box-sizing:border-box;
+     border:1px solid #c7bdb3;background:white;border-radius:2px;box-shadow:0 1px 2px #3724180d;
+     transform:translateX(var(--wo-selected-x,0%))
+   }
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs:has(>button.active[data-status=order]) {--wo-selected-x:100%}
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs:has(>button.active[data-status=sale]) {--wo-selected-x:200%}
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs:has(>button.active[data-status=drop]) {--wo-selected-x:300%}
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs:has(>button.active[data-status=all]) {--wo-selected-x:400%}
+   html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab.active {background:transparent!important;box-shadow:none!important}
+   @media (prefers-reduced-motion:no-preference) { html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs::before {transition:transform .14s ease} }
+ }
+}
+@media screen and (max-width:360px) {
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab {font-size:11px!important;gap:2px!important;padding:0!important}
+ html:root[data-app-edition="staff"] body.aisel-erp-shell #galleryView#galleryView #galleryTabs>button.gtab .gtab-count {font-size:10px!important}
+}
