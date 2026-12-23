@@ -984,7 +984,7 @@
     if(!currentCode)return !!(formDraft_&&formDraft_.uid===liveUid()&&codePending_);
     return !!(woRef&&editorContentBaseline_&&(window.AiselAccess.isOwner||permittedCode(currentCode)));
   }
-  function editor(source=null){
+  function editor(source=null,fitting=null){
     if(!canEdit()){window.alert('작업지시서를 불러온 뒤 다시 눌러주세요.');return;}
     if(source&&source.uid!==liveUid())return;
     const {body,foot,error,seq}=shell(source?'작업지시서에 메모 저장':'회의 메모','edit');
@@ -1007,8 +1007,14 @@
     }
     name.addEventListener('input',explain);explain();
     const note=element('textarea');note.rows=3;note.placeholder='예) 배 쪽에 남는 분량 줄이기';note.maxLength=4000;
+    if(fitting){
+      date.value=fitting.date;
+      note.value=fitting.fit.slice(0,4000);
+      const context=element('details'),summary=element('summary','피팅노트 원문 보기');
+      context.append(summary,element('p',fitting.raw));body.append(context)
+    }
     body.append(meta,pair,link,field('수정사항',note),element('small','수정사항은 날짜와 함께 작업지시서에 추가되며 공장용 인쇄물에 표시될 수 있습니다.'));
-    const autoFactory=source?null:suggestMemoFactory(factory,[note]);
+    const autoFactory=(source||fitting)?null:suggestMemoFactory(factory,[note]);
     let unresolved='';
     if(source){
       note.value=[source.note,source.color?'샘플 컬러 · '+source.color:''].filter(Boolean).join('\n');
@@ -1174,5 +1180,150 @@
       if(adapter.state().code===code){toggle.setAttribute('aria-pressed',String(was));window.alert(e.message);}
     }finally{toggle.disabled=false;}
   });
+
+  // Fitting notes stay on their own branch of the authorized product.
+  // No writes to meetingNotes, production specifications, PDF fields or the index.
+  (function fittingNotes(){
+    const launch=button('피팅노트',openFit),bar=document.createElement('div');
+    const css=document.createElement('style');
+    css.textContent=[
+      'body #fitTools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;align-items:stretch;width:100%;min-width:0;margin:0;padding:0}',
+      'body #fitTools[hidden],body #fitTools:has(#amEditor[hidden]),body #fitOpen[hidden]{display:none!important}',
+      'body #fitTools:has(#fitOpen[hidden]){display:block}',
+      'body #fitTools #fitOpen{display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 15px;min-height:40px;text-align:center;background:#f4f2ef;border:1px solid var(--workorder-editor-line,#dedede);border-left:none;border-bottom:0;color:#342921;font:500 14px/1.35 var(--aisel-font,system-ui,sans-serif);white-space:nowrap;cursor:pointer;border-radius:0}',
+      'body #fitOpen:after{content:"›";font-weight:400}body #fitOpen:disabled{opacity:.6;cursor:wait}',
+      'body #fitPanel{box-sizing:border-box;position:fixed;inset:0;max-width:100vw;max-height:100dvh;width:min(100vw,860px);height:min(96dvh,1040px);padding:0;margin:auto;border:0;border-radius:16px;overflow:hidden;background:#fff;color:#302821;overscroll-behavior:contain}',
+      'body #fitPanel:not([open]){display:none!important}body #fitPanel[open]{display:block!important}body #fitPanel::backdrop{background:#211c1966}',
+      'body #fitPanel iframe{display:block;width:100%;height:100%;border:none;margin:0;padding:0;background:white}',
+      'body:has(#fitPanel[open]){overflow:hidden!important}',
+      '@media(max-width:760px){body #fitPanel{width:100vw;height:100vh;height:100dvh;border-radius:0}body #fitTools #fitOpen{min-height:44px}}',
+      '@media print{body #fitTools,body #fitPanel[open]{display:none!important}}'
+    ].join('\n');
+    document.head.append(css);
+    launch.id='fitOpen';launch.hidden=true;launch.setAttribute('aria-haspopup','dialog');bar.id='fitTools';bar.className='noprint';
+    amEditor.before(bar);bar.append(amEditor,launch);
+    const panel=document.createElement('dialog');panel.id='fitPanel';panel.className='noprint';panel.setAttribute('aria-label','피팅노트');document.body.append(panel);
+    let current=null,template=null;
+    function accessible(){
+      return !!(allowed()&&liveUid()&&typeof currentCode==='string'&&currentCode&&woRef&&permittedCode(currentCode)&&!newOrderMode_&&isViewVisible_('editorView'));
+    }
+    function matches(c){return !!(c&&c===current&&c.uid===liveUid()&&accessible()&&c.ref===woRef&&c.code===currentCode)}
+    function check(c){if(!matches(c)||!canEdit())throw Error('access')}
+    function dispose(){
+      const ctx=current;current=null;if(ctx){clearTimeout(ctx.watch);ctx.port?.close()}
+      if(panel.open)panel.close();panel.replaceChildren();launch.disabled=false;launch.textContent='피팅노트'
+    }
+    function refreshFit(){
+      if(current&&!matches(current))dispose();
+      launch.hidden=!accessible()
+    }
+    function closeFit(){
+      if(!current||!current.port)return dispose();
+      current.port.postMessage({type:'close'})
+    }
+    panel.oncancel=e=>{e.preventDefault();closeFit()};
+    window.addEventListener('aisel-workorder-detached',()=>{dispose();launch.hidden=true});
+    window.addEventListener('aisel-workorder-loaded',()=>queueMicrotask(refreshFit));
+    window.addEventListener('aisel-access-workorders-changed',refreshFit);
+    window.addEventListener('hashchange',()=>queueMicrotask(refreshFit));
+    window.addEventListener('beforeunload',e=>{if(current?.dirty||current?.busy){e.preventDefault();e.returnValue=''}});
+    window.AiselAccess.subscribe(refreshFit);
+    new MutationObserver(refreshFit).observe(byId('editorView'),{attributes:true,attributeFilter:['style','hidden','class']});
+    new MutationObserver(refreshFit).observe(amEditor,{attributes:true,attributeFilter:['hidden']});
+    queueMicrotask(refreshFit);
+    const field='fittingNotesV1',maxBytes=4*1024*1024;
+    function noteRows(raw,uid){
+      const notes={};
+      for(const [id,v] of Object.entries(raw||{})){
+        if(!/^[a-f0-9-]{36}$/i.test(id)||v?.v!==1||typeof v.body!=='string'||!Number.isFinite(v.at))continue;
+        notes[id]={body:v.body,at:v.at,mine:v.uid===uid}
+      }
+      return notes
+    }
+    async function mutate(c,msg){
+      check(c);
+      if(c.busy||msg.code!==c.code||!/^[a-f0-9-]{36}$/i.test(msg.id))throw Error('access');
+      const path=c.ref.child(field).child(msg.id),adding=msg.type==='save';
+      if(adding){
+        if(typeof msg.body!=='string'||new Blob([msg.body]).size>maxBytes)throw Error('size');
+        const payload=JSON.parse(msg.body);
+        if(typeof payload.raw!=='string'||!payload.raw.trim()||!payload.look||!Array.isArray(payload.docs))throw Error('data');
+        if(payload.source&&!permittedCode(payload.source))throw Error('access')
+      }else if(msg.type!=='undo')throw Error('access');
+      c.busy=true;
+      try{
+        const record={v:1,uid:c.uid,at:firebase.database.ServerValue.TIMESTAMP,body:msg.body};
+        const result=await path.transaction(previous=>{
+          if(!matches(c)||!canEdit())return;
+          if(adding)return previous===null?record:undefined;
+          if(previous?.uid!==c.uid||previous?.v!==1||!Number.isFinite(previous.at)||Date.now()-previous.at>300000)return;
+          return null
+        },undefined,false);
+        if(!result.committed)throw Error('changed');
+        if(!matches(c))throw Error('access');
+        const value=result.snapshot.val();
+        if(!adding){if(value!==null)throw Error('changed');return true}
+        if(!Number.isFinite(value?.at)||value.uid!==c.uid||value.body!==msg.body)throw Error('verify');
+        return {at:value.at}
+      }finally{c.busy=false}
+    }
+    function failed(c){
+      if(c!==current)return;
+      dispose();window.alert('피팅노트를 열지 못했어요. 제품을 다시 열어 주세요.')
+    }
+    async function openFit(){
+      if(current)return;
+      if(!accessible()||!canEdit()){window.alert('작업지시서를 불러온 뒤 다시 눌러 주세요.');return}
+      const c=current={code:currentCode,uid:liveUid(),ref:woRef,busy:false,dirty:false};
+      launch.disabled=true;launch.textContent='여는 중…';
+      try{
+        const url=new URL('aisel-fitting-notes.html?v=261224a',document.baseURI);
+        const [doc,rows]=await Promise.all([
+          template||fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('screen');return r.text()}),
+          c.ref.child(field).once('value')
+        ]);
+        check(c);
+        if(!doc.includes('aisel-fit-1'))throw Error('version');
+        template=doc;
+        const items=Object.entries(allWorkOrders).filter(([k,v])=>v&&permittedCode(k)).map(([k,v])=>[k,String(v.pumMyeong||v.name||k)]);
+        const name=String(pumInput.value||allWorkOrders[c.code]?.pumMyeong||c.code);
+        const frame=document.createElement('iframe');frame.title='에이슬 피팅노트';frame.setAttribute('sandbox','allow-scripts allow-downloads');
+        const channel=new MessageChannel();c.port=channel.port1;
+        c.port.onmessage=async({data:msg})=>{
+          if(!matches(c)){if(current===c)dispose();return}
+          if(msg.type==='ready'){clearTimeout(c.watch);launch.textContent='피팅노트';return}
+          if(msg.type==='failed')return failed(c);
+          if(msg.type==='dirty'){c.dirty=!!msg.dirty;return}
+          if(msg.type==='close'){
+            if(!c.busy&&(!msg.dirty||window.confirm('저장하지 않은 피팅 내용을 닫을까요?')))dispose();
+            return
+          }
+          if(msg.type==='review'){
+            if(c.busy||c.dirty||!canEdit()||!/^[a-f0-9-]{36}$/i.test(msg.id))return;
+            try{
+              const saved=(await c.ref.child(field).child(msg.id).once('value')).val();check(c);
+              if(!saved||saved.v!==1)throw Error('removed');
+              const note=JSON.parse(saved.body);
+              const date=new Date(saved.at+32400000).toISOString().slice(0,10);
+              dispose();editor(null,{date,fit:String(note.fit||''),raw:String(note.raw||'')})
+            }catch{if(current===c)window.alert('피팅 기록을 다시 열어 주세요.')}
+            return
+          }
+          if(!['save','undo'].includes(msg.type))return;
+          try{
+            const value=await mutate(c,msg);
+            if(matches(c))c.port.postMessage({n:msg.n,value})
+          }catch(err){if(matches(c))c.port.postMessage({n:msg.n,error:['access','size'].includes(err.message)?err.message:'failed'})}
+        };
+        frame.onload=()=>{
+          if(!matches(c))return;
+          frame.onload=null;
+          frame.contentWindow.postMessage({type:'aisel-fit-1',items,code:c.code,name,notes:noteRows(rows.val(),c.uid)},'*',[channel.port2])
+        };
+        c.watch=setTimeout(()=>failed(c),16000);
+        frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal()
+      }catch{failed(c)}
+    }
+  })();
   refresh();
 })();

@@ -9374,10 +9374,16 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     }
     woRef = woRoot.child(code);
     const subscribedRef=woRef;
-    let firstSnapshot = true;
+    let firstSnapshot = true, fitSeen_=false, fitPrevious_=null, fitIncluded_=false;
     woListener = (snapshot)=>{
       if(woRef!==subscribedRef||currentCode!==code)return;
       const st = snapshot.val();
+      // Internal notes do not belong in form state, sheet export, PDFs, or the public index.
+      const hasFit_=!!st&&Object.hasOwn(st,'fittingNotesV1');
+      if(hasFit_)delete st.fittingNotesV1;
+      const skipFit_=fitSeen_&&st&&(hasFit_||fitIncluded_)&&JSON.stringify(st)===JSON.stringify(fitPrevious_);
+      fitPrevious_=st;fitIncluded_=hasFit_;fitSeen_=true;
+      if(skipFit_)return;
       if(st)window.dispatchEvent(new CustomEvent("aisel-workorder-loaded",{detail:{code}}));
       // 2026-08-25 추가: 목록에서 연 직후 첫 응답은 "불러오기"입니다.
       // 내용이 비어 있어도 저장 잠금을 반드시 풀어야 화면이 멈추지 않습니다.
@@ -19378,7 +19384,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
 <script src="aisel-editor-enhancements.js?v=designer-entry-261223m"></script>
-<script defer src="workorder-meeting-agenda.js?v=factory-261222b"></script>
+<script defer src="workorder-meeting-agenda.js?v=fit-261224a"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
