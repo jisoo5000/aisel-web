@@ -831,7 +831,7 @@
       if(isViewVisible_('editorView')&&formDraft_&&codePending_)editor(source);
     },'am-primary');
     foot.append(fresh);
-    let max=12,drafts=[];
+    let max=12,drafts=[];const visibleNames=new Map();
     const uid=liveUid();
     if(uid)AiselUnnumberedStorage.list(uid).then(items=>{
       if(seq===token&&allowed()&&liveUid()===uid){drafts=items.filter(r=>!r.code);draw();}
@@ -876,6 +876,15 @@
         });
         b.append(element('strong',(s.designMeetingPlanned?'예정  ·  ':'')+(s.pumMyeong||code)),
           element('small',[s.factory||'공장 미정',s.currentAssigneeName||s.designer,code].filter(Boolean).join('  ·  ')));
+        // The owner's meeting picker needs only the name for each displayed row.
+        if(window.AiselAccess.isOwner&&!s.currentAssigneeName){
+          if(!visibleNames.has(code))visibleNames.set(code,workorderDatabase_.ref('aiselAccess/v1/assignments').child(code).child('assigneeName').once('value').then(snap=>snap.val()).catch(()=>null));
+          const label=b.lastElementChild;
+          visibleNames.get(code).then(name=>{
+            if(name&&seq===token&&uid===liveUid()&&label.isConnected&&window.AiselAccess.isOwner&&permittedCode(code))
+              label.textContent=[s.factory||'공장 미정',name,code].join('  ·  ');
+          });
+        }
         list.append(b);
       }
       if(choices.length>max||local.length>max)list.append(action('더 보기',()=>{max+=20;draw();}));
@@ -1268,6 +1277,44 @@
         return {at:value.at}
       }finally{c.busy=false}
     }
+    function fitHeader(){
+      const record=window.AiselEditorAdapter?.state?.().record;
+      const owner=window.AiselAccess.isOwner;
+      const staff=document.documentElement.dataset.appEdition==='staff';
+      return {editName:String(pumInput.value||'').trim(),requestOnly:!!(!owner&&record&&window.AiselNames?.final(record)),
+        meeting:owner?'디자인 회의':staff?'회의 메모':window.AiselAccess.allowed?.('designmeeting')?'디자인 회의':''}
+    }
+    async function navigateFit(c,target){
+      const meeting=fitHeader().meeting;
+      if(target==='meeting'&&!meeting)return;
+      c.busy=true;
+      try{
+        check(c);
+        if(target==='meeting'&&meeting==='디자인 회의'&&document.documentElement.dataset.appEdition==='staff'){
+          if(!window.AiselAccess.isOwner||!await window.AiselUnifiedAdapter.leave({isCurrent:()=>matches(c)})||!matches(c)||!window.AiselAccess.isOwner||c.dirty)return;
+          dispose();location.assign(new URL('owner-workorders.html#design-meeting',document.baseURI).href);return
+        }
+        if(!matches(c)||c.dirty)return;
+        dispose();
+        if(target==='home')await window.AiselUnified.home();
+        else await window.AiselUnified.show(meeting==='회의 메모'?'meetingNotes':'designmeeting')
+      }catch{if(matches(c))window.alert('저장 상태를 확인한 뒤 다시 이동해 주세요.')}
+      finally{c.busy=false}
+    }
+    async function renameFit(c,msg){
+      check(c);
+      const title=String(msg.name||'').trim(),edit=window.AiselEditorAdapter;
+      if(msg.code!==c.code||c.busy||!title||title.length>180||!edit?.editFitName||fitHeader().editName!==msg.original)throw Error('changed');
+      c.busy=true;
+      try{
+        const old=edit.state()?.record?.pumMyeong||'';
+        await edit.editFitName('edit',title,expected=>matches(c)&&canEdit()&&(expected.pumMyeong||'')===old&&fitHeader().editName===msg.original);
+        check(c);
+        const record=edit.state().record,requested=record?.nameReview?.requestedName===title;
+        if(!requested&&record?.pumMyeong!==title)throw Error('changed');
+        return {name:record.pumMyeong||'',requested,requestOnly:fitHeader().requestOnly}
+      }finally{c.busy=false}
+    }
     function failed(c){
       if(c!==current)return;
       dispose();window.alert('피팅노트를 열지 못했어요. 제품을 다시 열어 주세요.')
@@ -1278,7 +1325,7 @@
       const c=current={code:currentCode,uid:liveUid(),ref:woRef,busy:false,dirty:false};
       launch.disabled=true;launch.textContent='여는 중…';
       try{
-        const url=new URL('aisel-fitting-notes.html?v=261224a',document.baseURI);
+        const url=new URL('aisel-fitting-notes.html?v=261224c',document.baseURI);
         const [doc,rows]=await Promise.all([
           template||fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('screen');return r.text()}),
           c.ref.child(field).once('value')
@@ -1292,6 +1339,15 @@
         const channel=new MessageChannel();c.port=channel.port1;
         c.port.onmessage=async({data:msg})=>{
           if(!matches(c)){if(current===c)dispose();return}
+          if(msg.type==='navigate'){
+            if(msg.code!==c.code||c.dirty||c.busy||!['home','meeting'].includes(msg.target))return;
+            await navigateFit(c,msg.target);return
+          }
+          if(msg.type==='rename'){
+            try{const value=await renameFit(c,msg);if(matches(c))c.port.postMessage({n:msg.n,value})}
+            catch{if(matches(c))c.port.postMessage({n:msg.n,error:'rename'})}
+            return
+          }
           if(msg.type==='ready'){clearTimeout(c.watch);launch.textContent='피팅노트';return}
           if(msg.type==='failed')return failed(c);
           if(msg.type==='dirty'){c.dirty=!!msg.dirty;return}
@@ -1319,7 +1375,7 @@
         frame.onload=()=>{
           if(!matches(c))return;
           frame.onload=null;
-          frame.contentWindow.postMessage({type:'aisel-fit-1',items,code:c.code,name,notes:noteRows(rows.val(),c.uid)},'*',[channel.port2])
+          frame.contentWindow.postMessage({type:'aisel-fit-1',items,code:c.code,name,...fitHeader(),notes:noteRows(rows.val(),c.uid)},'*',[channel.port2])
         };
         c.watch=setTimeout(()=>failed(c),16000);
         frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal()

@@ -5324,8 +5324,9 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
      겹쳐 돌지 않도록(재진입 방지) + 너무 자주 돌지 않도록(최소 간격) 만 지킵니다. */
   // Reuse the two authorized realtime snapshots. Never infer missing rows
   // from an API fallback, a partial staff list, or a cancelled subscription.
-  let shareBackfillSnap_=null, shareBackfillTimer_=null;
+  let shareBackfillSnap_=null, shareBackfillTimer_=null, shareHandler_=null;
   function dropShareSnapshot_(){
+    if(shareHandler_){woShareRoot.off("value",shareHandler_);shareHandler_=null;}
     shareBackfillSnap_=null;
     clearTimeout(shareBackfillTimer_);shareBackfillTimer_=null;
     shareBackfillLastRun_=0;
@@ -5371,6 +5372,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     try{
       const have=shareBackfillSnap_.val()||{};
       const mine=authorizedIndexRecords_;
+      const handler=shareHandler_;
       const updates = {};
       Object.keys(have).forEach(code=>{
         // 이미 올려둔 사진은 다시 올리지 않도록 기억해 둡니다
@@ -5399,12 +5401,15 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
             updates[code + "/blend"] = nextShare.blend || null;
           }
           if(typeof window.colorHex_ === "function" && typeof window.colorName_ === "function" &&
-             JSON.stringify(shareColorsComparable_(have[code].colors)) !== JSON.stringify(shareColorsComparable_(nextShare.colors))){
+             JSON.stringify(woComparable_(shareColorsComparable_(have[code].colors))) !== JSON.stringify(woComparable_(shareColorsComparable_(nextShare.colors)))){
             updates[code + "/colors"] = nextShare.colors || null;
           }
         }
       });
       if(Object.keys(updates).length) await woShareRoot.update(updates);
+      if(handler&&handler===shareHandler_&&mine===authorizedIndexRecords_&&liveIndexDelivered_){
+        try{const stamp=shareStamp_();if(stamp)localStorage.setItem('aisel.shareChecked.v1',stamp);}catch{}
+      }
 
       // 색인의 압축 사진을 공유 칸에 보관하므로 별도 Storage 업로드는 필요 없습니다.
     }catch(err){ console.warn("공유 칸 채우기 실패:", err); }
@@ -5531,11 +5536,20 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     return e;
   }
   // 수정 시각도 비교하여 원가·메모 편집이 목록 정렬에 반영되게 합니다.
+  // Compare persisted data only. RTDB omits nulls and empty collections and may reorder keys.
+  function woComparable_(value){
+    if(value==null || typeof value!=="object")return value??null;
+    const result=Object.create(null);
+    for(const k of Object.keys(value).sort()){
+      const part=woComparable_(value[k]);
+      if(part!==null)result[k]=part;
+    }
+    return Object.keys(result).length?result:null;
+  }
   function woIndexSig_(e){
-    if(!e) return "";
-    const c = Object.assign({}, e);
-    // v112: content modification time is part of the visible list ordering.
-    return JSON.stringify(c);
+    if(!e)return "";
+    const {currentAssigneeName,...stored}=e;
+    return JSON.stringify(woComparable_(stored));
   }
 
   // 2026-08-13 추가: 원단 마스터 창고
@@ -6481,24 +6495,49 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   const ORDER_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwj_D_abLONQAP2H-GGzAPMytgXTyGMHi5zGfWi4SNz1jmvzfWlpmQebtng2c-Md2AcLw/exec";
 
   // ---------- 공장/디자이너 연락처 자동완성 ----------
-  let factoryContactsMap_ = {};
-  let designerContactsMap_ = {};
-  window.aiselContactsRequest_=window.aiselContactsRequest_||fetch(ORDER_WEBAPP_URL + "?type=contacts").then(res=>{if(!res.ok)throw Error("contacts unavailable");return res.json();}).catch(error=>{window.aiselContactsRequest_=null;throw error;});
-  window.aiselContactsRequest_
-    .then(data => {
-      (data.factory || []).forEach(c => { factoryContactsMap_[c.name] = c.phone; });
-      (data.designer || []).forEach(c => { designerContactsMap_[c.name] = c.phone; });
-    })
-    .catch(()=>{ /* 연락처 못 불러와도 나머지 기능엔 지장 없음 */ });
-
-  $("#factory").addEventListener("blur", () => {
-    const name = $("#factory").value.trim();
-    const phoneField = $("#factoryPhone");
-    if(name && !phoneField.value.trim() && factoryContactsMap_[name]){
-      phoneField.value = factoryContactsMap_[name];
-      phoneField.dispatchEvent(new Event("input", { bubbles: true }));
+  // Contact hints only after an exact name is committed. Use permitted
+  // records only, no directory preload and no cross-account cache.
+  const partnerFlights_=new Map();
+  const partnerEpochs_=new WeakMap();
+  async function fillPartnerPhone_(field,phoneId){
+    const input=document.getElementById(field),out=document.getElementById(phoneId);
+    const name=input?.value.trim(),code=currentCode,ref=woRef,epoch=accessIndexEpoch_;
+    const user=window.AiselAccess.session,uid=user?.uid;
+    if(!name||!out||out.value.trim()||loading||isEditorComposing_()||!uid||!user.active||!window.AiselAccess.allowed('editor'))return;
+    const turn=(partnerEpochs_.get(input)||0)+1;
+    partnerEpochs_.set(input,turn);
+    const valid=()=>epoch===accessIndexEpoch_&&uid===window.AiselAccess.session?.uid&&window.AiselAccess.allowed('editor')&&
+      currentCode===code&&woRef===ref&&!loading&&isViewVisible_('editorView')&&partnerEpochs_.get(input)===turn&&
+      !isEditorComposing_()&&input.value.trim()===name&&!out.value.trim()&&document.activeElement!==out;
+    const matches=Object.entries(allWorkOrders||{}).filter(([k,v])=>k!==code&&String((field==='fabricSupplier'?v.fabricSupplierField:v[field])||'').trim()===name)
+      .sort((a,b)=>Number(b[1].updatedAt||0)-Number(a[1].updatedAt||0)).slice(0,2);
+    const key=JSON.stringify([epoch,uid,field,name,matches.map(([k,v])=>[k,v.updatedAt])]);
+    let task=partnerFlights_.get(key);
+    if(!task){
+      task=(async()=>{
+        const found=new Map();
+        for(const [k,v] of matches){
+          if(epoch!==accessIndexEpoch_||!allWorkOrders[k])return null;
+          const source=woRoot.child(k);
+          const phone=String((await source.child(phoneId).once('value')).val()||'').trim();
+          const digits=phone.replace(/\D/g,'');
+          if(!/^[+\d()\s-]+$/.test(phone)||digits.length<8||digits.length>15)continue;
+          const actual=String((await source.child(field).once('value')).val()||'').trim();
+          if(name===actual&&allWorkOrders[k]?.updatedAt===v.updatedAt)found.set(digits,{k,phone});
+        }
+        return found.size===1?[...found.values()][0]:null;
+      })().catch(()=>null).finally(()=>partnerFlights_.delete(key));
+      partnerFlights_.set(key,task);
     }
-  });
+    const hint=await task;
+    if(!valid())return;
+    if(hint&&allWorkOrders[hint.k]){
+      out.value=hint.phone;out.dispatchEvent(new Event("input",{bubbles:true}));
+    }else if(matches.length){
+      out.placeholder='연락처 직접 입력';
+    }
+  }
+  $("#factory").addEventListener("blur",()=>fillPartnerPhone_("factory","factoryPhone"));
 
   $("#designer").addEventListener("blur", () => {
     const code = currentCode;
@@ -9506,8 +9545,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const phones = [...new Set(Object.values(designerListCache_ || {})
       .filter(contact=>contact && String(contact.name || "").trim() === name)
       .map(contact=>String(contact.phone || "").trim()).filter(Boolean))];
-    const phone = phones.length === 1 ? phones[0]
-      : phones.length === 0 ? designerContactsMap_[name] : "";
+    if(!phones.length){void fillPartnerPhone_("designer","phone");return;}
+    const phone = phones.length === 1 ? phones[0] : "";
     if(!phone) return;
     phoneField.value = phone;
     phoneField.dispatchEvent(new Event("input", {bubbles:true}));
@@ -12966,7 +13005,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     }, 250);
   }
   let accessIndexFlight_=null,accessIndexEpoch_=0,accessIndexScope_=null,assignmentRefreshedAt_=0,liveIndexDelivered_=false;
-  async function refreshAssignedIndex_(){
+  // Owner visibility comes from the authenticated live index. No owner-side
+  // per-product permission fanout. Staff still use their scoped roster and
+  // assignment subscriptions, including removal on handover.
+  let ownerIndexTimer_=0;
+  async function refreshAssignedIndex_(fallback=false){
+    if(window.AiselAccess.isOwner&&(liveIndexDelivered_||fallback!==true))return;
     if(!window.AiselAccess.session||(!window.AiselAccess.ownOnly&&!window.AiselAccess.isOwner)||document.hidden)return;
     if(!window.AiselAccess.ownOnly&&Date.now()-assignmentRefreshedAt_<300000)return;
     if(accessIndexFlight_)return accessIndexFlight_;
@@ -13006,16 +13050,43 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       if(hadRecord){document.activeElement?.blur?.();applyState({});editorContentBaseline_=lastSavedState_=null;}
       document.getElementById('editorView').style.display='none';
     }
-    if(session?.permissions?.ownOnly||session?.role==='owner')refreshAssignedIndex_();
+    clearTimeout(ownerIndexTimer_);
+    if(session?.permissions?.ownOnly)refreshAssignedIndex_();
+    else if(session?.role==='owner'){
+      const uid=session.uid,epoch=accessIndexEpoch_;
+      ownerIndexTimer_=setTimeout(()=>{
+        if(!liveIndexDelivered_&&epoch===accessIndexEpoch_&&window.AiselAccess.session?.uid===uid)void refreshAssignedIndex_(true);
+      },15000);
+    }
   });
   // Reset the account scope before attaching Firebase: a cached value may be
   // delivered synchronously by on(). Never erase that freshly delivered index.
   // A verified owner API result seeds a still-undelivered index only; subsequent
   // live snapshots (including an empty one) always remain authoritative.
   window.AiselAccess.watchLegacy(woIndexRoot,"value",snapshot=>{
-    liveIndexDelivered_=true;acceptAuthorizedWorkorderIndex_(snapshot);
+    clearTimeout(ownerIndexTimer_);liveIndexDelivered_=true;acceptAuthorizedWorkorderIndex_(snapshot);
+    attachShareMaintenance_();
   },()=>{liveIndexDelivered_=false;dropShareSnapshot_();});
-  window.AiselAccess.watchLegacy(woShareRoot,"value",receiveShareSnapshot_,dropShareSnapshot_);
+  // Shared logistics records contain the same thumbnails as the list.
+  // Reuse a successful check for an unchanged authorized index for up to a day.
+  // Store only a change stamp, never rows, photos or permission decisions.
+  function shareStamp_(){
+    const api=window.AiselSheetBridge,user=window.AiselAccess.session;
+    if(!api?.signature||!user?.uid||!user.active||!window.AiselAccess.isOwner||!liveIndexDelivered_)return '';
+    const day=Math.floor((Date.now()+32400000)/86400000);
+    return api.signature(JSON.stringify([user.uid,user.revision,user.credentialVersion,day,authorizedIndexRecords_,Object.keys(authorizedIndexRecords_).filter(k=>shareKeeps_(authorizedIndexRecords_[k]))]));
+  }
+  function attachShareMaintenance_(){
+    if(shareHandler_||!liveIndexDelivered_||window.AiselAccess.ownOnly)return;
+    const stamp=shareStamp_();
+    try{if(stamp&&localStorage.getItem('aisel.shareChecked.v1')===stamp)return;}catch{}
+    const epoch=accessIndexEpoch_,uid=window.AiselAccess.session?.uid;
+    const handler=shareHandler_=snapshot=>{
+      if(handler!==shareHandler_||epoch!==accessIndexEpoch_||uid!==window.AiselAccess.session?.uid||!liveIndexDelivered_||window.AiselAccess.ownOnly)return;
+      receiveShareSnapshot_(snapshot);
+    };
+    woShareRoot.on('value',handler,()=>{if(handler===shareHandler_)dropShareSnapshot_()});
+  }
   // The open document already receives live edits. Poll only its assignment
   // while editing; reload the list on return, changes, or a failed check.
   let editorAccessFlight_ = null;
@@ -13977,7 +14048,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(mobileUnifiedReady_)renderHeaderNames_();
     renderNameReview_();
   }
-  async function changeReviewedName_(action,value){
+  async function changeReviewedName_(action,value,guard){
       if(loading||!woRef||!currentCode||statusChanging_)throw Error('작업지시서를 불러온 뒤 다시 눌러주세요.');
       if(!await waitForEditorComposition_())throw Error('한글 입력을 마쳐주세요.');
       const code=currentCode,ref=woRef,actor=nameActor_();
@@ -13985,6 +14056,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       if(await save()===false||(await Promise.all([...pendingSaveWrites_])).includes(false))throw Error('현재 내용 저장을 먼저 확인해주세요.');
       if(code!==currentCode||ref!==woRef)throw Error('작업지시서가 바뀌었습니다.');
       const expected=JSON.parse(JSON.stringify(lastSavedState_||{})),at=Date.now();
+      if(guard&&!guard(expected))throw Error('제품이나 품명이 변경됐습니다. 다시 확인해 주세요.');
       const patch=window.AiselNames.change(expected,action,value,actor,at);
       if(!patch)return;
       const result=await ref.transaction(current=>{
@@ -13993,6 +14065,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       },undefined,false);
       if(!result.committed)throw Error('다른 곳에서 이름이 변경됐습니다. 최신 이름을 확인해주세요.');
       const saved=result.snapshot.val();
+      if(saved)delete saved.fittingNotesV1;
       if(code===currentCode&&ref===woRef){applyState(saved);renderNameReview_();}
       if(await writeIndexIfChanged_(code,saved)===false)throw Error('이름은 저장됐습니다. 목록 반영을 다시 확인해주세요.');
       window.dispatchEvent(new CustomEvent('aisel-access-workorders-changed'));
@@ -14432,7 +14505,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   }
   window.AiselAgendaRows=()=>Object.entries(allWorkOrders).filter(([,item])=>item.designMeetingPlanned===true)
     .map(([code,item])=>({code,name:item.pumMyeong||code,designer:item.designer||''}));
-  window.AiselEditorAdapter={baseCost:baseCostSheet_,canAmendOrder:canAmendOrder_,amendOrder:amendOrder_,preparePdf:prepareWorkorderPdf_,openQuantities:openOrderSizePanel_,resetQuantity:sequence=>{
+  window.AiselEditorAdapter={editFitName:changeReviewedName_,baseCost:baseCostSheet_,canAmendOrder:canAmendOrder_,amendOrder:amendOrder_,preparePdf:prepareWorkorderPdf_,openQuantities:openOrderSizePanel_,resetQuantity:sequence=>{
     if(orderQuantityDraft_().reorderSequence!==sequence){
       orderQuantityDrafts_.delete(currentCode);orderQuantityDraft_().reorderSequence=sequence;
     }
@@ -16845,21 +16918,8 @@ renderTable();
 const FABRIC_SAVE_URL = "https://script.google.com/macros/s/AKfycbwj_D_abLONQAP2H-GGzAPMytgXTyGMHi5zGfWi4SNz1jmvzfWlpmQebtng2c-Md2AcLw/exec";
 
 // ---------- 원단처 연락처 자동완성 ----------
-let fabricContactsMap_ = {};
-(window.aiselContactsRequest_||(window.aiselContactsRequest_=fetch(FABRIC_SAVE_URL + "?type=contacts").then(res=>{if(!res.ok)throw Error("contacts unavailable");return res.json();}).catch(error=>{window.aiselContactsRequest_=null;throw error;})))
-  .then(data => {
-    (data.fabric || []).forEach(c => { fabricContactsMap_[c.name] = c.phone; });
-  })
-  .catch(()=>{ /* 연락처 못 불러와도 나머지 기능엔 지장 없음 */ });
-
 if($("fabricSupplier")){
-  $("fabricSupplier").addEventListener("blur", () => {
-    const name = $("fabricSupplier").value.trim();
-    const phoneField = $("fabricSupplierPhone");
-    if(name && phoneField && !phoneField.value.trim() && fabricContactsMap_[name]){
-      phoneField.value = fabricContactsMap_[name];
-    }
-  });
+  $("fabricSupplier").addEventListener("blur",()=>fillPartnerPhone_("fabricSupplier","fabricSupplierPhone"));
 }
 
 const FABRIC_VISION_PROMPT = `당신은 원단 라벨 사진에서 정보를 정확히 읽어내는 어시스턴트입니다.
@@ -19395,7 +19455,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=sale-cover-261210g"></script>
 <script src="aisel-editor-enhancements.js?v=designer-entry-261223m"></script>
-<script defer src="workorder-meeting-agenda.js?v=fit-261224b"></script>
+<script defer src="workorder-meeting-agenda.js?v=fit-261224c"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

@@ -413,11 +413,26 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 @container screenbox (max-width:355px){#notes .memoHead{gap:4px}#notes .memoHead #textMode{font-size:11px}}
 
 
-#names svg,#mode,#directOrder,#sizeView,#journalLink{display:none!important}#names:disabled{opacity:1;cursor:default;color:inherit}#leaveFit{height:42px;min-width:48px;font-size:14px}#orderView{white-space:nowrap}.device header{position:sticky;top:0;background:white;z-index:25;gap:10px}#notes #feed{font-size:13px}#notes #memoBox{scroll-margin:20px}.device main{padding-bottom:42px}
+#mode,#directOrder,#sizeView,#journalLink{display:none!important}#names:disabled{opacity:1;cursor:default;color:inherit}#leaveFit{height:42px;min-width:48px;font-size:14px}#orderView{white-space:nowrap}.device header{position:sticky;top:0;background:white;z-index:25;gap:10px}#notes #feed{font-size:13px}#notes #memoBox{scroll-margin:20px}.device main{padding-bottom:42px}
+
+#fitHome{font:300 21px/1.1 system-ui;letter-spacing:.1em;min-height:44px;color:#332c26}
+#fitMeeting{color:#493c32;font-size:13px;min-height:44px;white-space:nowrap}
+.device header .line{gap:14px}
+#names{min-height:40px;max-width:100%;text-align:left;white-space:normal;cursor:pointer}
+#names svg{width:16px;height:16px;vertical-align:middle;stroke:#65584e;fill:none;stroke-width:1.5;margin-left:6px}
+#fitRename:not([hidden]){display:flex;align-items:center;gap:6px;max-width:100%}
+#fitRename input{min-width:0;width:min(38vw,300px);height:41px;border-bottom:1px solid #544539;font:500 16px/1.35 system-ui;background:white}
+#fitRename button{font-size:13px;min-height:42px;min-width:40px;white-space:nowrap}
+#fitNameSave{color:#392d24;font-weight:650}#fitNameCancel{color:#766d68}
+#fitNameResult:not(:empty){display:block;font:400 12px/1.45 system-ui;color:#61493a;padding-top:5px}
+.garmentTitle:has(#fitRename:not([hidden])) #browse{display:none}
+.garmentTitle h1:has(#fitRename:not([hidden])){width:100%;flex:1;min-width:0}
+#fitRename input{flex:1}#fitRename[hidden],#names[hidden],#fitMeeting[hidden]{display:none!important}
+@container screenbox (max-width:405px){.device header .line{gap:8px}.device header{gap:5px;padding-inline:4%}#fitHome{font-size:18px}#fitMeeting,.device header #orderView,#leaveFit{font-size:12px;padding:0 3px}#leaveFit{min-width:38px}}
 </style></head>
 <body hidden><div class="device">
-<header><div class="line"><span class="logo">AISEL</span></div><button id="orderView" aria-label="피팅 기록">기록</button><button id="sizeView" hidden></button><button id="leaveFit">닫기</button></header>
-<main><div class="line garmentTitle"><h1><button class="nameOpen" id="names" disabled><span id="title"></span><svg viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></svg></button><span class="code"></span></h1><button id="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>도식 참고</button></div>
+<header><div class="line"><button type="button" id="fitHome" class="logo" aria-label="AISEL 시작 화면">AISEL</button><button id="fitMeeting" type="button" hidden>디자인 회의</button></div><button id="orderView" aria-label="피팅 기록">기록</button><button id="sizeView" hidden></button><button id="leaveFit">닫기</button></header>
+<main><div class="line garmentTitle"><h1><button class="nameOpen" id="names" aria-label="품명 수정"><span id="title"></span><svg viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></svg></button><div id="fitRename" hidden><input type="text" id="fitProductName" aria-label="품명" maxlength="180" autocomplete="off" placeholder="품명 입력"><button type="button" id="fitNameCancel" aria-label="품명 수정 취소">취소</button><button type="button" id="fitNameSave">저장</button></div><span class="code"></span><small id="fitNameResult" role="status"></small></h1><button id="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>도식 참고</button></div>
 <figure>
 <div class="line"><span class="figtitle">Fitting notes</span><div class="choose"><button aria-pressed="true">앞면</button><button aria-pressed="false">뒷면</button></div></div>
 <div id="canvasArea">
@@ -1719,10 +1734,10 @@ function resetForCode(code){
  document.querySelectorAll('.choose button').forEach((b,i)=>b.setAttribute('aria-pressed',!i))
 }
 const hasDraft=()=>!!(draft.value.trim()||stateId()!==lastId||files.length);
-let dirtyFlag=false,seq=0;
+let dirtyFlag=false,seq=0,renaming=false,nameBusy=false;
 const waits=new Map();
 function queueDraft(){
- const dirty=hasDraft()||adjusting||attaching||saving;
+ const dirty=hasDraft()||adjusting||attaching||saving||renaming||nameBusy;
  if(dirty!==dirtyFlag){dirtyFlag=dirty;port.postMessage({type:'dirty',dirty})}
 }
 function requestSave(type,args){
@@ -1736,7 +1751,55 @@ port.onmessage=({data:r})=>{
  const req=waits.get(r.n);if(!req)return;waits.delete(r.n);
  if(r.error)req.reject(Error(r.error));else req.resolve(r.value)
 };
+const renameBox=$('fitRename'),nameField=$('fitProductName'),nameStatus=$('fitNameResult');
+function cancelName(){
+ if(nameBusy)return;
+ renaming=false;renameBox.hidden=true;$('names').hidden=false;nameStatus.textContent='';
+ queueDraft();
+}
+$('names').onclick=()=>{
+ if(saving||nameBusy||adjusting)return;
+ endSpeech();renaming=true;renameBox.hidden=false;$('names').hidden=true;
+ nameField.value=config.editName??config.name;
+ nameStatus.textContent=config.requestOnly?'확정된 품명은 변경 요청으로 저장됩니다.':'';
+ $('fitNameSave').textContent=config.requestOnly?'변경 요청':'저장';
+ nameField.focus();nameField.select();queueDraft()
+};
+$('fitNameCancel').onclick=cancelName;
+async function rename(){
+ if(!renaming||nameBusy||saving)return;
+ const next=nameField.value.trim();
+ if(!next){nameStatus.textContent='품명을 입력해 주세요.';nameField.focus();return}
+ if(next===(config.editName??config.name)){cancelName();return}
+ nameBusy=true;nameField.disabled=true;$('fitNameSave').disabled=true;nameStatus.textContent='저장 중…';queueDraft();
+ try{
+   const result=await requestSave('rename',{name:next,original:config.editName??config.name});
+   nameBusy=false;
+   config.editName=result.name;
+   config.name=temporary=finalName=result.name||activeCode;
+   initial.temporary=initial.finalName=config.name;
+   byCode.set(activeCode,config.name);$('title').textContent=config.name;
+   config.requestOnly=result.requestOnly;
+   cancelName();nameStatus.textContent=result.requested?'품명 변경 요청 저장됨':'품명 저장됨'
+ }catch{ nameStatus.textContent='품명을 저장하지 못했어요. 작업지시서의 최신 품명을 확인해 주세요.' }
+ finally{nameBusy=false;nameField.disabled=false;$('fitNameSave').disabled=false;queueDraft()}
+}
+$('fitNameSave').onclick=rename;
+nameField.onkeydown=e=>{
+ if(e.isComposing||e.keyCode===229)return;
+ if(e.key==='Enter'){e.preventDefault();e.stopPropagation();rename()}
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelName()}
+};
+function moveTo(target){
+ if(saving||attaching||nameBusy)return;
+ if(renaming||hasDraft()||adjusting){$('feed').textContent='작성 중인 내용을 먼저 저장해 주세요.';if(renaming)nameField.focus();else $('memoBox').scrollIntoView({block:'nearest'});return}
+ endSpeech();port.postMessage({type:'navigate',target,code:activeCode})
+}
+$('fitHome').onclick=()=>moveTo('home');
+if(config.meeting){$('fitMeeting').hidden=false;$('fitMeeting').textContent=config.meeting;$('fitMeeting').onclick=()=>moveTo('meeting')}
 function requestClose(){
+ if(nameBusy)return;
+ if(renaming){cancelName();return}
  if(saving||attaching){$('feed').textContent='저장이나 첨부가 끝난 뒤 닫아 주세요.';return}
  endSpeech();port.postMessage({type:'close',dirty:hasDraft()||adjusting})
 }
