@@ -1626,7 +1626,7 @@ function handleDraft(){
 function update(){
  fitDraft();$('internal').disabled=loading||adjusting||saving||attaching||!byCode.has(activeCode)||(!files.length&&!draft.value.trim()&&stateId()===lastId);
  showFiles();
- $('feed').textContent=storageWarning;positionFit();$('orderView').textContent='피팅 기록'+(journalEntries.length?' '+journalEntries.length:'');queueDraft();
+ if(storageWarning.startsWith('저장 완료')&&hasDraft())storageWarning='';$('feed').textContent=storageWarning;positionFit();$('orderView').textContent='피팅 기록'+(journalEntries.length?' '+journalEntries.length:'');queueDraft();
 }
 function stateId(){return JSON.stringify([look,color,sourceCode,references.map(photo=>photo?.id||null),[false,true].map(b=>pens.get(penKey(look,b))||null)])}
 draft.oninput=handleDraft;
@@ -1736,19 +1736,26 @@ function resetForCode(code){
 const hasDraft=()=>!!(draft.value.trim()||stateId()!==lastId||files.length);
 let dirtyFlag=false,seq=0,renaming=false,nameBusy=false;
 const waits=new Map();
+let retryFit=null;
+function showSaveStatus(text){
+ const feed=$('feed');feed.textContent=text;
+ if(text)feed.scrollIntoView?.({block:'nearest'})
+}
 function queueDraft(){
  const dirty=hasDraft()||adjusting||attaching||saving||renaming||nameBusy;
  if(dirty!==dirtyFlag){dirtyFlag=dirty;port.postMessage({type:'dirty',dirty})}
 }
 function requestSave(type,args){
  return new Promise((resolve,reject)=>{
-  const n=++seq;waits.set(n,{resolve,reject});
+  const n=++seq;
+  const timer=setTimeout(()=>{if(waits.delete(n))reject(Error('pending'))},15000);
+  waits.set(n,{resolve,reject,timer});
   port.postMessage({type,n,code:activeCode,...args})
  })
 }
 port.onmessage=({data:r})=>{
  if(r.type==='close'){requestClose();return}
- const req=waits.get(r.n);if(!req)return;waits.delete(r.n);
+ const req=waits.get(r.n);if(!req)return;waits.delete(r.n);clearTimeout(req.timer);
  if(r.error)req.reject(Error(r.error));else req.resolve(r.value)
 };
 const renameBox=$('fitRename'),nameField=$('fitProductName'),nameStatus=$('fitNameResult');
@@ -1801,7 +1808,7 @@ function requestClose(){
  if(nameBusy)return;
  if(renaming){cancelName();return}
  if(saving||attaching){$('feed').textContent='저장이나 첨부가 끝난 뒤 닫아 주세요.';return}
- endSpeech();port.postMessage({type:'close',dirty:hasDraft()||adjusting})
+ endSpeech();port.postMessage({type:'close',dirty:hasDraft()||adjusting,retryId:retryFit?.id})
 }
 $('leaveFit').onclick=requestClose;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();requestClose()}});
@@ -1811,7 +1818,9 @@ async function commit(e){
  const docs=await Promise.all(e.files.map(async f=>({name:f.name,url:await asUrl(f)})));
  const ink=d.ink.filter(([k])=>[false,true].some(b=>penKey(d.look,b)===k));
  const payload={raw:e.raw,heading:e.heading,fit:e.fit,source:d.sourceCode,look:d.look,color:d.color,part:d.part,back:d.back,photos:d.photos,ink,docs};
- const body=JSON.stringify(payload);
+ const body=retryFit?.restored&&retryFit.raw===e.raw&&retryFit.state===stateId()&&e.files.length===retryFit.files.length&&e.files.every((file,i)=>file===retryFit.files[i])?retryFit.body:JSON.stringify(payload);
+ if(retryFit&&retryFit.body===body)e.id=retryFit.id;
+ retryFit={id:e.id,body};
  const result=await requestSave('save',{body,id:e.id});
  e.at=result.at;e.day=kstDate(e.at);e.time=kstTime(e.at);e.mine=true;
 }
@@ -1890,13 +1899,13 @@ async function record(){
  const sides=[false,true].map(rev=>sheetSvg(look,rev,color[1]));
  const text=['AISEL · '+name+' / '+code+(sourceCode?' · 참고 '+sourceCode+' '+byCode.get(sourceCode):''),day+' '+time+' · '+heading,raw].join('\n');
  const entry={id:crypto.randomUUID(),at,day,code,time,text,heading,fit,ref:sourceCode,raw,sides,art:sides[+back],base:cloneData(look),data:snapshotData(),files:files.slice()};
- saving=true;$('feed').textContent='저장 중…';$('internal').disabled=true;document.querySelector('main').inert=true;$('orderView').disabled=true;queueDraft();
+ saving=true;showSaveStatus('저장 중…');$('internal').disabled=true;document.querySelector('main').inert=true;$('orderView').disabled=true;queueDraft();
  try{
   const pendingWrite=commit(entry);if(pendingWrite)await pendingWrite;
- journalEntries.push(entry);files=[];cleanView();draft.value='';lastId=stateId();showHelp('');storageWarning='';
+ journalEntries.push(entry);files=[];cleanView();draft.value='';lastId=stateId();showHelp('');storageWarning='저장 완료 · 피팅 기록 '+journalEntries.length+'건';retryFit=null;
  }catch(err){
- storageWarning=err.message==='size'?'사진과 첨부 용량을 줄여 주세요.':err.message==='access'?'이 제품을 수정할 권한을 다시 확인해 주세요.':'저장 확인이 필요해요. 입력한 내용은 그대로 두었습니다.';
- }finally{document.querySelector('main').inert=false;$('orderView').disabled=false;saving=false;render()}
+ storageWarning=err.message==='pending'?'저장 확인이 늦어지고 있어요. 잠시 뒤 ↑를 다시 눌러 주세요.':err.message==='offline'?'연결이 끊겼어요. 연결 후 ↑를 다시 눌러 주세요.':err.message==='size'?'사진과 첨부 용량을 줄여 주세요.':err.message==='access'?'이 제품을 수정할 권한을 다시 확인해 주세요.':'저장 확인이 필요해요. 입력한 내용은 그대로 두었습니다.';
+ }finally{document.querySelector('main').inert=false;$('orderView').disabled=false;saving=false;render();showSaveStatus(storageWarning)}
 }
 $('internal').onclick=record;
 let composing=false;
@@ -1961,7 +1970,18 @@ for(const [id,r] of Object.entries(config.notes).sort((a,b)=>a[1].at-b[1].at)){
 }
 if(journalEntries.length)restoreState(journalEntries.at(-1).data);else resetForCode(activeCode);
 if(skipped)storageWarning='읽지 못한 기록 '+skipped+'건이 있어요. 기존 기록은 유지됩니다.';
+if(config.recovery&&!config.notes[config.recovery.id]){
+ const saved=snapshotData();
+ try{
+  const item=unpack(config.recovery.id,config.recovery);
+  files=item.files;draft.value=item.raw;
+  retryFit={...config.recovery,restored:true,state:stateId(),files:files.slice(),raw:item.raw};
+  storageWarning='저장 확인이 필요한 메모예요. ↑를 눌러 확인해 주세요.'
+ }catch{restoreState(saved);storageWarning='이전 메모를 불러오지 못했어요.'}
+}
 loading=false;render();port.postMessage({type:'ready'});
+if(config.showHistory)openJournal();
+else if(retryFit)showSaveStatus(storageWarning);
 
 
 

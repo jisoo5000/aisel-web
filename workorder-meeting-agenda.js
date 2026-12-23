@@ -1213,6 +1213,50 @@
     amEditor.before(bar);bar.append(amEditor,launch);
     const panel=document.createElement('dialog');panel.id='fitPanel';panel.className='noprint';panel.setAttribute('aria-label','피팅노트');document.body.append(panel);
     let current=null,template=null;
+    let historyCode=new URLSearchParams(window.AiselInitialLocation?.search||'').get('fitHistory');
+    const jobs=new Map();
+    const draftKey=c=>'aisel.fit.pending.v1:'+encodeURIComponent(c.uid)+':'+encodeURIComponent(c.code);
+    function recovery(c,notes){
+      const key=draftKey(c);
+      let pending=jobs.get(key)?.entry;
+      try{pending=pending||JSON.parse(sessionStorage.getItem(key)||'null')}catch{}
+      if(!pending)return null;
+      if(!/^[a-f0-9-]{36}$/i.test(pending.id)||typeof pending.body!=='string'||notes[pending.id]||!(Date.now()-pending.at<86400000)){
+        try{sessionStorage.removeItem(key)}catch{}return null
+      }
+      return pending
+    }
+    function stash(c,entry){
+      try{sessionStorage.setItem(draftKey(c),JSON.stringify(entry));return true}catch{return false}
+    }
+    function forget(c,id){
+      const key=draftKey(c);
+      try{if(JSON.parse(sessionStorage.getItem(key)||'null')?.id===id)sessionStorage.removeItem(key)}catch{}
+    }
+    function bounded(p,ms){
+      let timer;
+      return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('pending')),ms)})]).finally(()=>clearTimeout(timer))
+    }
+    async function submit(c,msg){
+      check(c);
+      const key=draftKey(c);
+      let job=jobs.get(key);
+      if(job){
+        if(msg.code!==c.code||msg.type!=='save'||msg.id!==job.entry.id||msg.body!==job.entry.body)throw Error('pending');
+      }else{
+        if(navigator.onLine===false)throw Error('offline');
+        if(msg.type!=='save')return bounded(mutate(c,msg),12000);
+        const entry={id:msg.id,body:msg.body,at:Date.now()};
+        job={entry,task:mutate(c,msg)};
+        jobs.set(key,job);
+        job.task.then(()=>forget(c,entry.id),()=>{}).finally(()=>{if(jobs.get(key)===job)jobs.delete(key)});
+      }
+      try{return await bounded(job.task,12000)}
+      catch(err){
+        if(err.message==='pending'&&matches(c)&&jobs.get(key)===job)stash(c,job.entry);
+        throw err
+      }
+    }
     function accessible(){
       return !!(allowed()&&liveUid()&&typeof currentCode==='string'&&currentCode&&woRef&&permittedCode(currentCode)&&!newOrderMode_&&isViewVisible_('editorView'));
     }
@@ -1224,7 +1268,10 @@
     }
     function refreshFit(){
       if(current&&!matches(current))dispose();
-      launch.hidden=!accessible()||(!current&&!canEdit())
+      launch.hidden=!accessible()||(!current&&!canEdit());
+      if(!current&&!launch.hidden&&historyCode&&historyCode===currentCode){
+        historyCode=null;void openFit(true)
+      }
     }
     function closeFit(){
       if(!current||!current.port)return dispose();
@@ -1234,6 +1281,8 @@
     window.addEventListener('aisel-workorder-detached',()=>{dispose();launch.hidden=true});
     window.addEventListener('aisel-workorder-loaded',()=>queueMicrotask(refreshFit));
     window.addEventListener('aisel-access-workorders-changed',refreshFit);
+    window.addEventListener('aisel-assigned-index-change',refreshFit);
+    window.addEventListener('aisel-order-index-ready',refreshFit);
     window.addEventListener('hashchange',()=>queueMicrotask(refreshFit));
     window.addEventListener('beforeunload',e=>{if(current?.dirty||current?.busy){e.preventDefault();e.returnValue=''}});
     window.AiselAccess.subscribe(refreshFit);
@@ -1269,7 +1318,7 @@
           if(previous?.uid!==c.uid||previous?.v!==1||!Number.isFinite(previous.at)||Date.now()-previous.at>300000)return;
           return null
         },undefined,false);
-        if(!result.committed)throw Error('changed');
+        if(!result.committed&&!(adding&&result.snapshot?.val()?.uid===c.uid&&result.snapshot.val().body===msg.body))throw Error('changed');
         if(!matches(c))throw Error('access');
         const value=result.snapshot.val();
         if(!adding){if(value!==null)throw Error('changed');return true}
@@ -1319,16 +1368,16 @@
       if(c!==current)return;
       dispose();window.alert('피팅노트를 열지 못했어요. 제품을 다시 열어 주세요.')
     }
-    async function openFit(){
+    async function openFit(showHistory=false){
       if(current)return;
       if(!accessible()||!canEdit()){window.alert('작업지시서를 불러온 뒤 다시 눌러 주세요.');return}
       const c=current={code:currentCode,uid:liveUid(),ref:woRef,busy:false,dirty:false};
       launch.disabled=true;launch.textContent='여는 중…';
       try{
-        const url=new URL('aisel-fitting-notes.html?v=261224c',document.baseURI);
+        const url=new URL('aisel-fitting-notes.html?v=261224d',document.baseURI);
         const [doc,rows]=await Promise.all([
           template||fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('screen');return r.text()}),
-          c.ref.child(field).once('value')
+          bounded(c.ref.child(field).once('value'),15000)
         ]);
         check(c);
         if(!doc.includes('aisel-fit-1'))throw Error('version');
@@ -1344,7 +1393,7 @@
             await navigateFit(c,msg.target);return
           }
           if(msg.type==='rename'){
-            try{const value=await renameFit(c,msg);if(matches(c))c.port.postMessage({n:msg.n,value})}
+            try{const value=await bounded(renameFit(c,msg),12000);if(matches(c))c.port.postMessage({n:msg.n,value})}
             catch{if(matches(c))c.port.postMessage({n:msg.n,error:'rename'})}
             return
           }
@@ -1352,7 +1401,11 @@
           if(msg.type==='failed')return failed(c);
           if(msg.type==='dirty'){c.dirty=!!msg.dirty;return}
           if(msg.type==='close'){
-            if(!c.busy&&(!msg.dirty||window.confirm('저장하지 않은 피팅 내용을 닫을까요?')))dispose();
+            const pending=jobs.get(draftKey(c))?.entry;
+            if(pending||c.busy){
+              const stored=pending&&pending.id===msg.retryId&&stash(c,pending);
+              if(window.confirm(stored?'저장 확인 중이에요. 이 탭에 보관한 메모는 다시 열어 확인할 수 있어요. 닫을까요?':'저장 결과가 아직 확인되지 않았어요. 추가로 수정한 내용은 사라질 수 있어요. 닫을까요?'))dispose();
+            }else if(!msg.dirty||window.confirm('저장하지 않은 피팅 내용을 닫을까요?'))dispose();
             return
           }
           if(msg.type==='review'){
@@ -1368,14 +1421,15 @@
           }
           if(!['save','undo'].includes(msg.type))return;
           try{
-            const value=await mutate(c,msg);
+            const value=await submit(c,msg);
             if(matches(c))c.port.postMessage({n:msg.n,value})
-          }catch(err){if(matches(c))c.port.postMessage({n:msg.n,error:['access','size'].includes(err.message)?err.message:'failed'})}
+          }catch(err){if(matches(c))c.port.postMessage({n:msg.n,error:['access','size','pending','offline'].includes(err.message)?err.message:'failed'})}
         };
         frame.onload=()=>{
           if(!matches(c))return;
           frame.onload=null;
-          frame.contentWindow.postMessage({type:'aisel-fit-1',items,code:c.code,name,...fitHeader(),notes:noteRows(rows.val(),c.uid)},'*',[channel.port2])
+          const notes=noteRows(rows.val(),c.uid);
+          frame.contentWindow.postMessage({type:'aisel-fit-1',items,code:c.code,name,...fitHeader(),notes,recovery:recovery(c,notes),showHistory:showHistory===true},'*',[channel.port2])
         };
         c.watch=setTimeout(()=>failed(c),16000);
         frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal()
