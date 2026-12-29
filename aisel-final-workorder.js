@@ -234,20 +234,13 @@
       if(!live()){close();return;}
       const target=frame.contentWindow;
       target.focus();
-      // Some embedded browsers skip beforeprint for an iframe. Record one
-      // request, never a claim that printing or saving the PDF succeeded.
-      let reported=false;
-      function report(){
-        if(reported)return;
-        try{
-          if(!uid||!printInfo?.code||!live()||uid!==root.AiselAccess?.session?.uid)return;
-          reported=true;
-          root.dispatchEvent(new CustomEvent('aisel-design-committed',{detail:{kind:'pdf',uid,...printInfo}}));
-        }catch{/* Activity reporting must never interrupt printing. */}
-      }
-      target.addEventListener('beforeprint',report,{once:true});
-      try{target.print();report();}
-      finally{target.removeEventListener('beforeprint',report);}
+      // A nested print dialog can suspend event listeners in the parent page.
+      // Notify the authorized activity handler after the browser releases it.
+      target.print();
+      try{
+        if(!uid||!printInfo?.code||!live()||uid!==root.AiselAccess?.session?.uid)return;
+        root.dispatchEvent(new CustomEvent('aisel-design-committed',{detail:{kind:'pdf',uid,...printInfo}}));
+      }catch{/* Activity reporting must never interrupt printing. */}
     }
     print.onclick=printSheet;
     try{
