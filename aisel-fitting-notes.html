@@ -1168,7 +1168,7 @@ function render(){
  $('paintToggle').style.setProperty('--swatch',color[1]);
  $('paintToggle').toggleAttribute('data-filled',paintHex(color)!=='none');
  $('paintToggle').title=color[0];
- pencilView();$('tone').textContent=color[0];const info=previewInfo();$('title').textContent=family?(look.type?shapes[look.type]:styles[look.style]):info.title;document.querySelectorAll('.garmentTitle .code,#titles .code').forEach(el=>el.textContent=family?'이 기기에만 저장':info.code+' · 팀 기록'+(sourceCode?' · 참고 '+sourceCode:''));$('browse').disabled=adjusting;
+ pencilView();$('tone').textContent=color[0];const info=previewInfo();$('title').textContent=family?(look.type?shapes[look.type]:styles[look.style]):info.title;document.querySelectorAll('.garmentTitle .code,#titles .code').forEach(el=>el.textContent=family?'원본은 이 기기에 저장 · 대표는 요약만 확인':info.code+' · 팀 기록'+(sourceCode?' · 참고 '+sourceCode:''));$('browse').disabled=adjusting;
 
  document.querySelectorAll('#inks button').forEach((b,i)=>b.setAttribute('aria-pressed',paintHex(inks[i])===paintHex(color)));
  update();
@@ -1818,7 +1818,9 @@ $('printRecord').onclick=async()=>{
  output.body.append(art)
  }
  const title=code+'_피팅노트_'+(day||kstDate(Date.now())).slice(2).replaceAll('-','')+'.html';
- downloadDoc(new File(['<!doctype html>',output.documentElement.outerHTML],title,{type:'text/html;charset=utf-8'}))
+ downloadDoc(new File(['<!doctype html>',output.documentElement.outerHTML],title,{type:'text/html;charset=utf-8'}));
+  const l=entries[0].data?.look||{};
+  port.postMessage({type:'export',code,count:entries.length,shape:{type:l.type,block:l.block,len:l.len,style:l.style}})
  }catch{$('copyFeedback').textContent='파일을 만들지 못했어요. 날짜를 선택해 다시 시도해 주세요.'}
  finally{$('printRecord').disabled=false}
 };
@@ -1975,7 +1977,7 @@ function handleDraft(){
 }
 function update(){
  displayBlocks();
- fitDraft();$('internal').disabled=loading||adjusting||saving||attaching||!byCode.has(activeCode)||(!files.length&&!draft.value.trim()&&stateId()===lastId);
+ fitDraft();$('internal').disabled=loading||adjusting||saving||attaching||!byCode.has(activeCode)||(!files.length&&!draft.value.trim()&&stateId()===lastId&&!(family&&journalEntries.length===0));
  showFiles();
  if(storageWarning.startsWith('저장 완료')&&hasDraft())storageWarning='';$('feed').textContent=storageWarning;positionFit();$('orderView').textContent=(family?'도식 기록':'피팅 기록')+(journalEntries.length?' '+journalEntries.length:'');queueDraft();
 }
@@ -2350,7 +2352,7 @@ draft.addEventListener('compositionstart',()=>composing=true);
 draft.addEventListener('compositionend',()=>composing=false);
 draft.addEventListener('keydown',e=>{
  if(e.key!=='Enter'||e.shiftKey||e.altKey||e.isComposing||composing||e.keyCode===229)return;
- e.preventDefault();if(!e.repeat&&!$('internal').disabled)record().then(()=>draft.focus({preventScroll:true}))
+ e.preventDefault();if(!e.repeat&&!$('internal').disabled&&(!family||hasDraft()))record().then(()=>draft.focus({preventScroll:true}))
 });
 
 
@@ -2407,7 +2409,7 @@ if(family){
  $('orderView').setAttribute('aria-label','도식 기록');$('journalTitle').textContent='도식 기록';
  $('chooseTitle').textContent=family+' 도식 고르기';
  $('internal').setAttribute('aria-label','이 기기에 도식과 메모 저장');
- $('internal').title='이 기기에 저장 (Enter)';
+ $('internal').title='품번 없이 도식 저장';
 }
 const initial={look:{...look},temporary,finalName};
 resetForCode(activeCode);

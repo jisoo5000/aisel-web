@@ -7359,6 +7359,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
         return;
       }
       document.body.classList.remove("factory-print-mode");
+      try{window.dispatchEvent(new CustomEvent("aisel-design-committed",{detail:{kind:"pdf",uid:window.AiselAccess?.session?.uid,code,name:pumInput.value||code}}))}catch{}
       window.print();
     }catch(err){
       if(stillOpen())registrationNotice_(err.message || "저장 상태를 확인한 뒤 다시 눌러주세요.", false);
@@ -8629,7 +8630,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     while(state.sentSnapshots.length>16&&!state.pending.has(state.sentSnapshots[0].id))state.sentSnapshots.shift();
     let originalWritten=false;
     const pendingNotice=setTimeout(()=>{if(state.pending.has(id)&&state.latest===id){state.waiting=true;if(draftContext){draftContext.delayed=true;renderDraft_(draftContext);}renderEditorSaveState_(state);}},12000);
-    const creating=newOrderMode_&&!editorContentBaseline_;
+    const creating=newOrderMode_&&!editorContentBaseline_,designWriterUid=window.AiselAccess?.session?.uid;
     const originalDraft=creating&&typeof formDraft_!=='undefined'&&formDraft_&&formDraft_.uid===window.AiselAccess?.session?.uid?formDraft_:null;
     if(originalDraft)st.unnumberedDraftId=originalDraft.id;
     const draftLink=originalDraft?persistFormDraft_(true,targetCode):null;
@@ -8663,6 +8664,9 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       }
     }).then(async()=>{
       originalWritten=true;
+      if((creating||contentChanged)&&!patch.meetingJournal&&designWriterUid){
+        try{window.dispatchEvent(new CustomEvent('aisel-design-committed',{detail:{kind:'sheet',uid:designWriterUid,code:targetCode,name:st.pumMyeong||targetCode}}))}catch{}
+      }
       if(originalDraft){
         if(formDraft_===originalDraft)formDraft_=null;
         void originalDraft.chain.then(ok=>ok&&AiselUnnumberedStorage.change(originalDraft,null,'',true)).then(refreshUnnumberedList_).catch(()=>{});
@@ -19605,7 +19609,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=one-page-261229b"></script>
 <script src="aisel-editor-enhancements.js?v=designer-entry-261223m"></script>
-<script defer src="workorder-meeting-agenda.js?v=ledger-261229g"></script>
+<script defer src="workorder-meeting-agenda.js?v=team-261229h"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
