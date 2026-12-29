@@ -393,9 +393,14 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 #journal #directOrder{color:#423a33;background:#f4f2ef}
 #journal #fileLink[hidden]{display:none}
 #journal #fileLink{display:grid;gap:6px;margin:12px 0 0;font-size:12px;line-height:1.5;color:#584941;min-width:0}
-#journal #fileTarget{box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:42px;padding:0 10px;font:inherit;font-size:14px;text-overflow:ellipsis;border:1px solid #d5cec8;border-radius:6px;background:white;color:#302923}
+#journal #fileControls{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#journal #fileSearch[hidden]{display:none}
+#journal #fileSearch{flex:1 1 154px}
+#journal #fileTarget{flex:2 1 228px}
+#journal :is(#fileSearch,#fileTarget){box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:42px;padding:0 10px;font:inherit;font-size:14px;text-overflow:ellipsis;border:1px solid #d5cec8;border-radius:6px;background:white;color:#302923}
 #journal #fileHint{font-size:12px;color:#6a5b54;overflow-wrap:anywhere}
-#journal #fileTarget:focus-visible{outline:2px solid #675347;outline-offset:1px}
+@media (max-width:600px){#journal :is(#fileSearch,#fileTarget){font-size:16px}}
+#journal :is(#fileSearch,#fileTarget):focus-visible{outline:2px solid #675347;outline-offset:1px}
 #printRecord{padding:10px 0;font-size:13px;color:#423832}#journalRows .docFile{margin:3px 4px 3px 0;cursor:pointer}
 #log .entry{cursor:pointer}
 #journalRows .noRows{font-size:14px;color:#79716a;margin:25px 0}
@@ -591,7 +596,8 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 <h3 id="journalName"></h3><small id="journalCode"></small><div class="dateBar"><label for="datePick">피팅노트</label><select id="datePick" aria-label="회의 날짜"></select></div>
 <div id="journalRows"></div>
 <div id="fileLink" hidden><label for="fileTarget">파일에 표시할 상품 또는 회의</label>
-<select id="fileTarget" aria-describedby="fileHint"><option value="">상품 또는 저장한 회의 선택</option></select>
+<div id="fileControls"><input type="search" id="fileSearch" aria-label="파일 연결 상품명 또는 품번 검색" placeholder="상품명 · 품번 검색" autocomplete="off" maxlength="80" hidden>
+<select id="fileTarget" aria-describedby="fileHint"><option value="">상품 또는 저장한 회의 선택</option></select></div>
 <span id="fileHint" role="status"></span></div><button id="printRecord" hidden>선택한 기록 파일로 저장 ↓</button><div class="rowActions"><button id="copyProduct">이 제품 전체 복사</button><a id="directOrder" target="_blank" rel="noopener noreferrer">운영 원본 열기 ↗</a></div>
 <p id="copyFeedback" role="status"></p><textarea aria-label="이 제품 기록 복사본" id="productCopy" readonly hidden></textarea>
 </dialog>
@@ -1764,9 +1770,23 @@ $('docsInput').onchange=async ev=>{
 function downloadDoc(f){
  const url=URL.createObjectURL(f),anchor=node('a');anchor.href=url;anchor.download=f.name;document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
-const fileTarget=$('fileTarget');
+const fileTarget=$('fileTarget'),fileSearch=$('fileSearch');
+function filterFileChoices(){
+ const key=s=>s.toLowerCase().replace(/[\s·_-]+/g,'');
+ const term=key(fileSearch.value),all=config.fileChoices||[];
+ const list=term?all.filter(v=>key(v.label).includes(term)):all;
+ const options=document.createDocumentFragment();
+ options.append(new Option(term?(list.length?'검색 결과 '+list.length+'개 · 선택':'검색 결과 없음'):'상품 또는 저장한 회의 선택',''));
+ for(const item of list)options.append(new Option(item.label,item.key));
+ fileTarget.replaceChildren(options);
+ // A partial match never approves a file on its own.
+ fileTarget.value='';
+ $('fileHint').textContent=term?(list.length?'연결할 항목을 선택해 주세요.':'다른 상품명이나 품번으로 검색해 주세요.'):'도식 저장은 연결 없이도 할 수 있어요.';
+ $('copyFeedback').textContent='';
+}
 if(family){
- for(const item of config.fileChoices||[])fileTarget.add(new Option(item.label,item.key));
+ fileSearch.hidden=(config.fileChoices||[]).length<2;
+ fileSearch.oninput=filterFileChoices;
  fileTarget.onchange=()=>{$('fileHint').textContent='';$('copyFeedback').textContent=''};
 }
 function openJournal(day=''){
@@ -1787,7 +1807,7 @@ function showJournal(){
  $('printRecord').hidden=!entries.length||embeddedPreview;
  $('fileLink').hidden=!family||$('printRecord').hidden;
  if(family){
-   fileTarget.value='';
+   fileSearch.value='';filterFileChoices();
    $('fileHint').textContent=fileTarget.options.length>1?'도식 저장은 연결 없이도 할 수 있어요.':'회의 메모를 저장하거나 담당 상품을 열면 파일로 저장할 수 있어요.';
  }
  if(!entries.length)rows.append(node('p',family?'이 기기에 저장한 도식이 없어요.':'이 제품에 저장한 피팅노트가 없어요.','noRows'));
@@ -1822,6 +1842,7 @@ $('printRecord').onclick=async()=>{
  if(!entries.length)return;
  const key=fileTarget.value;
  if(family&&!key){
+   if(fileSearch.value&&fileTarget.options.length===1){$('fileHint').textContent='다른 상품명이나 품번으로 검색해 주세요.';fileSearch.focus();return}
    $('fileHint').textContent=fileTarget.options.length>1?'파일에 표시할 상품 또는 회의를 선택해 주세요.':'선택한 날짜에 회의 메모를 먼저 저장하거나 담당 상품을 열어 주세요.';
    fileTarget.focus();return
  }
@@ -1830,7 +1851,7 @@ $('printRecord').onclick=async()=>{
  const css=node('style','body{max-width:730px;margin:40px auto;padding:0 20px;color:#281f1b;font:15px/1.65 sans-serif}h1{font-size:23px}article{break-inside:avoid;border-top:1px solid #ddd;padding:14px 0 25px}div{display:flex;background:#f5f4f1}img{width:50%;max-height:290px;object-fit:contain}p,h1{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#685e54}a{display:block;color:#4d392d}');output.head.append(css);
  const meta=node('meta');meta.setAttribute('charset','utf-8');output.head.prepend(meta);
  output.body.append(node('small','AISEL    /    디자인 업무 전용     ·     '+code),node('h1',previewInfo().title+' · 피팅노트'));
- $('printRecord').disabled=fileTarget.disabled=$('datePick').disabled=true;
+ $('printRecord').disabled=fileSearch.disabled=fileTarget.disabled=$('datePick').disabled=true;
  try{
  for(const e of entries){
  const art=node('article'),pair=node('div');
@@ -1850,7 +1871,7 @@ $('printRecord').onclick=async()=>{
   const l=entries[0].data?.look||{};
   port.postMessage({type:'export',code,key:ref.key,count:entries.length,shape:{type:l.type,block:l.block,len:l.len,style:l.style}})
  }catch(e){$('copyFeedback').textContent=e.message==='context'?'상품 또는 회의를 다시 열어 연결을 확인해 주세요.':'파일을 만들지 못했어요. 날짜를 선택해 다시 시도해 주세요.'}
- finally{$('printRecord').disabled=fileTarget.disabled=false;$('datePick').disabled=!currentEntries().length}
+ finally{$('printRecord').disabled=fileSearch.disabled=fileTarget.disabled=false;$('datePick').disabled=!currentEntries().length}
 };
 $('journalLink').onclick=()=>openJournal();$('orderView').onclick=()=>openJournal();
 

@@ -2184,7 +2184,7 @@
     };
     async function loadTemplate(){
       if(template)return template;
-      const url=new URL('aisel-fitting-notes.html?v=link-261229a',document.baseURI);
+      const url=new URL('aisel-fitting-notes.html?v=link-261229b',document.baseURI);
       const response=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('screen');
       const html=await response.text();
