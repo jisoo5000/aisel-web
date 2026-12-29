@@ -1003,3 +1003,29 @@
  }
  html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview>button:nth-child(4):not(:last-child){grid-column:2}
 }
+
+/* On narrow screens, keep the four common size names in view. When a
+   column gets too narrow, move the delete control below its name. */
+@media screen {
+ html:root[data-app-edition] body #editorView #sheet .sizespec:has(.colhead:nth-of-type(5)) .ss-table-wrap {
+  container:wo-sizes / inline-size;
+ }
+ @container wo-sizes (width < 349px) {
+  html:root[data-app-edition] body #editorView#editorView #sheet #sizeSpecHead th.colhead .ss-colname {
+   padding-inline:1px!important;text-align:center!important;
+  }
+  html:root[data-app-edition] body #editorView#editorView #sheet #sizeSpecHead th.colhead .ss-col-del {
+   position:static!important;display:block!important;margin-inline:auto!important;transform:none!important;
+  }
+ }
+ html:root[data-app-edition] body #editorView#editorView #sheet #sizeSpecHead:has(.colhead:nth-of-type(6)) th.colhead .ss-colname {
+  padding-inline:1px!important;text-align:center!important;
+ }
+ html:root[data-app-edition] body #editorView#editorView #sheet #sizeSpecHead:has(.colhead:nth-of-type(6)) th.colhead .ss-col-del {
+  position:static!important;display:block!important;margin-inline:auto!important;transform:none!important;
+ }
+ /* The app sets --size-table-min to 92px + 38px per size. */
+ html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:has(.colhead:nth-of-type(n+6)) .ss-table-wrap table {
+  min-width:calc(69px + (var(--size-table-min,282px) - 92px) / 38 * 52)!important;
+ }
+}
