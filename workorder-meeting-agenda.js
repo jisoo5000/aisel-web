@@ -76,7 +76,7 @@
     for(const row of entry.lines)for(const [i,size] of entry.sizes.entries()){
       draft.quantities[orderQuantityKey_(row.color,size)]=row.qty[i];
     }
-    draft.memoRevision=entry.id;
+    draft.userEdited=false;draft.memoRevision=entry.id;
   };
   window.AiselMeetingMemo={refresh:summary,seed(draft,log,colors){
     const entry=log?.entries?.[log.revision];
@@ -119,17 +119,69 @@
     const label=last?'회의 메모  ·  '+(!currentCode&&formDraft_?'이 기기 초안  ·  ':'')+last.date.slice(5).replace('-','/')+'  '+last.name+(last.total?'  ·  '+last.total+'장 예정':''):'회의 메모';
     if(amEditor.textContent!==label)amEditor.textContent=label;
   }
+  // A memo dialog is outside the main form. Scope unfinished text to its
+  // author and exact product (or private notebook page and part) on this device.
+  let scratch=null;
+  function protectMemo(parts,version,body,error,known=()=>false){
+    if(!sessionId||!parts[1])return;
+    const key='aisel.memo.edit.v1:'+JSON.stringify([sessionId,...parts]);
+    const controls=()=>[...body.querySelectorAll('input,textarea,select')].filter(el=>!el.closest('.am-qty')&&el.type!=='checkbox');
+    const grid=body.querySelector('.am-qty');
+    const snapshot=()=>({fields:controls().map(el=>[el.type,el.value,el.dataset.memoManual==='1']),quantity:grid?.memoSnapshot?.()});
+    let last=null,canWrite=true;
+    const warn=()=>{error.textContent='기기 임시 보관 실패 · 이 창을 닫지 말고 저장해 주세요.';};
+    const current=()=>sessionId===liveUid()&&memo.open&&allowed();
+    function write(pending){
+      if(!changed||!current()||!canWrite)return;
+      try{
+        if(localStorage.getItem(key)!==last){
+          error.textContent='다른 창에서 작성 중인 메모가 있어 이 창의 임시 보관을 멈췄습니다. 닫기 전에 저장해 주세요.';return;
+        }
+        const value=JSON.stringify({...snapshot(),version,pending});
+        localStorage.setItem(key,value);last=value;
+      }catch{warn();}
+    }
+    function clear(){
+      if(!canWrite||last===null)return;
+      try{if(localStorage.getItem(key)===last)localStorage.removeItem(key);}catch{}
+      last=null;
+    }
+    scratch={write,clear};
+    try{
+      last=localStorage.getItem(key);if(!last)return;
+      const data=JSON.parse(last);
+      if(data.pending&&known(data.pending)){clear();return;}
+      const fields=controls();
+      if(data.version!==version||!Array.isArray(data.fields)||data.fields.length!==fields.length||
+          !fields.every((e,i)=>e.type===data.fields[i][0])||!!grid!==!!data.quantity){
+        // Never put an old value over a newer server version.
+        canWrite=false;
+        const copy=element('textarea');copy.readOnly=true;copy.rows=4;
+        copy.value=[...(data.fields||[]).map(p=>p[1]),...(data.quantity?.rows||[]).map(r=>[r.color,...r.values].join(' / '))].join('\n');
+        body.prepend(field('다른 기기에서 변경됨 · 이전에 작성한 내용',copy));return;
+      }
+      fields.forEach((e,i)=>{e.value=data.fields[i][1];if(data.fields[i][2])e.dispatchEvent(new Event('input'));if(e.tagName==='SELECT')e.dispatchEvent(new Event('change'));});
+      grid?.memoRestore?.(data.quantity);
+      changed=true;
+      body.prepend(element('small','이 기기에서 저장 전 작성하던 메모를 불러왔습니다.'));
+    }catch{canWrite=false;warn();}
+  }
+  memo.addEventListener('change',()=>{if(memo.dataset.mode==='edit'){changed=true;scratch?.write();}});
+  memo.addEventListener('click',e=>{
+    if(memo.dataset.mode==='edit'&&e.target.closest('.am-body button'))queueMicrotask(()=>scratch?.write());
+  });
   function dismiss(){
+    scratch=null;
     ++token;busy=false;changed=false;
     if(memo.open)memo.close();memo.replaceChildren();
   }
   function closeMemo(){
     if(busy)return;
     if(changed&&!window.confirm('작성 중인 메모를 저장하지 않고 닫을까요?'))return;
-    dismiss();
+    scratch?.clear();dismiss();
   }
   memo.addEventListener('cancel',e=>{e.preventDefault();closeMemo();});
-  memo.addEventListener('input',()=>{if(memo.dataset.mode==='edit')changed=true;});
+  memo.addEventListener('input',()=>{if(memo.dataset.mode==='edit'){changed=true;scratch?.write();}});
   window.addEventListener('beforeunload',e=>{if(memo.open&&changed){e.preventDefault();e.returnValue='';}});
   function shell(title,mode){
     ++token;sessionId=liveUid();memo.dataset.mode=mode;
@@ -158,6 +210,7 @@
 
   // Keep original meeting pages private to this signed-in account on this device.
   // Only one selected product may be copied into the active work order.
+  const contacts=()=>typeof factoryContactsMap_==='undefined'?{}:(factoryContactsMap_||{});
   const factoryText=v=>/^(?:공장\s*)?(?:미정|미확정|미지정|나중에|공장명|없음|-)$/.test(clean(v))?'':clean(v);
   // Build once per memo from contacts and accessible cards already in memory.
   function memoFactories(known){
@@ -166,7 +219,7 @@
       const name=factoryText(value);
       if(name&&name.length<=100&&!colorOnly.test(name)&&!book.has(norm(name)))book.set(norm(name),name);
     }
-    Object.keys(factoryContactsMap_||{}).forEach(add);
+    Object.keys(contacts()).forEach(add);
     for(const [key,record] of Object.entries(allWorkOrders||{}))if(record&&permittedCode(key)){
       add(record.factory);
       if(known&&record.pumMyeong)known.add(norm(record.pumMyeong));
@@ -212,7 +265,7 @@
   function suggestMemoFactory(factory,fields){
     if(factoryText(factory.value))return;
     let manual=false,book;
-    factory.addEventListener('input',()=>{manual=true;});
+    factory.addEventListener('input',()=>{manual=true;factory.dataset.memoManual='1';});
     const sync=()=>{
       if(manual)return;
       book=book||memoFactories();
@@ -592,19 +645,43 @@
   }
 
   function draftKey(){return 'draft:'+padDate;}
+  let lastPadValue='',separatePad=false;
+  const tabKey=()=> 'aisel-meeting-tab:'+JSON.stringify([padUid,padDate]);
+  function readPadDraft(){
+    lastPadValue=padLocal(draftKey());separatePad=false;
+    try{
+      const own=sessionStorage.getItem(tabKey());
+      if(own!==null){separatePad=true;return own;}
+    }catch{}
+    return lastPadValue;
+  }
   function storeDraft(){
     clearTimeout(draftTimer);
     if(!padUid||!padDate)return true;
-    const ok=padLocal(draftKey(),padField.value);
-    if(!ok&&padField.value)noteStatus('이 기기의 임시 보관 공간이 부족합니다. 메모 저장을 눌러주세요.',true);
-    return ok||!padField.value;
+    const raw=padField.value;
+    // A stale or untouched tab must never erase another tab's work on blur.
+    if(!separatePad&&raw===lastPadValue)return true;
+    const current=padLocal(draftKey());
+    if(separatePad||current!==lastPadValue&&current!==raw){
+      separatePad=true;
+      try{
+        if(raw)sessionStorage.setItem(tabKey(),raw);else sessionStorage.removeItem(tabKey());
+        if(raw)noteStatus('다른 창의 초안을 유지했습니다. 이 창의 메모도 닫기 전에 저장해 주세요.',true);
+        else {lastPadValue='';separatePad=false;}
+        return true;
+      }catch{}
+    }else if(padLocal(draftKey(),raw)){
+      lastPadValue=raw;return true;
+    }
+    noteStatus('기기 임시 보관 실패 · 창을 닫지 말고 메모 저장을 눌러주세요.',true);
+    return false;
   }
   async function selectDate(day){
     if(!padUid||!day||writing)return;
     if(padDate&&!storeDraft())return;
     const uid=padUid,seq=++version;
     padDate=day;closeMonth();padLocal('recent',day);updateCalendar();
-    padField.value=padLocal(draftKey());records=[];pages.replaceChildren();showEntry(true);
+    padField.value=readPadDraft();records=[];pages.replaceChildren();showEntry(true);
     noteStatus(padField.value?'저장 전 작성하던 내용을 불러왔습니다.':'');
     try{
       const [saved,list]=await Promise.all([padRead(uid,day),padRead(uid)]);
@@ -629,10 +706,14 @@
     selectDate(resume?last:now);
   }
   padField.addEventListener('input',()=>{
-    noteStatus('');clearTimeout(draftTimer);draftTimer=setTimeout(storeDraft,350);
+    noteStatus('');clearTimeout(draftTimer);storeDraft();
   });
   padField.addEventListener('blur',storeDraft);
   window.addEventListener('pagehide',storeDraft);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)storeDraft();});
+  window.addEventListener('beforeunload',event=>{
+    if(padUid&&padField.value&&(!storeDraft()||separatePad)){event.preventDefault();event.returnValue='';}
+  });
   function pageTime(t){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t);}
   function showEntry(show){
     hint.hidden=guide.hidden=padField.hidden=padFoot.hidden=!show;
@@ -678,6 +759,7 @@
           amounts:keep?part.amounts:order?['발주']:[],quantities:keep?part.quantities:[],checked:!!(keep&&part.checked)};
       };
     }
+    protectMemo([review?'review':'edit',page.id,part.id],String(part.rev||0),body,error);
     const save=action(review?'수량 확인 완료':'수정 저장',async()=>{
       if(busy||seq!==token||!padCurrent(page.uid,page.date))return;
       error.textContent='';
@@ -690,7 +772,7 @@
           Object.assign(old,patch,{rev:(part.rev||0)+1});return prev;
         });
         if(seq!==token||!padCurrent(page.uid,page.date))return;
-        records=records.map(r=>r.id===saved.id?saved:r);dismiss();renderPages();
+        records=records.map(r=>r.id===saved.id?saved:r);scratch?.clear();dismiss();renderPages();
         noteStatus(review?'수량을 확인했어요. 이제 작업지시서를 선택해 주세요.':'수정했어요. 처음 쓴 메모는 그대로 남아 있어요.');
       }catch(e){if(seq===token)error.textContent=e.message;}
       finally{if(seq===token){busy=false;save.disabled=false;}}
@@ -793,7 +875,10 @@
     const header=raw.match(/^\s*(?:에이슬\s*)?(?:미팅|디자인\s*회의)\s*(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*$/m);
     if(header&&(Number(header[1])!==Number(date.slice(5,7))||Number(header[2])!==Number(date.slice(8)))&&
       !window.confirm('메모에 적힌 날짜와 달력이 다릅니다. '+date+'에 저장할까요?'))return;
-    const parts=padParse(raw);
+    storeDraft();
+    let parts;
+    try{parts=padParse(raw);}
+    catch{noteStatus('제품을 나누지 못했습니다. 원문을 유지했어요. 내용을 확인하고 다시 저장해 주세요.',true);return;}
     if(!parts.length||parts.length>120){noteStatus('제품을 1~120개씩 나눠서 저장해 주세요.',true);padField.focus();return;}
     const page={uid,date,id:crypto.randomUUID(),time:Date.now(),author:padAccount(),raw,parts};
     writing=true;savePad.disabled=calendarButton.disabled=addProduct.disabled=true;padField.readOnly=true;savePad.textContent='저장 중…';
@@ -929,6 +1014,17 @@
       element('small','여기서는 수량만 확인해요. 실제 발주는 작업지시서에서 ‘발주 확정’을 눌러야 해요.'));
     order.addEventListener('change',()=>{box.hidden=!order.checked;});box.hidden=true;
     if(review){body.append(box);order.checked=true;box.hidden=false;}else body.append(field('발주 수량 입력',order,'am-tick'),box);
+    box.memoSnapshot=()=>({enabled:order.checked,preset:preset.value,rows:rows.map(row=>({color:row.color.value,values:row.cells.map(n=>n.value)}))});
+    box.memoRestore=data=>{
+      if(!data||![...preset.options].some(o=>o.value===data.preset)||!Array.isArray(data.rows))return;
+      preset.value=data.preset;order.checked=!!data.enabled;box.hidden=!order.checked;
+      list.replaceChildren();rows.length=0;
+      for(const saved of data.rows){
+        add(saved.color);const row=rows.at(-1);
+        row.values=Object.fromEntries(sizes().map((label,i)=>[label,saved.values[i]||'']));render(row);
+      }
+      sum();
+    };
     if(source?.amounts.length){
       const proposed=source.quantities.map(q=>({...q,color:window.colorName_?window.colorName_(q.color):q.color}));
       if(!source.resample&&proposed.length&&new Set(proposed.map(q=>norm(q.color))).size===proposed.length&&(!current.length||matching({lines:proposed},current))){
@@ -1040,6 +1136,8 @@
       if(source.resample)body.append(element('small','재샘으로 기록합니다. 진행 상태는 유지됩니다.'));
     }
     const quantities=source&&!source.checked||initialOrderLocked_()||window.AiselProductionFlow?.reorderFor(currentCode)?()=>({total:0,transfer:false}):quantityFields(body,source);
+    protectMemo(['product',code||draftId,source?.pageId||'',source?.id||'',fitting?.date||''],
+      JSON.stringify([log?.revision||'',original,originalFactory,source?.rev||0,orderColors_()]),body,error,id=>!!log?.entries?.[id]);
     historyBlock(body,log);
     const context=()=>seq===token&&sessionId===liveUid()&&(currentCode||'')===code&&(formDraft_?.id||'')===draftId&&canEdit();
     const saveLabel=source?(code?'작업지시서에 저장':'초안에 저장'):(code?'메모 저장':'초안 저장');
@@ -1069,7 +1167,9 @@
         if(originalFactory&&originalFactory!==item.factory&&!window.confirm('작업지시서 공장을 '+originalFactory+'에서 '+item.factory+'(으)로 변경할까요?'))return;
         const existing=code&&orderQuantityDrafts_.get(code);
         if(item.transfer&&existing&&Object.keys(existing.quantities).length&&!window.confirm('발주 전 입력한 수량을 회의 수량으로 바꿀까요?'))return;
+        scratch?.write(id);
         busy=true;saveButton.disabled=true;saveButton.textContent='저장 중…';
+        body.inert=true;
         const oldPhone=byId('factoryPhone').value,oldAuto=pumInput.dataset.auto,colors=orderColors_(),swatches=window.getProductColorSwatches_?.();
         try{
           if(qty.transfer&&!colors.length){
@@ -1079,7 +1179,7 @@
           if(!code||!original){pumInput.value=item.name;pumInput.dataset.auto='0';}
           if(originalFactory!==item.factory){
             factoryField.value=item.factory;
-            byId('factoryPhone').value=Object.hasOwn(factoryContactsMap_,item.factory)?factoryContactsMap_[item.factory]:'';
+            byId('factoryPhone').value=Object.hasOwn(contacts(),item.factory)?contacts()[item.factory]:'';
           }
           const instruction='['+item.date+'] '+item.note;
           if(item.note&&!(originalNotes===instruction||originalNotes.endsWith('\n'+instruction)))notes.value=[originalNotes.trimEnd(),instruction].filter(Boolean).join('\n');
@@ -1103,7 +1203,7 @@
           throw e;
         }
         if(!context())return;
-        if(code&&!item.transfer){orderQuantityDrafts_.delete(code);if(!byId('orderSizePanel').hidden)renderOrderQuantityEditor_();updateOrderQuantityTotal_();}
+        if(code&&!item.transfer){if(existing?.memoRevision&&!existing.userEdited)orderQuantityDrafts_.delete(code);if(!byId('orderSizePanel').hidden)renderOrderQuantityEditor_();updateOrderQuantityTotal_();}
         if(item.transfer&&code&&!initialOrderLocked_()&&!window.AiselProductionFlow?.reorderFor(code)&&matching(item,orderColors_())){
           putQuantities(orderQuantityDraft_(),item);
           if(!byId('orderSizePanel').hidden)renderOrderQuantityEditor_();
@@ -1114,13 +1214,13 @@
           catch(e){if(context())window.alert('제품에 메모가 저장됐습니다. 목록의 연결 상태를 확인해 주세요. '+e.message);}
           if(!context())return;
         }
-        dismiss();summary();
+        scratch?.clear();dismiss();summary();
         if(source&&code&&currentCode===code&&sessionId===liveUid()){
           await showGallery();
           if(isViewVisible_('galleryView'))pad.scrollIntoView({block:'start'});
         }
       }catch(e){error.textContent=e.message||'메모를 저장하지 못했습니다.';}
-      finally{if(seq===token){busy=false;saveButton.disabled=false;saveButton.textContent=saveLabel;}}
+      finally{if(seq===token){body.inert=false;busy=false;saveButton.disabled=false;saveButton.textContent=saveLabel;}}
     }
     let inFlight=false;
     const saveButton=action(saveLabel,async()=>{

@@ -8165,8 +8165,17 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const difference=Object.keys(buildPatch_(draftSnapshot_(sent),draftSnapshot_(ctx.data))).filter(key=>!draftIgnored_.has(key));
     if(difference.length){ctx.base=AiselDraftStorage.clone(sent);ctx.revision++;persistDraft_(ctx);return;}
     if(ctx.candidate?.id===ctx.id){ctx.candidate=null;ctx.candidates=ctx.candidates.filter(r=>r.id!==ctx.id);}
-    const revision=ctx.revision,restored=ctx.restoredIds||[];ctx.dirty=false;ctx.data=null;ctx.record=null;ctx.local='idle';ctx.restoredIds=[];ctx.delayed=false;clearTimeout(ctx.pendingTimer);renderDraft_(ctx);
-    draftQueue_(ctx,async()=>{if(ctx.revision!==revision||ctx.dirty)return;await draftTransaction_('readwrite',store=>{store.delete(ctx.id);for(const id of restored)store.delete(id);});scheduleDraftCleanup_();}).catch(()=>{});
+    const revision=ctx.revision,restored=ctx.restoredVersions||new Map();ctx.restoredVersions=null;ctx.dirty=false;ctx.data=null;ctx.record=null;ctx.local='idle';ctx.delayed=false;clearTimeout(ctx.pendingTimer);renderDraft_(ctx);
+    draftQueue_(ctx,async()=>{if(ctx.revision!==revision||ctx.dirty)return;await draftTransaction_('readwrite',store=>{store.delete(ctx.id);
+      // A second tab can keep editing a recovered row. Compare and delete
+      // in the same transaction, never by product or by an old id alone.
+      if(restored.size){
+        const read=store.index('group').getAll(ctx.group);
+        read.onsuccess=()=>{for(const row of read.result){
+          const seen=restored.get(row.id);
+          if(seen&&row.revision===seen.revision&&row.savedAt===seen.savedAt)store.delete(row.id);
+        }};
+      }});scheduleDraftCleanup_();}).catch(()=>{});
   }
   function draftValueText_(value){
     if(value===null||value===undefined||value==='')return '비어 있음';
@@ -8335,7 +8344,9 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     try{
       ctx.candidate=null;ctx.candidates=[];ctx.liveConflict=false;ctx.choicePaused=false;
       ctx.base=previous;ctx.data=null;ctx.dirty=false;
-      ctx.restoredIds=[...new Set([...(ctx.restoredIds||[]),record.id,...(record.sourceIds||[])])];
+      if(record.id!==ctx.id&&record.revision!=null&&record.savedAt!=null&&!plan.conflicts.length){
+        (ctx.restoredVersions??=new Map()).set(record.id,{revision:record.revision,savedAt:record.savedAt});
+      }
       applyState(merged);lastSavedState_=savedServer;editorContentBaseline_=previous;
       const latest=captureDraft_();
       if(schedule&&latest?.dirty)saveSoon();
@@ -8365,7 +8376,14 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   function draftReadFailed_(){const ctx=activeDraft_;if(currentDraft_(ctx)&&ctx.dirty){ctx.awaitingServer=true;renderDraft_(ctx);}}
   openDraftDatabase_().catch(()=>{});
   window.addEventListener('aisel-owner-auth-change',()=>{if(currentCode&&activeDraft_?.owner!==draftOwner_()){activeDraft_=null;beginDraft_(currentCode);}});
-  window.addEventListener('beforeunload',event=>{captureDraft_();const ctx=activeDraft_;if(ctx?.dirty&&ctx.local!=='saved'){event.preventDefault();event.returnValue='';}});
+  window.addEventListener('beforeunload',event=>{
+    if(!woRef&&formDraft_&&codePending_&&!currentCode&&!loading){
+      const pending=draftSnapshot_(collect());
+      if(Object.keys(buildPatch_(formDraft_.saved||formDraft_.initial,pending)).some(key=>!draftIgnored_.has(key))){
+        void persistFormDraft_();event.preventDefault();event.returnValue='';
+      }
+    }
+    captureDraft_();const ctx=activeDraft_;if(ctx?.dirty&&ctx.local!=='saved'){event.preventDefault();event.returnValue='';}});
 
   // Save feedback belongs to this exact record connection and edit revision.
   let editorSaveFeedback_ = null;
@@ -8582,7 +8600,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       if(isCurrentSaveState_(state)&&state.latest===id){
         // The canonical record is already acknowledged. A failed list projection
         // must remain retryable without misreporting a lost save or locking navigation.
-        const indexFailed=await writeIndexIfChanged_(targetCode,st)===false;
+        // A list refresh is secondary. Its rejection must not undo an acknowledged document.
+        let indexFailed=true;
+        try{indexFailed=await writeIndexIfChanged_(targetCode,st)===false;}
+        catch(error){console.warn('AISEL list refresh failed',error);}
         if(isCurrentSaveState_(state)&&state.latest===id)state.indexFailed=indexFailed;
         window.dispatchEvent(new CustomEvent("aisel-access-workorders-changed"));
         try{window.AiselDesignWorkflow?.observeSaved(targetCode);}catch(_){}
@@ -11806,7 +11827,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   function orderQuantityDraft_(){
     const orderKey=JSON.stringify([typeof meetingJournal_==='undefined'?null:meetingJournal_?.revision,orderColors_(),String(document.getElementById("factory")?.value||""),window.AiselAccess?.session?.uid]);
     let draft=orderQuantityDrafts_.get(currentCode);
-    if(draft&&draft.orderKey!==orderKey)draft=null;
+    if(draft&&draft.orderKey!==orderKey){
+      const previous=JSON.parse(draft.orderKey||'[]'),next=JSON.parse(orderKey);
+      const sameProduct=next[3]&&JSON.stringify(previous.slice(1))===JSON.stringify(next.slice(1));
+      if(sameProduct&&(!draft.memoRevision||draft.userEdited)&&(draft.defaultQty!==''||draft.customText||Object.keys(draft.quantities||{}).length))draft.orderKey=orderKey;
+      else draft=null;
+    }
     if(!draft){
       draft={orderKey,preset:'numbered',defaultQty:'',quantities:Object.create(null)};
       orderQuantityDrafts_.set(currentCode,draft);
@@ -11886,7 +11912,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
           input.type="number";input.inputMode="numeric";input.min="0";input.max="99999";input.step="1";
           input.value=String(draft.quantities[key]??draft.defaultQty);
           input.dataset.quantityKey=key;input.setAttribute("aria-label",color+" "+displaySize(size)+" 수량");
-          input.addEventListener("input",()=>{draft.quantities[key]=input.value;setOrderSizeMessage_("");updateOrderQuantityTotal_();});
+          input.addEventListener("input",()=>{draft.userEdited=true;draft.quantities[key]=input.value;setOrderSizeMessage_("");updateOrderQuantityTotal_();});
           row.insertCell().append(input);
         }
       }
@@ -12233,7 +12259,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(statusChanging_||orderEntryLocked_())return;
     try{
       const draft=orderQuantityDraft_(),qty=orderQuantityValue_(document.getElementById("orderQuantityDefault").value);
-      draft.defaultQty=qty;
+      draft.userEdited=true;draft.defaultQty=qty;
       for(const color of orderColors_())for(const size of selectedOrderSizes_(draft.preset))draft.quantities[orderQuantityKey_(color,size)]=qty;
       setOrderSizeMessage_("");renderOrderQuantityEditor_();
     }catch(error){setOrderSizeMessage_(error.message,true);document.getElementById("orderQuantityConfirm").disabled=true;}
@@ -13918,14 +13944,19 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       const ctx=formDraft_;const saved=await persistFormDraft_();
       if(currentCode||woRef)return false;
       if(!saved)alert(ctx.error||'초안을 저장하지 못해 현재 작지를 유지합니다.');
-      return saved&&ctx===formDraft_&&isCurrent();
+      if(!saved||ctx!==formDraft_||!isCurrent())return false;
+      const pending=draftSnapshot_(collect());
+      if(Object.keys(buildPatch_(ctx.saved||ctx.initial,pending)).some(key=>!draftIgnored_.has(key))){
+        void persistFormDraft_();return false;
+      }
+      return true;
     }
     const ref=woRef,code=currentCode,state=editorSaveState_(),revision=state.revision;
     const sameIntent=()=>isCurrent()&&ref===woRef&&code===currentCode&&isCurrentSaveState_(state)&&state.revision===revision&&!isEditorComposing_();
     // A navigation deadline must never skip the durable local draft.
-    const ctx=captureDraft_();
+    const ctx=captureDraft_(),intentDraftRevision=ctx?.revision;
     if(ctx){await ctx.ready;await ctx.chain;if(ctx.dirty&&ctx.local==='failed'){alert("기기 초안 저장을 확인하지 못해 현재 작지를 유지합니다. 다시 저장해주세요.");return false;}}
-    if(!sameIntent())return false;
+    if(!sameIntent()||ctx?.revision!==intentDraftRevision)return false;
     if(!loading&&woRef&&currentCode!==justDeletedCode_&&(codeConflictNow_()||statusChanging_)){
       alert("현재 작업 처리가 끝난 뒤 다시 이동해주세요.");return false;
     }
@@ -13943,16 +13974,24 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     const result=await Promise.race([remote,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),15000);})]);
     clearTimeout(timer);
     if(!sameIntent())return false;
+    // A photo, quantity or composed value may have changed without an input event.
+    // Do not let an older acknowledgement or timeout take that new edit off screen.
+    const latestDraft=captureDraft_();
+    if(!sameIntent()||latestDraft!==ctx||ctx?.revision!==intentDraftRevision){
+      if(latestDraft?.dirty&&sameIntent())saveSoon();
+      return false;
+    }
+    const durable=ctx?.dirty&&ctx.local==='saved'&&!ctx.liveConflict&&!ctx.remotePending&&!ctx.awaitingServer&&!ctx.serverMissing;
     if(result===null){
       state.waiting=true;renderEditorSaveState_(state);
-      if(allowLocal&&ctx?.local==='saved')return true;
-      if(arguments[0]?.offerDraft&&window.confirm&&ctx?.local==='saved'&&ctx.dirty&&!ctx.liveConflict&&isCurrent()){
+      if(allowLocal&&durable)return true;
+      if(arguments[0]?.offerDraft&&window.confirm&&durable&&!newOrderMode_&&!codePending_&&isCurrent()){
         return window.confirm('서버 응답이 늦어지고 있어요. 이 기기에 저장한 초안을 남기고 이동할까요?')&&sameIntent();
       }
       alert('아직 서버 저장을 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.');
       return false;
     }
-    if(result===false){if(allowLocal&&ctx?.local==='saved'){state.waiting=true;renderEditorSaveState_(state);return true;}alert("저장하지 못해 현재 작지를 유지합니다. 연결을 확인하고 다시 시도해주세요.");return false;}
+    if(result===false){if(allowLocal&&durable){state.waiting=true;renderEditorSaveState_(state);return true;}alert("저장하지 못해 현재 작지를 유지합니다. 연결을 확인하고 다시 시도해주세요.");return false;}
     return true;
   }
   // 목록으로 이동하기 전에 현재 품번의 저장을 끝냅니다.
@@ -19487,7 +19526,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=one-page-261229b"></script>
 <script src="aisel-editor-enhancements.js?v=designer-entry-261223m"></script>
-<script defer src="workorder-meeting-agenda.js?v=fit-261224e"></script>
+<script defer src="workorder-meeting-agenda.js?v=save-261229a"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>
