@@ -278,6 +278,27 @@
     color: var(--wo-tab-ink) !important;
   }
 
+  /* Include links attached by the owner shell after sign-in. Keep the staff theme separate. */
+  html:root[data-app-edition="owner"] body #galleryView #gallerySearchRow > :is(a, button, [role="button"]):where(:not([hidden])) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: var(--aisel-list-height) !important;
+    min-height: var(--aisel-list-height) !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    border: 1px solid #dedcdd !important;
+    border-radius: var(--aisel-list-radius) !important;
+    background-color: #fff !important;
+    color: var(--wo-toolbar-ink) !important;
+    font: 500 var(--aisel-list-font)/1.25 var(--aisel-font, system-ui, sans-serif) !important;
+    text-align: center;
+    white-space: nowrap;
+    text-decoration: none;
+    box-shadow: none !important;
+  }
+
   html:root body #galleryView #gallerySearchRow :is(.aisel-search-field, .search-icon, #gallerySearchInput, #galleryTrashBtn),
   html:root body #galleryView #gallerySearchRow #gallerySearchInput::placeholder,
   html:root body #galleryView #galleryFilters :is(select, .aisel-list-date-toggle, .aisel-list-date-toggle span, .aisel-select-trigger, .aisel-select-trigger span),
