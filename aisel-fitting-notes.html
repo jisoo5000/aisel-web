@@ -496,6 +496,36 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 #garments #features .opts.leg-lengths button{min-width:0;padding-inline:0;font-size:12px;white-space:nowrap}
 @container screenbox (max-width:360px){.device #legLengths button{font-size:12px}#garments #features .opts.leg-lengths button{font-size:11px}}
 </style>
+<style>
+@media screen{
+ .device{--wine:#473b40}
+ .device figure{background:#f8f7f5}
+ .device #bodyPattern{background:#eeebe9;border-radius:8px}
+ .device #bodyPattern button{border-radius:6px;color:#51494b;font-weight:400}
+ .device #bodyPattern button[aria-pressed=true],.device #notes #memoBox #internal:enabled,.device #notes #memoBox .wrap #talk[aria-pressed=true]{background:#473b40;color:white}
+ .device #legFits button[aria-pressed=true],.device #legLengths button[aria-pressed=true],.device figure .figtitle.signature{color:#473b40}
+ .device #legFits button[aria-pressed=true],.device #legLengths button[aria-pressed=true]{text-decoration-color:#67535d}
+ .device #browse{border-color:#ded8d7;border-radius:6px;background:#fff;color:#473b40;font-weight:400;min-height:38px}
+ .device .garmentTitle .code{font-size:12px;font-weight:400;color:#6a6164;letter-spacing:0;overflow-wrap:anywhere}
+ .device #notes #memoBox{border-color:#ded9d7;box-shadow:none;border-radius:16px}
+ .device #notes #memoBox:focus-within{border-color:#88747c}
+ .device #notes #memoBox .wrap #draft::placeholder{color:#766e70}
+ .device #notes .memoHead{min-height:44px;height:auto;flex-wrap:wrap;gap:3px 10px}
+ .device #notes .memoHead h2{font-weight:500}
+ .device #notes #fitScope{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:400;letter-spacing:-.01em;line-height:18px;color:#6a6164;min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .device #fitScope span:not(:empty){display:inline-flex;align-items:center;gap:8px;min-width:0}
+ .device #fitScope span:not(:empty):before{content:"";width:1px;flex:none;height:10px;background:#d8d1d2}
+ .device #notes .memoHead:has(#readout:not([hidden]) #textMode:not([hidden])) #fitScope{display:none}
+ .device #journal #journalCode{color:#6a6164}
+ .device #rest :is(#paintToggle,#pick,#seeBoth){color:#51454a;font-weight:400}
+ .device #notes #feed{font-variant-numeric:tabular-nums}
+ .device :is(#bodyPattern,#legFits,#legLengths) button:focus-visible{outline:2px solid #806a74;outline-offset:1px}
+}
+@media screen and (hover:hover){
+ .device #browse:hover,.device #legFits button:hover,.device #legLengths button:hover{background:#f0eceb}
+ .device #notes #memoBox #internal:enabled:hover{background:#362b30}
+}
+</style>
 </head>
 <body hidden><div class="device">
 <header><div class="line"><button type="button" id="fitHome" class="logo" aria-label="AISEL 시작 화면">AISEL</button><button id="fitMeeting" type="button" hidden>디자인 회의</button></div><button id="orderView" aria-label="피팅 기록">기록</button><button id="sizeView" hidden></button><button id="leaveFit">닫기</button></header>
@@ -519,7 +549,7 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 <button id="accept">완료</button></div>
 </div></figure>
 <div id="axisPick" hidden></div><div id="hintbar"><label id="partLabel"><span id="partText">전체 부위</span><select id="part" aria-label="조절할 부위"></select></label><span id="tapHint"></span><button id="showDots" aria-pressed="true">점 숨기기</button><button id="restore" hidden>되돌리기</button></div>
-<section id="notes"><div class="memoHead"><h2>회의 메모</h2><div id="readout" hidden><span role="status" id="readoutText"></span><button id="textMode" hidden>변경 취소</button></div><button id="journalLink" aria-label="이 제품 회의 기록" hidden><span id="journalCount"></span></button><button id="copyNotes" hidden>복사</button></div><div id="memoBox">
+<section id="notes"><div class="memoHead"><h2>회의 메모</h2><small id="fitScope">에이슬 업무 전용<span id="fitAccount"></span></small><div id="readout" hidden><span role="status" id="readoutText"></span><button id="textMode" hidden>변경 취소</button></div><button id="journalLink" aria-label="이 제품 회의 기록" hidden><span id="journalCount"></span></button><button id="copyNotes" hidden>복사</button></div><div id="memoBox">
 
 <div id="chips"></div><div class="wrap"><textarea id="draft" aria-label="회의 메모" rows="1" enterkeyhint="send" placeholder="수정할 내용을 입력하세요"></textarea>
 <button id="extra" aria-label="파일 및 사진 추가" aria-expanded="false" aria-controls="options"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
@@ -575,6 +605,9 @@ function run(config,port){
  // aisel-category-1 is a sketchbook, independent of product names and workorder codes.
  const familyNames=['팬츠','스커트','상의'];
  const family=familyNames.includes(config.family)?config.family:null;
+ // Session display only. No extra author data is written into the design, notes or files.
+ const label=typeof config.accountLabel==='string'?config.accountLabel.trim():'';
+ document.getElementById('fitAccount').textContent=label&&label!=='미정'&&!label.includes('@')&&label.length<=16?label:'내 계정';
  document.body.hidden=false;
 'use strict';
 const $=id=>document.getElementById(id),node=(tag,t,cl)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cl)e.className=cl;return e};
@@ -1120,7 +1153,7 @@ function render(){
  $('paintToggle').style.setProperty('--swatch',color[1]);
  $('paintToggle').toggleAttribute('data-filled',paintHex(color)!=='none');
  $('paintToggle').title=color[0];
- pencilView();$('tone').textContent=color[0];const info=previewInfo();$('title').textContent=family?(look.type?shapes[look.type]:styles[look.style]):info.title;document.querySelectorAll('.garmentTitle .code,#titles .code').forEach(el=>el.textContent=family?'이 기기에만 저장':info.code+(sourceCode?' · 참고 '+sourceCode:''));$('browse').disabled=adjusting;
+ pencilView();$('tone').textContent=color[0];const info=previewInfo();$('title').textContent=family?(look.type?shapes[look.type]:styles[look.style]):info.title;document.querySelectorAll('.garmentTitle .code,#titles .code').forEach(el=>el.textContent=family?'이 기기에만 저장':info.code+' · 팀 기록'+(sourceCode?' · 참고 '+sourceCode:''));$('browse').disabled=adjusting;
 
  document.querySelectorAll('#inks button').forEach((b,i)=>b.setAttribute('aria-pressed',paintHex(inks[i])===paintHex(color)));
  update();
@@ -1712,7 +1745,7 @@ function openJournal(day=''){
  if(loading||saving)return;
  finishPending();const entries=currentEntries();
  $('journalName').textContent=previewInfo().title;
- $('journalCode').textContent=(family?'이 기기':activeCode)+' · '+entries.length+'건';
+ $('journalCode').textContent=(family?'이 기기 · 내 계정':activeCode+' · 팀 기록')+' · '+entries.length+'건';
 
  const pick=$('datePick');pick.replaceChildren(new Option('전체 날짜',''));
  for(const d of new Set(entries.slice().reverse().map(e=>e.day)))pick.add(new Option(dateLabel(d),d));
@@ -1728,7 +1761,7 @@ function showJournal(){
  for(const e of entries){
   if(e.day!==lastDay){rows.append(node('h3',dateLabel(e.day),'dateHead'));lastDay=e.day}
   const box=node('article'),pair=node('div',null,'pair');
-  box.append(node('small',e.time+' · '+e.heading+(e.ref?' · 참고 '+e.ref:''),'stamp'));
+  box.append(node('small',e.time+(family?'':e.mine?' · 내 기록':' · 팀 기록')+' · '+e.heading+(e.ref?' · 참고 '+e.ref:''),'stamp'));
   for(let j=0;j<2;j++){const side=node('div'),caption=j?'뒷면':'앞면';side.append(artImage(e.sides[j],caption),node('span',caption));pair.append(side)}
   box.append(pair,node('p',e.raw));
   if(e.fit&&e.fit!==e.raw){const more=node('details');more.open=true;more.append(node('summary','변경 치수'),node('p',e.fit,'noteDetail'));box.append(more)}
@@ -1757,7 +1790,7 @@ $('printRecord').onclick=async()=>{
  const output=document.implementation.createHTMLDocument('AISEL · '+previewInfo().title+' · 피팅노트');
  const css=node('style','body{max-width:730px;margin:40px auto;padding:0 20px;color:#281f1b;font:15px/1.65 sans-serif}h1{font-size:23px}article{break-inside:avoid;border-top:1px solid #ddd;padding:14px 0 25px}div{display:flex;background:#f5f4f1}img{width:50%;max-height:290px;object-fit:contain}p,h1{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#685e54}a{display:block;color:#4d392d}');output.head.append(css);
  const meta=node('meta');meta.setAttribute('charset','utf-8');output.head.prepend(meta);
- output.body.append(node('small','AISEL    /    작업지시서     ·     '+code),node('h1',previewInfo().title+' · 피팅노트'));
+ output.body.append(node('small','AISEL    /    디자인 업무 전용     ·     '+code),node('h1',previewInfo().title+' · 피팅노트'));
  $('printRecord').disabled=true;
  try{
  for(const e of entries){
@@ -2090,7 +2123,7 @@ function finishFit(entry,at){
  const unchanged=sameFitInput(entry);
  if(unchanged){typingCache=undefined;files=[];cleanView();draft.value='';lastId=stateId();showHelp('')}
  if(retryFit?.id===entry.id){retryFit=null;autoRetry=false}
- storageWarning=unchanged?(family?'저장 완료 · 이 기기 도식 기록 ':'저장 완료 · 피팅 기록 ')+journalEntries.length+'건':'이전 기록 저장 완료 · 새 입력은 작성 중';
+ storageWarning=unchanged?(family?'저장 완료 · 이 기기 도식 기록 ':'저장 완료 · 피팅 기록 ')+journalEntries.length+'건 · '+entry.time:'이전 기록 저장 완료 · 새 입력은 작성 중';
  persistTyping();
 }
 function resumeFit(){

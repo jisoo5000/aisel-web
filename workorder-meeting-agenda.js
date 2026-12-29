@@ -530,6 +530,7 @@
     '@media(max-height:395px){html:root body dialog.amemo[data-mode=categories] .am-category svg{height:48dvh;padding:2%}}'
   ].join('');
   padStyle.textContent+="html:root body #galleryView #amNotePad#amNotePad .an-meta{display:grid!important;grid-template-columns:minmax(124px,148px) minmax(92px,120px) minmax(90px,1fr)!important;gap:8px!important;position:relative;align-items:center}\nhtml:root body #galleryView #amNotePad#amNotePad .an-meta>:is(#amMeetingDate,#amCategory,#amGallery){grid-column:auto!important;appearance:none!important;display:flex!important;position:relative;align-items:center;justify-content:flex-start;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0 27px 0 12px!important;border:1px solid #e1dede!important;border-radius:4px!important;background:white!important;text-align:left!important;font:300 14px/20px \"Pretendard Entry\",var(--aisel-font,sans-serif)!important;color:#393536!important;white-space:nowrap}\nhtml:root body #galleryView #amNotePad#amNotePad #amGallery span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}\nhtml:root body #galleryView #amNotePad#amNotePad #amGallery:after{content:\"\";position:absolute;right:12px;top:43%;width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}\nhtml:root body #galleryView #amNotePad#amNotePad .an-meta>select#amCategory{background:#fff url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23494545'/%3E%3C/svg%3E\") right 10px center no-repeat!important;cursor:pointer}\nhtml:root body #galleryView #amNotePad#amNotePad .an-meta>#amGallery[hidden]{display:none!important}\nhtml:root body #galleryView #amNotePad#amNotePad .an-meta .an-calendar svg{width:16px!important;right:10px!important}\nhtml:root body #galleryView #amNotePad#amNotePad #amWorkspace{overflow:visible;border:1px solid #e1dede;border-radius:5px;background:#fff}\nhtml:root body #galleryView #amNotePad#amNotePad #amDrawing{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;max-width:542px;padding:12px 10px 10px;margin:auto}\nhtml:root body #galleryView #amNotePad#amNotePad #amDrawing button.am-category{display:grid!important;grid-template-columns:100%;place-items:center;gap:5px;width:100%!important;height:auto!important;min-height:44px!important;border:0!important;border-radius:4px!important;padding:6px 0!important;margin:0!important;font:300 14px/20px \"Pretendard Entry\",var(--aisel-font,sans-serif)!important;color:#393536!important;background:transparent!important}\nhtml:root body #galleryView #amNotePad#amNotePad #amDrawing button.am-category:is(:hover,:focus-visible,:active){background:#f7f5f4!important}\nhtml:root body #galleryView #amNotePad#amNotePad #amDrawing button svg{display:block;width:100%!important;height:clamp(74px,18vw,117px)!important;max-width:100%;background:transparent}\nhtml:root body #galleryView #amNotePad#amNotePad #amWorkspace #amNoteText{border:0!important;border-top:1px solid #eeebeb!important;border-radius:0 0 4px 4px!important;min-height:145px!important;height:clamp(160px,24vh,256px);background:white!important;padding:15px 17px!important;margin:0!important;font:300 16px/1.7 \"Pretendard Entry\",var(--aisel-font,sans-serif)!important;color:#343336!important;vertical-align:top}\nhtml:root body #galleryView #amNotePad#amNotePad #amWorkspace #amNoteText:focus{outline:1px solid #9b848b!important;outline-offset:-1px}\nhtml:root body #galleryView #amNotePad#amNotePad .an-entry:not([hidden]){display:grid;gap:10px}\nhtml:root body #galleryView #amNotePad#amNotePad .an-entry>.an-link{justify-self:end}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior{padding:12px 14px;border:1px solid #e5e1e1;border-radius:5px;overflow-wrap:anywhere}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior .an-line{border:0;gap:5px;padding:0 0 9px}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior .an-line strong{font-weight:400}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior article{border-top:1px solid #eeebeb;padding:8px 0}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior p{margin:4px 0;white-space:pre-wrap;line-height:1.65}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior details{max-height:52dvh;overflow:auto}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior details details{max-height:none}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior summary{color:#604750;font-weight:400}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior article strong{margin:3px 0;font-weight:400}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior .an-close{padding:7px 6px}\nhtml:root body #galleryView #amNotePad#amNotePad .an-entry[hidden],html:root body #galleryView #amNotePad#amNotePad #amPrior[hidden],html:root body #galleryView #amNotePad#amNotePad #amWorkspace #amNoteText[hidden]{display:none!important}\n@media(max-width:480px){\n html:root body #galleryView #amNotePad#amNotePad .an-meta{grid-template-columns:112px 82px minmax(0,1fr)!important;gap:5px!important}\n html:root body #galleryView #amNotePad#amNotePad .an-meta>:is(#amMeetingDate,#amCategory,#amGallery){padding:0 17px 0 7px!important;font-size:13px!important}\n html:root body #galleryView #amNotePad#amNotePad .an-meta>select#amCategory{background-position:right 6px center!important}\n html:root body #galleryView #amNotePad#amNotePad #amGallery:after{right:7px}\n html:root body #galleryView #amNotePad#amNotePad .an-meta .an-calendar svg{right:5px!important;width:14px!important}\n html:root body #galleryView #amNotePad#amNotePad #amDrawing{padding:8px 4px}\n}\n@media(max-width:355px){\n html:root body #galleryView #amNotePad#amNotePad .an-meta{grid-template-columns:100px 72px minmax(0,1fr)!important;gap:4px!important}\n html:root body #galleryView #amNotePad#amNotePad .an-meta>:is(#amMeetingDate,#amCategory,#amGallery){font-size:12px!important;padding-left:5px!important}\n}\nhtml:root body dialog.amemo[data-mode=products]{position:fixed!important;inset:var(--at-y) auto auto var(--at-x)!important;margin:0!important;width:min(390px,calc(100vw - 20px))!important;max-width:none!important;max-height:var(--at-h)!important;height:auto!important;border:1px solid #ded9da!important;border-radius:7px!important;box-shadow:0 8px 30px #38202a14;padding:0;color:#373436;overflow:auto;overscroll-behavior:contain}\nhtml:root body dialog.amemo[data-mode=products]::backdrop{background:transparent!important}\nhtml:root body dialog.amemo[data-mode=products] .am-head{padding:6px 14px;border:none}\nhtml:root body dialog.amemo[data-mode=products] .am-head h2{font-size:15px;font-weight:400}\nhtml:root body dialog.amemo[data-mode=products] .am-body{padding:0 13px 8px;gap:6px}\nhtml:root body dialog.amemo[data-mode=products] .am-list button{border:0;border-radius:0;border-top:1px solid #f0eeef;padding:9px 4px}\nhtml:root body dialog.amemo[data-mode=products] .am-list strong{font-weight:400}\nhtml:root body dialog.amemo[data-mode=products] .am-list button:hover{background:#f8f6f5}\nhtml:root body dialog.amemo[data-mode=products] .am-foot{padding:6px 12px}\n\nhtml:root body #galleryView #amNotePad .an-entry #amWorkspace:focus-within{border-color:#aa979e}\nhtml:root body #galleryView #amNotePad #amWorkspace #amNoteText:focus{outline:none!important;border-top-color:#aa979e!important}\nhtml:root body #galleryView #amNotePad #amCategory{text-align-last:left!important}\nhtml:root body dialog.amemo[data-mode=products] h3{font-weight:300!important;font-size:13px;color:#70676a}\nhtml:root body dialog.amemo[data-mode=products] .am-list button>strong{font-weight:400!important}\n";
+  padStyle.textContent+="/* Meeting and fit tools share the muted plum of the pattern selector. */\n@media screen {\n html:root body #galleryView #amNotePad#amNotePad .an-head{gap:3px 12px;align-items:baseline}\n html:root body #galleryView #amNotePad#amNotePad .an-head>span{color:#685f62;line-height:20px;font-weight:400;overflow-wrap:anywhere}\n html:root body #galleryView #amNotePad#amNotePad .an-head h2{color:#302b2d;font-weight:500}\n html:root body #galleryView #amNotePad#amNotePad #amRecordScope{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;line-height:19px;font-size:12px;font-weight:400;color:#716a6b;letter-spacing:-.015em;margin:3px 0 0;text-align:left;word-break:keep-all;font-variant-numeric:tabular-nums}\n html:root body #galleryView #amNotePad #amRecordScope b{font-weight:500;color:#55464c}\n html:root body #galleryView #amNotePad #amRecordScope span{display:inline-flex;gap:8px;align-items:center}\n html:root body #galleryView #amNotePad #amRecordScope span::before{content:\"\";height:10px;width:1px;background:#d8d1d2}\n html:root body #galleryView #amNotePad#amNotePad .an-footer{border-top:none;padding-top:4px}\n html:root body #galleryView #amNotePad#amNotePad .an-footer button.an-more{font-weight:400!important;color:#62595c!important}\n html:root body #galleryView #amNotePad#amNotePad button.an-main,\n html:root body dialog.amemo button.am-primary{background:#473b40!important;border-color:#473b40!important;color:#fff!important;border-radius:5px!important;box-shadow:none!important;font-weight:400!important;letter-spacing:-.01em;min-height:40px}\n html:root body #galleryView #amNotePad#amNotePad .an-footer button.an-main{min-width:96px;min-height:42px!important;line-height:20px!important}\n html:root body #galleryView #amNotePad#amNotePad .an-month .an-days button[aria-pressed=true]{background:#473b40!important;color:white!important}\n html:root body #galleryView #amNotePad#amNotePad #amWorkspace,\n html:root body #galleryView #amNotePad#amNotePad #amWorkspace textarea{border-color:#e3dfdd!important}\n html:root body #galleryView #amNotePad#amNotePad #amWorkspace:focus-within{border-color:#88747c!important}\n html:root body #galleryView #amNotePad#amNotePad #amWorkspace #amNoteText:focus{border-top-color:#dfd8d9!important}\n html:root body #galleryView #amNotePad#amNotePad #amDrawing .am-category{color:#40393b!important}\n html:root body #editorView #fitTools #fitOpen{background:#f3f0ef!important;color:#493c42!important;border-color:#e5dfde!important;font-weight:400!important}\n html:root body #editorView #fitTools #amEditor{color:#453b40!important;border-color:#e5dfde!important}\n html:root body #galleryView #amNotePad#amNotePad button:focus-visible,html:root body dialog.amemo button:focus-visible{outline:2px solid #806a74!important;outline-offset:2px}\n}\n@media screen and (hover:hover){\n html:root body #galleryView #amNotePad#amNotePad #amDrawing .am-category:hover{background:#f6f4f2!important}\n html:root body #galleryView #amNotePad#amNotePad button.an-main:enabled:hover,html:root body dialog.amemo button.am-primary:enabled:hover{background:#362b30!important;border-color:#362b30!important}\n}";
   document.head.append(padStyle);
   const padHead=element('div',undefined,'an-head'),padTitle=element('h2','회의 메모장'),padBody=element('div',undefined,'an-body');
   padBody.id='amNoteBody';
@@ -713,11 +714,19 @@
     const art=document.createElementNS('http://www.w3.org/2000/svg','svg');
     familyArt(art,design);tile.append(art,element('span',name));drawing.append(tile);
   }
+  // Use the existing local day journal. Only a completed transaction supplies a timestamp.
+  const recordScope=element('div'),recordWhen=element('span');recordScope.id='amRecordScope';
+  recordScope.append(element('b','에이슬 업무 전용'),recordWhen);
+  function showRecordScope(last){
+    recordWhen.textContent=last&&last.uid===padUid&&last.date===padDate&&Number.isFinite(last.time)&&last.time>0&&last.time<8640000000000000
+      ?'이 기기 · 최근 메모 '+pageTime(last.time)+' 저장':'이 기기에 작성자와 저장 시각이 남아요';
+  }
   padHead.append(padTitle,staffName);padMeta.append(calendarButton,category,amGallery,popup);
   workspace.append(drawing,padField);padFoot.append(more,savePad);
   daily.append(addProduct,workspace,padFoot,help,status,pages);
-  padBody.append(padMeta,prior,daily);pad.append(padHead,padBody);
+  padBody.append(padMeta,prior,daily);pad.append(padHead,recordScope,padBody);
   help.append(element('p','그림을 누르면 도식 아래에 수정할 내용을 적을 수 있어요. 색상에서 원하는 색을 고르거나 투명으로 되돌릴 수 있어요.'));
+  help.append(element('p','메모 원문과 카테고리 도식은 이 기기에서만 볼 수 있어요. 품번에 저장한 메모와 피팅노트는 해당 제품을 볼 수 있는 팀원과 공유해요.'));
   category.addEventListener('change',()=>{clearProduct();closeMonth();if(category.value)picker();});
   let productStamp=0,selectedCode='';
   byId('gallerySheetLinkRow').after(nav,pad);
@@ -773,7 +782,7 @@
     const uid=padUid,seq=++version;
     clearProduct();
     padDate=day;closeMonth();padLocal('recent',day);updateCalendar();
-    padField.value=readPadDraft();records=[];pages.replaceChildren();showEntry(true);
+    padField.value=readPadDraft();records=[];showRecordScope();pages.replaceChildren();showEntry(true);
     noteStatus(padField.value?'저장 전 작성하던 내용을 불러왔습니다.':'');
     try{
       const [saved,list]=await Promise.all([padRead(uid,day),padRead(uid)]);
@@ -788,7 +797,7 @@
     if(padUid===uid){if(uid&&!pad.hidden&&padDate&&!writing)renderPages();return;}
     selectTab(false);
     if(padUid)storeDraft();
-    ++version;padUid=uid;padDate='';days=[];records=[];writing=false;
+    ++version;padUid=uid;padDate='';days=[];records=[];showRecordScope();writing=false;
     padField.value='';padField.readOnly=false;pages.replaceChildren();closeMonth();popup.replaceChildren();dateText.textContent='';staffName.textContent='';noteStatus('');
     savePad.disabled=calendarButton.disabled=addProduct.disabled=false;savePad.textContent='메모 저장';showEntry(true);
     if(!uid)return;
@@ -873,7 +882,7 @@
     foot.append(save);
   }
   function renderPages(){
-    pages.replaceChildren();
+    showRecordScope(records[0]);pages.replaceChildren();
     const docs=Object.entries(allWorkOrders||{}).filter(([code,d])=>d&&permittedCode(code));
     const linked=new Set(),parts=records.flatMap(r=>r.parts),names=new Map(),byJournal=new Map(),candidates=new Map();
     for(const [code,d] of docs){
@@ -1269,7 +1278,7 @@
     const pair=element('div',undefined,'am-duo');pair.append(field('제품명',name),field('공장 (선택)',factory));
     const link=element('small');
     function explain(){
-      link.textContent=code?code+(original&&clean(name.value)!==original?'  ·  기존 제품명 ‘'+original+'’ 유지 · 두 이름으로 검색 가능':''):'아직은 나만 볼 수 있어요. 품번에서 카테고리를 선택하면 팀에서도 볼 수 있어요.';
+      link.textContent=code?code+'  ·  담당자와 회의일이 품번별로 남아요.'+(original&&clean(name.value)!==original?'  ·  기존 제품명 ‘'+original+'’ 유지 · 두 이름으로 검색 가능':''):'아직은 나만 볼 수 있어요. 품번에서 카테고리를 선택하면 팀에서도 볼 수 있어요.';
     }
     name.addEventListener('input',explain);explain();
     const note=element('textarea');note.rows=3;note.placeholder='예) 배 쪽에 남는 분량 줄이기';note.maxLength=4000;
@@ -1754,7 +1763,7 @@
         frame.onload=()=>{
           if(!matches(c))return;
           frame.onload=null;
-          frame.contentWindow.postMessage({type:'aisel-fit-1',family,code:c.code,name:family,items:[],notes,typing:readTyping(c,notes)},'*',[channel.port2]);
+          frame.contentWindow.postMessage({type:'aisel-fit-1',accountLabel:padAccount(),family,code:c.code,name:family,items:[],notes,typing:readTyping(c,notes)},'*',[channel.port2]);
         };
         c.watch=setTimeout(()=>failed(c),16000);
         panel.setAttribute('aria-label',frame.title);frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal();
@@ -1763,7 +1772,7 @@
     };
     async function loadTemplate(){
       if(template)return template;
-      const url=new URL('aisel-fitting-notes.html?v=length-261229e',document.baseURI);
+      const url=new URL('aisel-fitting-notes.html?v=studio-261229f',document.baseURI);
       const response=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('screen');
       const html=await response.text();
@@ -1836,7 +1845,7 @@
           if(!matches(c))return;
           frame.onload=null;
           const notes=noteRows(rows.val(),c.uid);
-          frame.contentWindow.postMessage({type:'aisel-fit-1',items,code:c.code,name,...fitHeader(),notes,recovery:recovery(c,notes),typing:readTyping(c,notes),showHistory:showHistory===true},'*',[channel.port2])
+          frame.contentWindow.postMessage({type:'aisel-fit-1',accountLabel:padAccount(),items,code:c.code,name,...fitHeader(),notes,recovery:recovery(c,notes),typing:readTyping(c,notes),showHistory:showHistory===true},'*',[channel.port2])
         };
         c.watch=setTimeout(()=>failed(c),16000);
         frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal()
