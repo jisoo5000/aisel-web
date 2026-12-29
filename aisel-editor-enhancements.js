@@ -879,7 +879,7 @@
     html:root[data-app-edition] body #editorView #sheet #partHeaderLabel {font-size:0!important}
     html:root[data-app-edition] body #editorView #sheet #partHeaderLabel::after {content:"부위";font:600 11px/16px var(--aisel-font)}
 
-    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title {column-gap:5px!important;align-items:center}
+    html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title {column-gap:3px!important;align-items:center}
     html:root body #editorView#editorView .editor-mobile-head .editor-mobile-title:has(>#firstProductName:not([hidden])) {
       grid-template-columns:var(--aisel-identity-label-width,24px) minmax(0,1.65fr) minmax(0,1fr) auto!important;
     }
