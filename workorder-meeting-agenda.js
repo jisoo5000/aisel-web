@@ -44,8 +44,6 @@
     const b=button(label,()=>{if(allowed()){list();panel.showModal();}});
     b.id=id;b.className='agenda-entry noprint';b.hidden=!allowed();host.append(b);entries.push(b);
   }
-  const galleryTools=document.createElement('div');byId('galleryActions').after(galleryTools);
-  entry('galleryAgenda','디자인회의 예정',galleryTools);
   entry('meetingAgenda','작업지시서',byId('dmFilters'));
   entry('ideasAgenda','작업지시서',byId('designIdeasView'));
   function mountMeetingEntries(){
@@ -107,9 +105,10 @@
   memo.setAttribute('aria-labelledby','amemoTitle');document.body.append(memo);
   let busy=false, changed=false, token=0, sessionId='';
   const liveUid=()=>window.AiselAccess?.session?.uid||'';
-  const amGallery=action('제품별 메모',()=>picker());
+  const amGallery=action('',()=>picker()),productLabel=element('span','제품 선택');
+  amGallery.append(productLabel);amGallery.setAttribute('aria-label','제품 선택');
+  amGallery.setAttribute('aria-haspopup','dialog');amGallery.setAttribute('aria-expanded','false');
   amGallery.id='amGallery';amGallery.hidden=true;
-  galleryTools.classList.add('am-pair');galleryTools.append(amGallery);
   const amEditor=action('회의 메모',()=>editor());
   amEditor.className='noprint';amEditor.id='amEditor';amEditor.hidden=true;
   document.querySelector('#editorView .editor-mobile-head').after(amEditor);
@@ -171,6 +170,7 @@
     if(memo.dataset.mode==='edit'&&e.target.closest('.am-body button'))queueMicrotask(()=>scratch?.write());
   });
   function dismiss(){
+    amGallery.setAttribute('aria-expanded','false');
     scratch=null;
     ++token;busy=false;changed=false;
     if(memo.open)memo.close();memo.replaceChildren();
@@ -529,6 +529,7 @@
     'html:root body dialog.amemo[data-mode=categories] button:focus:not(:focus-visible){outline:0!important}',
     '@media(max-height:395px){html:root body dialog.amemo[data-mode=categories] .am-category svg{height:48dvh;padding:2%}}'
   ].join('');
+  padStyle.textContent+="html:root body #galleryView #amNotePad#amNotePad .an-meta{display:grid!important;grid-template-columns:minmax(124px,148px) minmax(92px,120px) minmax(90px,1fr)!important;gap:8px!important;position:relative;align-items:center}\nhtml:root body #galleryView #amNotePad#amNotePad .an-meta>:is(#amMeetingDate,#amCategory,#amGallery){grid-column:auto!important;appearance:none!important;display:flex!important;position:relative;align-items:center;justify-content:flex-start;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0 27px 0 12px!important;border:1px solid #e1dede!important;border-radius:4px!important;background:white!important;text-align:left!important;font:300 14px/20px \"Pretendard Entry\",var(--aisel-font,sans-serif)!important;color:#393536!important;white-space:nowrap}\nhtml:root body #galleryView #amNotePad#amNotePad #amGallery span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}\nhtml:root body #galleryView #amNotePad#amNotePad #amGallery:after{content:\"\";position:absolute;right:12px;top:43%;width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}\nhtml:root body #galleryView #amNotePad#amNotePad .an-meta>select#amCategory{background:#fff url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23494545'/%3E%3C/svg%3E\") right 10px center no-repeat!important;cursor:pointer}\nhtml:root body #galleryView #amNotePad#amNotePad .an-meta>#amGallery[hidden]{display:none!important}\nhtml:root body #galleryView #amNotePad#amNotePad .an-meta .an-calendar svg{width:16px!important;right:10px!important}\nhtml:root body #galleryView #amNotePad#amNotePad #amWorkspace{overflow:visible;border:1px solid #e1dede;border-radius:5px;background:#fff}\nhtml:root body #galleryView #amNotePad#amNotePad #amDrawing{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;max-width:542px;padding:12px 10px 10px;margin:auto}\nhtml:root body #galleryView #amNotePad#amNotePad #amDrawing button.am-category{display:grid!important;grid-template-columns:100%;place-items:center;gap:5px;width:100%!important;height:auto!important;min-height:44px!important;border:0!important;border-radius:4px!important;padding:6px 0!important;margin:0!important;font:300 14px/20px \"Pretendard Entry\",var(--aisel-font,sans-serif)!important;color:#393536!important;background:transparent!important}\nhtml:root body #galleryView #amNotePad#amNotePad #amDrawing button.am-category:is(:hover,:focus-visible,:active){background:#f7f5f4!important}\nhtml:root body #galleryView #amNotePad#amNotePad #amDrawing button svg{display:block;width:100%!important;height:clamp(74px,18vw,117px)!important;max-width:100%;background:transparent}\nhtml:root body #galleryView #amNotePad#amNotePad #amWorkspace #amNoteText{border:0!important;border-top:1px solid #eeebeb!important;border-radius:0 0 4px 4px!important;min-height:145px!important;height:clamp(160px,24vh,256px);background:white!important;padding:15px 17px!important;margin:0!important;font:300 16px/1.7 \"Pretendard Entry\",var(--aisel-font,sans-serif)!important;color:#343336!important;vertical-align:top}\nhtml:root body #galleryView #amNotePad#amNotePad #amWorkspace #amNoteText:focus{outline:1px solid #9b848b!important;outline-offset:-1px}\nhtml:root body #galleryView #amNotePad#amNotePad .an-entry:not([hidden]){display:grid;gap:10px}\nhtml:root body #galleryView #amNotePad#amNotePad .an-entry>.an-link{justify-self:end}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior{padding:12px 14px;border:1px solid #e5e1e1;border-radius:5px;overflow-wrap:anywhere}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior .an-line{border:0;gap:5px;padding:0 0 9px}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior .an-line strong{font-weight:400}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior article{border-top:1px solid #eeebeb;padding:8px 0}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior p{margin:4px 0;white-space:pre-wrap;line-height:1.65}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior details{max-height:52dvh;overflow:auto}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior details details{max-height:none}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior summary{color:#604750;font-weight:400}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior article strong{margin:3px 0;font-weight:400}\nhtml:root body #galleryView #amNotePad#amNotePad #amPrior .an-close{padding:7px 6px}\nhtml:root body #galleryView #amNotePad#amNotePad .an-entry[hidden],html:root body #galleryView #amNotePad#amNotePad #amPrior[hidden],html:root body #galleryView #amNotePad#amNotePad #amWorkspace #amNoteText[hidden]{display:none!important}\n@media(max-width:480px){\n html:root body #galleryView #amNotePad#amNotePad .an-meta{grid-template-columns:112px 82px minmax(0,1fr)!important;gap:5px!important}\n html:root body #galleryView #amNotePad#amNotePad .an-meta>:is(#amMeetingDate,#amCategory,#amGallery){padding:0 17px 0 7px!important;font-size:13px!important}\n html:root body #galleryView #amNotePad#amNotePad .an-meta>select#amCategory{background-position:right 6px center!important}\n html:root body #galleryView #amNotePad#amNotePad #amGallery:after{right:7px}\n html:root body #galleryView #amNotePad#amNotePad .an-meta .an-calendar svg{right:5px!important;width:14px!important}\n html:root body #galleryView #amNotePad#amNotePad #amDrawing{padding:8px 4px}\n}\n@media(max-width:355px){\n html:root body #galleryView #amNotePad#amNotePad .an-meta{grid-template-columns:100px 72px minmax(0,1fr)!important;gap:4px!important}\n html:root body #galleryView #amNotePad#amNotePad .an-meta>:is(#amMeetingDate,#amCategory,#amGallery){font-size:12px!important;padding-left:5px!important}\n}\nhtml:root body dialog.amemo[data-mode=products]{position:fixed!important;inset:var(--at-y) auto auto var(--at-x)!important;margin:0!important;width:min(390px,calc(100vw - 20px))!important;max-width:none!important;max-height:var(--at-h)!important;height:auto!important;border:1px solid #ded9da!important;border-radius:7px!important;box-shadow:0 8px 30px #38202a14;padding:0;color:#373436;overflow:auto;overscroll-behavior:contain}\nhtml:root body dialog.amemo[data-mode=products]::backdrop{background:transparent!important}\nhtml:root body dialog.amemo[data-mode=products] .am-head{padding:6px 14px;border:none}\nhtml:root body dialog.amemo[data-mode=products] .am-head h2{font-size:15px;font-weight:400}\nhtml:root body dialog.amemo[data-mode=products] .am-body{padding:0 13px 8px;gap:6px}\nhtml:root body dialog.amemo[data-mode=products] .am-list button{border:0;border-radius:0;border-top:1px solid #f0eeef;padding:9px 4px}\nhtml:root body dialog.amemo[data-mode=products] .am-list strong{font-weight:400}\nhtml:root body dialog.amemo[data-mode=products] .am-list button:hover{background:#f8f6f5}\nhtml:root body dialog.amemo[data-mode=products] .am-foot{padding:6px 12px}\n\nhtml:root body #galleryView #amNotePad .an-entry #amWorkspace:focus-within{border-color:#aa979e}\nhtml:root body #galleryView #amNotePad #amWorkspace #amNoteText:focus{outline:none!important;border-top-color:#aa979e!important}\nhtml:root body #galleryView #amNotePad #amCategory{text-align-last:left!important}\nhtml:root body dialog.amemo[data-mode=products] h3{font-weight:300!important;font-size:13px;color:#70676a}\nhtml:root body dialog.amemo[data-mode=products] .am-list button>strong{font-weight:400!important}\n";
   document.head.append(padStyle);
   const padHead=element('div',undefined,'an-head'),padTitle=element('h2','회의 메모장'),padBody=element('div',undefined,'an-body');
   padBody.id='amNoteBody';
@@ -627,7 +628,7 @@
   nav.append(listTab,meetingTab);
   function selectTab(on){
     if(on&&(!allowed()||!liveUid()))return;
-    if(!on){closeMonth();if(padUid)storeDraft();}
+    if(!on){clearProduct();category.value='';closeMonth();if(padUid)storeDraft();}
     gallery.dataset.meeting=on?'1':'0';
     listTab.setAttribute('aria-pressed',String(!on));meetingTab.setAttribute('aria-pressed',String(on));
     pad.hidden=!on;
@@ -650,34 +651,22 @@
   more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls',help.id);
   const padFoot=element('div',undefined,'an-footer'),status=element('div','','an-status'),pages=element('div',undefined,'an-items');
   const savePad=action('메모 저장',savePage,'an-main');status.setAttribute('role','status');
-  padHead.append(padTitle,staffName);padMeta.append(calendarButton,addProduct,popup);
-  padFoot.append(more,savePad);
-  padBody.append(padMeta,padField,padFoot,help,status,pages);pad.append(padHead,padBody);
   // The meeting sketchbook starts from a garment family. It has no workorder target.
   let openSketch;
-  // Small fashion flats. The outline, tonal folds and stitch lines scale together.
+  // The same unfilled outlines appear in the pad and the category switcher.
   const families=[
     ['팬츠',{
-      key:'pants',edge:'#403936',tones:['#494441','#655f5a','#736d67','#514b47','#443f3c','#5f5954','#746d67','#56504c','#423c39'],
       body:'M59 13 Q80 16 101 13 C104 22 109 31 109 44 C109 71 115 115 116 146 Q98 148 83 146 L80 52 L77 146 Q62 148 44 146 C45 115 51 71 51 44 C51 31 56 22 59 13 Z',
-      dark:'M59 14Q55 31 55 47L48 146H44L51 43Q51 31 59 14 M101 14Q105 32 105 47L112 146H116L109 43Q109 31 101 14 M80 51L75 64L70 146H77Z M80 51L85 64L90 146H83Z M59 13Q80 16 101 13L101 15Q80 18 59 15Z',
-      light:'M65 39Q64 76 56 146L60 146Z M95 39Q96 76 104 146L100 146Z M56 23Q53 32 53 47L57 36Z M104 23Q107 32 107 47L103 36Z',
       thread:'M80 15V52M65 45Q64 83 58 146M95 45Q96 83 102 146 M80 53L75 59M80 53L85 59',
       stitch:'M45 142Q61 144 77 142M83 142Q99 144 115 142'
     }],
     ['스커트',{
-      key:'skirt',edge:'#73645b',tones:['#ab9a8a','#dacbbc','#c2b09e','#e2d4c5','#c8b9a9','#dfd1c3','#c4b3a3','#d7c9bb','#a79685'],
       body:'M58 18 Q80 21 102 18 C107 29 111 39 114 55 Q126 107 143 134 Q136 138 126 137 Q118 136 111 140 Q104 143 96 141 Q88 140 80 143 Q71 140 64 141 Q56 143 49 140 Q42 136 34 137 Q24 138 17 134 Q34 106 46 55 C49 39 53 29 58 18Z',
-      dark:'M58 18Q80 21 102 18L103 21Q80 24 57 21Z M58 20C46 51 48 76 21 136L17 134Q34 106 46 55Q50 33 58 20 M60 40Q52 94 33 137L41 137Q54 99 60 40 M73 54Q65 111 50 140Q56 142 59 141Z M80 69L77 142L80 143L85 142Z M94 62Q97 107 96 141L104 141Z M103 40Q109 100 120 137L129 137Q114 103 103 40 M103 20Q115 61 125 96L143 134Q126 107 114 55Q111 39 103 20',
-      light:'M63 29C59 65 48 111 40 137L48 140Q59 92 63 29 M74 50Q68 108 59 141L69 141Z M87 41L85 141L94 141Q94 113 87 41 M102 48Q106 111 104 141L113 139Z M109 42Q119 106 130 137L139 135Z',
       thread:'M60 46Q53 98 33 136 M72 70Q65 114 57 141 M79 101L80 142 M94 69Q98 113 98 141 M103 52Q109 104 122 136',
       stitch:'M19 131Q27 135 36 133T53 137Q59 138 66 137T80 139Q87 136 96 137T112 136Q120 132 127 133T141 131'
     }],
     ['상의',{
-      key:'top',edge:'#796f65',tones:['#d8cfc2','#faf6ef','#e2dbcf','#f7f2e9','#fffcf6','#f1ece2','#ddd3c6','#f6f1e8','#d6cbbf'],
       body:'M61 27Q80 31 99 27L119 35 Q123 37 125 46 L145 126 L131 130 L110 67 C106 86 104 94 107 109 L110 127 Q80 130 50 127 L53 109 C56 94 54 86 50 67 L29 130L15 126L35 46Q37 37 41 35Z',
-      dark:'M61 27Q80 31 99 27Q94 39 80 39Q66 39 61 27 M39 37Q50 47 50 67L29 130L25 128Q40 77 43 60Q44 47 39 37 M121 37Q110 47 110 67L131 130L135 128Q120 77 117 60Q116 47 121 37 M50 67Q56 77 61 80L54 82L54 101L71 95L54 106L64 104L53 110L50 127L53 108Q56 95 50 67 M110 67Q105 78 100 81L106 80L106 98L89 106L107 102L97 110L107 106L110 127Z',
-      light:'M40 37L18 126L22 128L41 52Z M120 37L142 126L138 128L119 52Z M59 48L66 124L69 85Z M99 47L92 125L101 93Z',
       thread:'M61 27Q66 39 80 39Q94 39 99 27M58 29Q65 42 80 42Q95 42 102 29 M40 36Q50 49 50 67 M120 36Q110 49 110 67M17 118L31 122M129 122L143 118 M51 120Q80 123 109 120M53 104L66 101M107 97L95 101',
       stitch:'M52 122Q80 125 108 122 M17 120L30 124 M130 124L143 120'
     }]
@@ -690,17 +679,10 @@
       to.append(el);return el
     };
     art.setAttribute('viewBox','0 0 160 160');art.setAttribute('aria-hidden','true');
-    const id='am-flat-'+design.key;
-    const defs=add(art,'defs',{});
-    const linear=add(defs,'linearGradient',{id});
-    design.tones.forEach((tone,i)=>add(linear,'stop',{offset:i/(design.tones.length-1),'stop-color':tone}));
-    const draw=(d,attrs)=>add(art,'path',{d,...attrs});
-    draw(design.body,{fill:'url(#'+id+')'});
-    draw(design.dark,{fill:'#3a2f29',opacity:design.key==='top'?.13:.24});
-    draw(design.light,{fill:'#fffdfa',opacity:design.key==='pants'?.12:.25});
-    draw(design.body,{fill:'none',stroke:design.edge,'stroke-width':1.05});
-    draw(design.thread,{fill:'none',stroke:design.edge,'stroke-width':.92,opacity:.84});
-    draw(design.stitch,{fill:'none',stroke:design.edge,'stroke-width':.72,'stroke-dasharray':'1.4 1.9'});
+    const draw=(d,attrs)=>add(art,'path',{d,fill:'none',stroke:'#504649',...attrs});
+    draw(design.body,{'stroke-width':1.65});
+    draw(design.thread,{'stroke-width':1.08,opacity:.85});
+    draw(design.stitch,{'stroke-width':.9,'stroke-dasharray':'1.4 1.9'});
   }
   function chooseFamily(){
     if(writing||!padCurrent(padUid,padDate)||pad.hidden||!isViewVisible_('galleryView')||!storeDraft())return;
@@ -716,14 +698,28 @@
       familyArt(art,design);tile.append(art,element('span',name));body.append(tile);
     }
   }
-  const drawing=action('도식화',chooseFamily);
-  drawing.id='amDrawing';drawing.setAttribute('aria-haspopup','dialog');
-  // Keep the original controls and permission checks when moving them to the memo view.
-  if(document.documentElement.dataset.appEdition==='staff' && typeof meetingJournal_!=='undefined'){
-    galleryTools.setAttribute('role','group');
-    galleryTools.setAttribute('aria-label','회의 도구');
-    galleryTools.append(drawing);pad.insertBefore(galleryTools,padBody);
-  }else padHead.append(drawing);
+  const category=element('select');category.id='amCategory';category.setAttribute('aria-label','카테고리');
+  for(const name of ['','팬츠','스커트','상의','기타'])category.add(new Option(name||'카테고리',name));
+  const prior=element('section'),daily=element('div',undefined,'an-entry'),workspace=element('div');
+  prior.id='amPrior';prior.hidden=true;prior.setAttribute('aria-label','선택한 제품의 메모');
+  workspace.id='amWorkspace';
+  const drawing=element('div');drawing.id='amDrawing';drawing.setAttribute('role','group');drawing.setAttribute('aria-label','도식화');
+  for(const [name,design] of families){
+    const tile=action('',()=>{
+      if(writing||!padCurrent(padUid,padDate)||pad.hidden||!isViewVisible_('galleryView')||!storeDraft())return;
+      void openSketch(name,padUid,padDate);
+    },'am-category');
+    tile.setAttribute('aria-haspopup','dialog');
+    const art=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    familyArt(art,design);tile.append(art,element('span',name));drawing.append(tile);
+  }
+  padHead.append(padTitle,staffName);padMeta.append(calendarButton,category,amGallery,popup);
+  workspace.append(drawing,padField);padFoot.append(more,savePad);
+  daily.append(addProduct,workspace,padFoot,help,status,pages);
+  padBody.append(padMeta,prior,daily);pad.append(padHead,padBody);
+  help.append(element('p','그림을 누르면 도식 아래에 수정할 내용을 적을 수 있어요. 색상에서 원하는 색을 고르거나 투명으로 되돌릴 수 있어요.'));
+  category.addEventListener('change',()=>{clearProduct();closeMonth();if(category.value)picker();});
+  let productStamp=0,selectedCode='';
   byId('gallerySheetLinkRow').after(nav,pad);
 
   let padUid='',padDate='',version=0,writing=false,draftTimer=0,days=[],records=[];
@@ -775,6 +771,7 @@
     if(!padUid||!day||writing)return;
     if(padDate&&!storeDraft())return;
     const uid=padUid,seq=++version;
+    clearProduct();
     padDate=day;closeMonth();padLocal('recent',day);updateCalendar();
     padField.value=readPadDraft();records=[];pages.replaceChildren();showEntry(true);
     noteStatus(padField.value?'저장 전 작성하던 내용을 불러왔습니다.':'');
@@ -998,9 +995,86 @@
     noteStatus((code?'작업지시서에 저장했어요.':'초안을 저장했어요. 품번을 정하면 팀에서도 볼 수 있어요.')+(pending?'  ·  남은 제품 '+pending+'개':''));
   }
 
+  function familyFor(code,row){
+    const part=code.split('-')[2]||CATS[row.cat]?.code||'';
+    if(/^(PT|CP|DN)$/.test(part))return '팬츠';
+    if(/^(SK|WSK)$/.test(part))return '스커트';
+    if(/^(BL|SH|HT|LT|KT|KN|CD|JK|CT|VT|OPS|SL)$/.test(part))return '상의';
+    return '기타';
+  }
+  function clearProduct(){
+    ++productStamp;selectedCode='';prior.hidden=true;prior.replaceChildren();daily.hidden=false;
+    productLabel.textContent='제품 선택';amGallery.setAttribute('aria-label','제품 선택');
+  }
+  async function showProduct(code,row){
+    const day=padDate,uid=padUid;
+    if(writing||!padCurrent(uid,day)||!permittedCode(code)||!storeDraft())return;
+    const stamp=++productStamp;
+    const current=()=>stamp===productStamp&&padCurrent(uid,day)&&!pad.hidden&&permittedCode(code)&&isViewVisible_('galleryView');
+    selectedCode=code;productLabel.textContent=row.pumMyeong||code;
+    amGallery.setAttribute('aria-label','제품 선택 · '+productLabel.textContent);
+    const head=element('div',undefined,'an-line'),info=element('div');
+    info.append(element('strong',row.pumMyeong||code),element('small',[code,row.factory].filter(Boolean).join(' · ')));
+    const logBox=element('div','메모를 불러오는 중…');logBox.setAttribute('aria-live','polite');
+    const write=action('메모 작성',()=>{if(current())void enterProduct(code,null,uid,day);},'an-main');
+    head.append(info,write,action('닫기',()=>{clearProduct();amGallery.focus();},'an-close'));
+    prior.replaceChildren(head,logBox);daily.hidden=true;prior.hidden=false;
+    try{
+      // Only fetch the selected, permitted product. Never infer a link from its name.
+      const ref=woRoot.child(code);
+      const journal=(await ref.child('meetingJournal').once('value')).val();
+      if(!current())return;
+      if(historyOf(journal).length){
+        logBox.replaceChildren();historyBlock(logBox,journal,day);
+        logBox.firstElementChild.open=true;
+      }else{
+        const legacy=(await ref.child('meetingNotes').once('value')).val();
+        if(!current())return;
+        logBox.replaceChildren(element('p',typeof legacy==='string'&&legacy.trim()?legacy:'이 제품에 저장한 메모가 없어요.'));
+      }
+    }catch{
+      if(current())logBox.replaceChildren(element('p','메모를 불러오지 못했어요.'),action('다시 시도',()=>{if(current())void showProduct(code,row);}));
+    }
+  }
+  function placeProducts(){
+    if(memo.dataset.mode!=='products'||!memo.open)return;
+    const r=amGallery.getBoundingClientRect(),v=window.visualViewport;
+    const w=v?.width||innerWidth,h=v?.height||innerHeight,y=v?.offsetTop||0;
+    const left=Math.max(10,Math.min(r.right-Math.min(390,w-20),w-400));
+    const top=r.bottom-y+245<=h?r.bottom+5:y+10;
+    memo.style.setProperty('--at-x',left+'px');memo.style.setProperty('--at-y',top+'px');
+    memo.style.setProperty('--at-h',Math.max(130,Math.min(522,h+y-top-10))+'px');
+  }
+  window.addEventListener('resize',placeProducts);
+  window.visualViewport?.addEventListener('resize',placeProducts);
+  memo.addEventListener('click',e=>{
+    if(e.target!==memo||memo.dataset.mode!=='products')return;
+    const r=memo.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
+  });
+  async function enterProduct(code,source,uid,day){
+    if(uid!==liveUid()||!permittedCode(code)||!isViewVisible_('galleryView'))return;
+    const id=token;
+    await openWorkOrderByCode_(code);
+    if(id!==token||uid!==liveUid()||!permittedCode(code)||currentCode!==code)return;
+    if(adapter.ready()&&editorContentBaseline_)editor(source,null,day);
+    else{
+      const ready=e=>{
+        if(e.detail?.code!==code)return;
+        window.removeEventListener('aisel-workorder-loaded',ready);
+        queueMicrotask(()=>{if(id===token&&uid===liveUid()&&currentCode===code&&permittedCode(code)&&canEdit())editor(source,null,day);});
+      };
+      window.addEventListener('aisel-workorder-loaded',ready);
+      setTimeout(()=>window.removeEventListener('aisel-workorder-loaded',ready),15000);
+    }
+  }
   function picker(source=null){
     if(!allowed()||!isViewVisible_('galleryView'))return;
-    const {body,seq,foot}=shell(source?'작업지시서 선택':'제품별 메모','pick');
+    if(!source&&(writing||pad.hidden||!padCurrent(padUid,padDate)||!storeDraft()))return;
+    const day=padDate;
+    const onDay=row=>Array.isArray(row.meetingDays)&&row.meetingDays.includes(day);
+    const {body,seq,foot}=shell(source?'작업지시서 선택':'제품 선택',source?'pick':'products');
+    if(!source){amGallery.setAttribute('aria-expanded','true');placeProducts();}
     if(source)body.append(element('div',[source.resample?'재샘':'',source.name,source.factory,source.date].filter(Boolean).join('  ·  ')+'\n기존 제품은 아래 목록에서 고르세요. 처음 만드는 제품은 ‘＋ 신규 제품’을 눌러주세요.','am-link'));
     const search=input('search',source?.name||'','제품명 · 이전 이름 · 공장 · 품번');
     search.setAttribute('aria-label','회의 제품 검색');
@@ -1009,7 +1083,7 @@
     const fresh=action('＋ 신규 제품',()=>{
       if(seq!==token||!allowed()||liveUid()!==sessionId||!isViewVisible_('galleryView'))return;
       dismiss();byId('galleryNewWorkorder').click();
-      if(isViewVisible_('editorView')&&formDraft_&&codePending_)editor(source);
+      if(isViewVisible_('editorView')&&formDraft_&&codePending_)editor(source,null,day);
     },'am-primary');
     foot.append(fresh);
     let max=12,drafts=[];const visibleNames=new Map();
@@ -1022,43 +1096,33 @@
       list.replaceChildren();
       const q=norm(search.value);
       const choices=Object.entries(allWorkOrders).filter(([code,s])=>permittedCode(code)&&s&&
+        (source||!category.value||category.value===familyFor(code,s))&&
         (!q||[s.pumMyeong,s.nameAliases,s.factory,code,s.designer].some(v=>norm(v).includes(q))))
-        .sort((a,b)=>Number(!!b[1].designMeetingPlanned)-Number(!!a[1].designMeetingPlanned)||(Number(b[1].updatedAt)||0)-(Number(a[1].updatedAt)||0));
-      const local=drafts.filter(row=>!q||[row.name,row.aliases,row.factory].some(v=>norm(v).includes(q)));
+        .sort((a,b)=>(source?0:Number(onDay(b[1]))-Number(onDay(a[1])))||Number(!!b[1].designMeetingPlanned)-Number(!!a[1].designMeetingPlanned)||(Number(b[1].updatedAt)||0)-(Number(a[1].updatedAt)||0));
+      const local=!source&&category.value?[]:drafts.filter(row=>!q||[row.name,row.aliases,row.factory].some(v=>norm(v).includes(q)));
       for(const row of local.slice(0,max)){
         const b=action('',async()=>{
           if(seq!==token||uid!==liveUid()||!allowed()||!isViewVisible_('galleryView'))return;
           dismiss();
           await restoreUnnumbered_(row.id,uid);
-          if(uid===liveUid()&&formDraft_?.id===row.id&&!currentCode&&canEdit())editor(source);
+          if(uid===liveUid()&&formDraft_?.id===row.id&&!currentCode&&canEdit())editor(source,null,day);
         });
         b.append(element('strong',row.name),element('small',[row.factory||'공장 미정','품번 미정 · 초안'].join('  ·  ')));
         list.append(b);
       }
-      title.textContent=q?'검색 결과 '+(choices.length+local.length)+'건':'예정 · 최근 작업지시서';
+      title.textContent=q?'검색 결과 '+(choices.length+local.length)+'건':source?'예정 · 최근 작업지시서':'선택한 날짜 · 예정 · 최근순';
       if(!choices.length&&!local.length)list.append(element('p','검색 결과가 없어요. 이름이 바뀌었다면 이전 이름이나 품번으로 검색해 보세요.'));
       for(const [code,s] of choices.slice(0,max)){
         const b=action('',async()=>{
           if(seq!==token||!permittedCode(code)||sessionId!==liveUid()||!isViewVisible_('galleryView'))return;
           const uid=sessionId;dismiss();
-          const id=token;
-          await openWorkOrderByCode_(code);
-          if(id!==token||uid!==liveUid()||!permittedCode(code)||currentCode!==code)return;
-          if(adapter.ready()&&editorContentBaseline_)editor(source);
-          else{
-            const ready=e=>{
-              if(e.detail?.code!==code)return;
-              window.removeEventListener('aisel-workorder-loaded',ready);
-              queueMicrotask(()=>{if(id===token&&uid===liveUid()&&currentCode===code&&permittedCode(code)&&canEdit())editor(source);});
-            };
-            window.addEventListener('aisel-workorder-loaded',ready);
-            setTimeout(()=>window.removeEventListener('aisel-workorder-loaded',ready),15000);
-          }
+          if(source)await enterProduct(code,source,uid,source.date);
+          else await showProduct(code,s);
         });
-        b.append(element('strong',(s.designMeetingPlanned?'예정  ·  ':'')+(s.pumMyeong||code)),
+        b.append(element('strong',(!source&&onDay(s)?'이날 메모  ·  ':s.designMeetingPlanned?'예정  ·  ':'')+(s.pumMyeong||code)),
           element('small',[s.factory||'공장 미정',s.currentAssigneeName||s.designer,code].filter(Boolean).join('  ·  ')));
         // The owner's meeting picker needs only the name for each displayed row.
-        if(window.AiselAccess.isOwner&&!s.currentAssigneeName){
+        if(source&&window.AiselAccess.isOwner&&!s.currentAssigneeName){
           if(!visibleNames.has(code))visibleNames.set(code,workorderDatabase_.ref('aiselAccess/v1/assignments').child(code).child('assigneeName').once('value').then(snap=>snap.val()).catch(()=>null));
           const label=b.lastElementChild;
           visibleNames.get(code).then(name=>{
@@ -1159,10 +1223,11 @@
       return result;
     };
   }
-  function historyBlock(body,log){
+  function historyBlock(body,log,day=''){
     const items=historyOf(log);if(!items.length)return;
+    if(day)items.sort((a,b)=>Number(b.date===day)-Number(a.date===day));
     const details=element('details');
-    details.append(element('summary','이전 메모 '+items.length+'건 · 처음 이름 '+log.firstName));
+    details.append(element('summary','이전 메모 '+items.length+'건'+(log.firstName?' · 처음 이름 '+log.firstName:'')));
     for(const item of items){
       const article=element('article');
       article.append(element('strong',item.name),element('small',[item.date,item.author,item.factory].filter(Boolean).join('  ·  ')));
@@ -1185,7 +1250,7 @@
     if(!currentCode)return !!(formDraft_&&formDraft_.uid===liveUid()&&codePending_);
     return !!(woRef&&editorContentBaseline_&&(window.AiselAccess.isOwner||permittedCode(currentCode)));
   }
-  function editor(source=null,fitting=null){
+  function editor(source=null,fitting=null,day=today()){
     if(!canEdit()){window.alert('작업지시서를 불러온 뒤 다시 눌러주세요.');return;}
     if(source&&source.uid!==liveUid())return;
     const {body,foot,error,seq}=shell(source?'작업지시서에 메모 저장':'회의 메모','edit');
@@ -1193,7 +1258,7 @@
     const original=clean(pumInput.value),factoryField=byId('factory'),notes=byId('meetingNotes');
     const originalFactory=clean(factoryField.value),originalNotes=notes.value;
     const author=source?.author||clean(byId('designer').value)||clean(window.AiselAccess.defaultDesigner?.())||clean(window.AiselAccess.session.displayName);
-    const meta=element('div',undefined,'am-duo am-meta'),date=input('date',today());
+    const meta=element('div',undefined,'am-duo am-meta'),date=input('date',day);
     meta.append(field('회의일',date),field('담당자',element('span',author||'미정','am-link')));
     const name=input('text',source?.name||original,'회의에서 부른 이름'),factory=input('text',factoryText(originalFactory)||factoryText(source?.factory),'나중에 입력');
     if(source){
@@ -1350,6 +1415,7 @@
 
   function refresh(){
     const ok=allowed();toggle.hidden=!ok;
+    if(selectedCode&&!permittedCode(selectedCode))clearProduct();
     padRefresh(ok&&typeof meetingJournal_!=='undefined');
     amGallery.hidden=amEditor.hidden=!ok||typeof meetingJournal_==='undefined';
     if(memo.open&&(!ok||sessionId!==liveUid()))dismiss();
@@ -1503,7 +1569,7 @@
     function dispose(){
       const ctx=current;current=null;if(ctx){clearTimeout(ctx.watch);ctx.port?.close()}
       if(panel.open)panel.close();panel.replaceChildren();panel.setAttribute('aria-label','피팅노트');
-      if(ctx?.family){drawing.disabled=false;drawing.textContent='도식화'}
+      if(ctx?.family){drawing.inert=false}
       launch.disabled=false;launch.textContent='도식화 · 피팅노트'
     }
     function refreshFit(){
@@ -1648,7 +1714,7 @@
     openSketch=async(family,uid,day)=>{
       if(current||!families.some(([name])=>name===family)||!padCurrent(uid,day))return;
       const c=current={uid,day,family,code:'도식-'+family,busy:false,dirty:false};
-      drawing.disabled=true;drawing.textContent='여는 중…';
+      drawing.inert=true;
       try{
         const [doc,notes]=await Promise.all([loadTemplate(),sketchRecord(c)]);
         if(!matches(c)){if(current===c)dispose();return}
@@ -1693,11 +1759,11 @@
         c.watch=setTimeout(()=>failed(c),16000);
         panel.setAttribute('aria-label',frame.title);frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal();
       }catch{failed(c)}
-      finally{if(current===c){drawing.disabled=false;drawing.textContent='도식화'}}
+      finally{if(current===c){drawing.inert=false}}
     };
     async function loadTemplate(){
       if(template)return template;
-      const url=new URL('aisel-fitting-notes.html?v=studio-261229b',document.baseURI);
+      const url=new URL('aisel-fitting-notes.html?v=notes-261229c',document.baseURI);
       const response=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('screen');
       const html=await response.text();

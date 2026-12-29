@@ -439,7 +439,21 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 .device #bodyPattern button:focus-visible{outline:2px solid #834958;outline-offset:1px}
 .device figure .figtitle.signature{font:inherit;font-size:13px;letter-spacing:0;color:#50343e;font-weight:400}
 @container screenbox (max-width:360px){.device #bodyPattern button,.device figure .figtitle.signature{font-size:12px}}
-</style></head>
+</style><style>
+#rest #paintToggle{display:inline-flex;align-items:center;gap:6px;padding-inline:3px;white-space:nowrap;min-width:fit-content}
+#paintToggle i,#inks .empty{box-sizing:border-box;background:linear-gradient(-45deg,transparent 46%,#976d77 47%,#976d77 53%,transparent 54%)!important}
+#paintToggle i{display:block;border-radius:50%;width:15px;height:15px;border:1px solid #b5abad}
+#paintToggle[data-filled] i{background:var(--swatch)!important}
+#paintToggle[aria-expanded=true]{color:#573943}
+#controls #palette[hidden]{display:none!important}
+#controls #palette{display:flex;align-items:center;gap:6px;padding:2px 0 7px;border:0;flex-wrap:wrap}
+#controls #inks{justify-content:flex-start;display:flex;flex:1 1 220px;gap:1px;align-items:center}
+#controls #inks button,#controls #inks .custom{flex:1;min-width:0;min-height:38px;display:grid;place-items:center;padding:0;max-width:40px}
+#controls #inks i{height:19px;width:19px}
+#controls #tone{font-size:12px;min-width:32px}
+@container screenbox (max-width:355px){#controls #tone{position:absolute;clip-path:inset(50%)}#controls #inks i{width:17px;height:17px}}
+</style>
+</head>
 <body hidden><div class="device">
 <header><div class="line"><button type="button" id="fitHome" class="logo" aria-label="AISEL 시작 화면">AISEL</button><button id="fitMeeting" type="button" hidden>디자인 회의</button></div><button id="orderView" aria-label="피팅 기록">기록</button><button id="sizeView" hidden></button><button id="leaveFit">닫기</button></header>
 <main><div class="line garmentTitle"><h1><button class="nameOpen" id="names" aria-label="품명 수정"><span id="title"></span><svg viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></svg></button><div id="fitRename" hidden><input type="text" id="fitProductName" aria-label="품명" maxlength="180" autocomplete="off" placeholder="품명 입력"><button type="button" id="fitNameCancel" aria-label="품명 수정 취소">취소</button><button type="button" id="fitNameSave">저장</button></div><span class="code"></span><small id="fitNameResult" role="status"></small></h1><button id="browse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>도식 참고</button></div>
@@ -452,7 +466,8 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 <output id="badge" hidden></output>
 </div>
 <div id="controls">
-<div id="rest"><div class="fitTabs" hidden><button id="classic">기본핏</button><button id="bat">가오리핏</button></div><button id="clearPhoto" hidden>사진 닫기</button><button id="pick">도식 변경</button></div>
+<div id="rest"><div class="fitTabs" hidden><button id="classic">기본핏</button><button id="bat">가오리핏</button></div><button id="clearPhoto" hidden>사진 닫기</button><button id="paintToggle" aria-expanded="false" aria-controls="palette"><i aria-hidden="true"></i>색상</button><button id="pick">도식 변경</button></div>
+<div id="palette" class="line palette" hidden><div class="swatches" id="inks"></div><span id="tone" aria-live="polite"></span></div>
 <div id="adjust" hidden>
 <button id="rollBack" aria-label="조절 취소">취소</button>
 <div class="measure"><button id="less" aria-label="0.5cm 줄이기">−</button><output id="amount" aria-live="polite"></output><button id="more" aria-label="0.5cm 늘리기">＋</button></div>
@@ -468,7 +483,7 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 <p id="help" role="status" hidden></p>
 <div id="options" hidden>
 <div class="line addRow"><label>파일 추가<input type="file" id="docsInput" aria-label="파일 추가" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.txt,.xlsx,.docx,.heic,.hwp,.hwpx,.csv,.pptx"></label><label id="photoPick">샘플 사진<input type="file" id="photoInput" aria-label="샘플 사진 고르기" accept="image/*"></label><button id="sketch">손그림</button><button id="lookMenu">도식 고르기</button></div>
-<div class="line palette"><div class="swatches" id="inks"></div><span id="tone"></span></div></div>
+</div>
 
 
 <p id="feed" role="status"></p>
@@ -523,7 +538,8 @@ const shapes=['티셔츠','와이드 팬츠','세미 플레어 팬츠','스트�
 const necks=['라운드넥','브이넥','보트넥','붙는 넥','모크넥','스퀘어넥'],sleeves=['긴팔','반팔'],pockets=['포켓 없음','포켓 추가'],pleats=['노턱','원턱','투턱'];
 const emptyFit={innerThigh:0,innerKnee:0,innerHem:0,neckWide:0,neckDeep:0,backDeep:0,sideLen:0,buttonN:0,buttonY:0,band:0,slitLen:0,frontRise:0,backRise:0,cut:0,layer:0,slit:0,asym:0,seamLine:0,skLength:0,waist:0,hip:0,thigh:0,knee:0,armLen:0,style:0,drape:0,skPleat:0,skWrap:0,drop:0,span:0,hole:0,width:0,sleeve:0,cuff:0,hem:0,length:0,size:0,accent:0,wrap:0,strap:0,guess:{}};
 let look={...emptyFit,type:0,neck:0,arm:0,pocket:0,pleat:0,len:0,wing:0},pending,back=false;
-const inks=[['아이보리','#faf8f1'],['오트밀','#d6c9b6'],['소라','#a8bcc8'],['차콜','#48464a'],['네이비','#293448'],['버건디','#653948'],['블랙','#252426']];
+const paintHex=c=>c[2]===1?'none':c[1];
+const inks=[['투명','#ffffff',1],['아이보리','#faf8f1'],['오트밀','#d6c9b6'],['소라','#a8bcc8'],['차콜','#48464a'],['네이비','#293448'],['버건디','#653948'],['블랙','#252426']];
 let color=inks[0],temporary=config.name,finalName=config.name,historyNo=0;
 const pants=k=>[1,2,3,6,7,8,9].includes(k);
 const lengths=['풀 렝스','발목','카프리','버뮤다'];
@@ -797,7 +813,7 @@ function topFlat(l,rev){
 const revDepth=(l,rev)=>rev?l.backDeep:l.neckDeep;
 const neckLevel=(l,rev)=>Math.max(31,(rev?42:[62,90,47,44,40,79][l.neck])+3.25*revDepth(l,rev));
 const hasButtons=l=>!l.type&&[2,3,5].includes(l.style)&&!l.wrap;
-function draw(l,reverse=false,hex=color[1],tiny=false){
+function draw(l,reverse=false,hex=paintHex(color),tiny=false){
  const k=l.type, dark=parseInt(hex.slice(1,3),16)*.3+parseInt(hex.slice(3,5),16)*.59+parseInt(hex.slice(5),16)*.11<110;
  const edge=dark?'#b5acac':'#645b57',shade=dark?'#0f0e10':'#a79b8e';
  let content='';
@@ -854,6 +870,7 @@ content+=reverse?'<path d="M240 26V308M240 230L230 308M240 230L250 308"/>':'<pat
  for(let i=0;i<10;i++){let a=y+4+(322-2*y)*i/9;content+='<path d="M'+x+' '+a+'Q240 '+(a+23)+' '+(480-x)+' '+a+'M'+x+' '+a+'l-9 3M'+(480-x)+' '+a+'l9 3" fill="none" stroke-width=".85" opacity=".62"/>'}content+='</g>';
  }
  if(l.asym)content='<g transform="translate(0 -25) skewY(6)">'+content+'</g>';
+ if(hex==='none')content=content.replace(/fill="(?!none")[^"]*"/g,'fill="none"');
  const uid='drawing'+serial+++'-';
  content=content.replace(/(id="|href="#|url\(#)([A-Za-z]+)/g,'$1'+uid+'$2');
  return '<svg '+(tiny?'':'class="drawing" ')+'viewBox="'+(k?'55 0 370 336':'0 0 480 336')+'" role="img" aria-label="'+description(l)+(reverse?' 뒷면':' 앞면')+'" style="--fabric:'+hex+';--edge:'+edge+';--shade:'+shade+'">'+content+'</svg>';
@@ -952,7 +969,7 @@ function searchList(){
  function batch(){
  for(const row of rows.slice(start,start+16)){
  const [code,name]=row,b=node('button'),tile=node('span',null,'sample'),label=node('span');
- tile.setAttribute('aria-hidden','true');tile.innerHTML=draw(patternFor(row),false,inks[0][1],true);
+ tile.setAttribute('aria-hidden','true');tile.innerHTML=draw(patternFor(row),false,paintHex(inks[0]),true);
  const count=journalEntries.filter(e=>e.code===code).length;label.append(node('b',sessions.get(code)?.finalName||name),node('small',code+'  ·  '+tag(code,name)+(count?" · 피팅노트 "+count:"")));
  b.append(tile,label,node('i',!browseMode&&activeCode===code?'현재':sessions.get(code)?.raw?'작성 중':'›'));
  b.onclick=()=>openItem(row);list.append(b)
@@ -973,9 +990,12 @@ $('browse').onclick=()=>{
 };
 function previewInfo(){return {code:activeCode,title:finalName||temporary,onlyText:false}}
 function render(){
+ $('paintToggle').style.setProperty('--swatch',color[1]);
+ $('paintToggle').toggleAttribute('data-filled',paintHex(color)!=='none');
+ $('paintToggle').title=color[0];
  pencilView();$('tone').textContent=color[0];const info=previewInfo();$('title').textContent=family?(look.type?shapes[look.type]:styles[look.style]):info.title;document.querySelectorAll('.garmentTitle .code,#titles .code').forEach(el=>el.textContent=family?'이 기기에만 저장':info.code+(sourceCode?' · 참고 '+sourceCode:''));$('browse').disabled=adjusting;
 
- document.querySelectorAll('#inks button').forEach((b,i)=>b.setAttribute('aria-pressed',inks[i][1]===color[1]));
+ document.querySelectorAll('#inks button').forEach((b,i)=>b.setAttribute('aria-pressed',paintHex(inks[i])===paintHex(color)));
  update();
 }
 const categories=[[1,2,3,6,7,8,9],[4,5],[0]];
@@ -985,7 +1005,7 @@ function refreshTiles(){
  if(family)$('families').style.display='none';
  $('shapes').replaceChildren();
  categories[group].forEach(i=>{
- let b=node('button');b.setAttribute('aria-pressed',pending.type===i);b.innerHTML=draw(withType(pending,i),false,color[1],true);b.append(node('span',shapes[i].replace(' 팬츠','')));b.onclick=()=>{pending=withType(pending,i);configure()};$('shapes').append(b)});
+ let b=node('button');b.setAttribute('aria-pressed',pending.type===i);b.innerHTML=draw(withType(pending,i),false,paintHex(color),true);b.append(node('span',shapes[i].replace(' 팬츠','')));b.onclick=()=>{pending=withType(pending,i);configure()};$('shapes').append(b)});
  $('pickCanvas').innerHTML=draw(pending,back);$('detailSummary').textContent=description(pending);
 }
 function configure(){
@@ -1018,8 +1038,12 @@ function configure(){
 $('pick').onclick=()=>{cancelAdjustment();pending={...look};configure();$('garments').showModal();$('garments').scrollTop=0};
 $('applyLook').onclick=()=>{cancelAdjustment();typedBase=null;typedPreview=false;undoFit=null;if(look.type!==pending.type&&!(pants(look.type)&&pants(pending.type))&&!([4,5].includes(look.type)&&[4,5].includes(pending.type))){cleanView();for(let k of Object.keys(parts))pending[k]=0;pending.size=0;pending.guess={}}look={...pending};removeReference(back);hideExtras();render();$('garments').close()};
 
-inks.forEach(t=>{let b=node('button'),dot=node('i');dot.style.background=t[1];b.setAttribute('aria-label',t[0]);b.title=t[0];b.onclick=()=>{color=t;typedBase=null;render()};b.append(dot);$('inks').append(b)});
-let custom=node('label','＋','custom'),input=node('input');input.type='color';input.value='#87645d';input.setAttribute('aria-label','직접 색 고르기');input.oninput=()=>{typedBase=null;color=inks.find(t=>t[1]===input.value)||[input.value.toUpperCase(),input.value];render()};custom.append(input);$('inks').append(custom);
+$('paintToggle').onclick=()=>{
+ const panel=$('palette');panel.hidden=!panel.hidden;
+ $('paintToggle').setAttribute('aria-expanded',String(!panel.hidden));
+};
+inks.forEach(t=>{let b=node('button'),dot=node('i');if(t[2])dot.className='empty';else dot.style.background=t[1];b.setAttribute('aria-label',t[0]);b.title=t[0];b.onclick=()=>{color=t;typedBase=null;render()};b.append(dot);$('inks').append(b)});
+let custom=node('label','＋','custom'),input=node('input');input.type='color';input.value='#87645d';input.setAttribute('aria-label','직접 색 고르기');input.oninput=()=>{typedBase=null;color=inks.find(t=>!t[2]&&t[1]===input.value)||[input.value.toUpperCase(),input.value];render()};custom.append(input);$('inks').append(custom);
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 selectGroup(document.querySelector('.choose'),['앞면','뒷면'],0,i=>{cancelAdjustment();back=!!i;if(/Rise$/.test(part))part=back?'backRise':'frontRise';render()});
 
@@ -1406,7 +1430,7 @@ $('faint').onchange=()=>paper.classList.toggle('faint',$('faint').checked);
 function showPen(){
  $('faint').parentElement.hidden=!!editSheet.surface;
  paper.classList.toggle('faint',!editSheet.surface&&$('faint').checked);
- paper.innerHTML=sheetSvg(look,back,color[1],editSheet,true);
+ paper.innerHTML=sheetSvg(look,back,paintHex(color),editSheet,true);
  const svg=paper.querySelector('svg');
  // Keep pointers and the stroke layer aligned in letterboxed margins.
  const vb=svg.viewBox.baseVal;paper.style.setProperty('--ratio',vb.width/vb.height);paper.style.cursor=brush===3?'cell':'crosshair';
@@ -1462,9 +1486,9 @@ $('applyInk').onclick=()=>{if(stroke)return;if(!penLines().length&&editSheet.sur
 function paintFit(){
  let original=adjusting?prev?.l:typedBase?.l||undoFit?.l;
  if(original&&(!original.type!==!look.type||pants(original.type)!==pants(look.type))){original={...look,...Object.fromEntries(available().map(k=>[k,0])),size:0}}
- let content=sheetSvg(look,back,color[1]);let ghost='';
+ let content=sheetSvg(look,back,paintHex(color));let ghost='';
  if(original&&(look.type||![7,9,10].includes(look.style))&&!look.asym&&canEdit()&&(!original.type===!look.type)&&pants(original.type)===pants(look.type)&&JSON.stringify(original)!==JSON.stringify(look)){
- const previous=draw(original,back,color[1]);
+ const previous=draw(original,back,paintHex(color));
  const outline=t=>t.split(/id="drawing\d+-half">/)[1]?.match(/<path d="(M[^"]+)"\/>/i)?.[1];
  const oldPath=outline(previous),current=outline(content);
  if(oldPath&&current&&(oldPath!==current||original.length!==look.length)){
@@ -2044,7 +2068,7 @@ function unpack(id,record){
  const at=record.at,day=kstDate(at),time=kstTime(at);
  const d={...snapshotData(),look:{...initial.look,...v.look},color:v.color,part:v.part,sourceCode:v.source||'',back:!!v.back,photos:v.photos,ink:v.ink,temporary:config.name,finalName:config.name};
  restoreState(d);d.lastId=stateId();lastId=d.lastId;
- const sides=[false,true].map(b=>sheetSvg(look,b,color[1]));
+ const sides=[false,true].map(b=>sheetSvg(look,b,paintHex(color)));
  const text=['AISEL · '+config.name+' / '+activeCode,day+' '+time+' · '+v.heading,v.raw].join('\n');
  return {id,code:activeCode,day,time,at,heading:v.heading,text,fit:v.fit,ref:d.sourceCode,raw:v.raw,sides,art:sides[+d.back],base:cloneData(look),data:d,files:docs,mine:record.mine}
 }
@@ -2101,7 +2125,7 @@ async function record(){
  const heading=[$('shapeText').textContent,color[0],back?'뒷면':'앞면',$('inkTag').textContent].filter(Boolean).join(' · ');
  const fit=typedBase?.skip?'':fitSummary();
  const raw=draft.value.trim()||fit||(files.length?files.map(f=>f.name).join(' · '):heading);
- const sides=[false,true].map(rev=>sheetSvg(look,rev,color[1]));
+ const sides=[false,true].map(rev=>sheetSvg(look,rev,paintHex(color)));
  const text=['AISEL · '+name+' / '+code+(sourceCode?' · 참고 '+sourceCode+' '+byCode.get(sourceCode):''),day+' '+time+' · '+heading,raw].join('\n');
  const entry={id:crypto.randomUUID(),at,day,code,time,text,heading,fit,ref:sourceCode,raw,sides,art:sides[+back],base:cloneData(look),data:snapshotData(),files:files.slice()};
  entry.state=stateId();entry.input=draft.value;
