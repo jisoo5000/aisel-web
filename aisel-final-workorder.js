@@ -228,7 +228,15 @@
     dialog.addEventListener('close',()=>{if(active===dialog)close();});
     if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
     const live=()=>active===dialog&&isCurrent();
-    function printSheet(){if(!live()){close();return;}frame.contentWindow.focus();frame.contentWindow.print();}
+    const uid=root.AiselAccess?.session?.uid;
+    let printRequested=false;
+    function printSheet(){
+      if(!live()){close();return;}
+      frame.contentWindow.focus();
+      printRequested=true;
+      try{frame.contentWindow.print();}
+      catch(error){printRequested=false;throw error;}
+    }
     print.onclick=printSheet;
     try{
       const data=await prepare();
@@ -236,6 +244,17 @@
       const image=render(frame.contentDocument,data);if(image)await image.decode();
       await frame.contentDocument.fonts?.ready;
       if(!live()){if(active===dialog)close();return;}
+      // Only a print request confirmed by this sheet's browser event counts.
+      // A preview, zoom or unrelated page print is not an internal print action.
+      const {code,name}=data;
+      frame.contentWindow.addEventListener('beforeprint',()=>{
+        if(!printRequested)return;
+        printRequested=false;
+        try{
+          if(!uid||!code||!live()||uid!==root.AiselAccess?.session?.uid)return;
+          root.dispatchEvent(new CustomEvent('aisel-design-committed',{detail:{kind:'pdf',uid,code,name:name||code}}));
+        }catch{/* Activity reporting must never interrupt printing. */}
+      });
       frame.hidden=false;status.hidden=true;fit(frame.contentDocument);print.disabled=false;zoom.disabled=false;
       if(autoPrint)root.requestAnimationFrame(()=>root.requestAnimationFrame(()=>{if(live())printSheet();}));
     }catch(error){
