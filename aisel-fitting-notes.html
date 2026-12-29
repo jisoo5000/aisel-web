@@ -503,6 +503,8 @@ window.addEventListener('message',function start(event){
  try{run(config,port)}catch{port.postMessage({type:'failed'})}
 });
 function run(config,port){
+ // aisel-category-1 is a sketchbook, independent of product names and workorder codes.
+ const family=['팬츠','상의','스커트'].includes(config.family)?config.family:null;
  document.body.hidden=false;
 'use strict';
 const $=id=>document.getElementById(id),node=(tag,t,cl)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cl)e.className=cl;return e};
@@ -776,6 +778,7 @@ function patternFor([code,n]){
 const currentDefault=config.code;
 let activeCode=currentDefault,sourceCode='',browseMode=1,groupFilter='전체';
 const byCode=new Map(items),sessions=new Map(),recent=[currentDefault];
+if(family)byCode.set(currentDefault,family);
 
 
 
@@ -841,7 +844,7 @@ $('browse').onclick=()=>{
 };
 function previewInfo(){return {code:activeCode,title:finalName||temporary,onlyText:false}}
 function render(){
- pencilView();$('tone').textContent=color[0];const info=previewInfo();$('title').textContent=info.title;document.querySelectorAll('.garmentTitle .code,#titles .code').forEach(el=>el.textContent=info.code+(sourceCode?' · 참고 '+sourceCode:''));$('browse').disabled=adjusting;
+ pencilView();$('tone').textContent=color[0];const info=previewInfo();$('title').textContent=family?(look.type?shapes[look.type]:styles[look.style]):info.title;document.querySelectorAll('.garmentTitle .code,#titles .code').forEach(el=>el.textContent=family?'이 기기에만 저장':info.code+(sourceCode?' · 참고 '+sourceCode:''));$('browse').disabled=adjusting;
 
  document.querySelectorAll('#inks button').forEach((b,i)=>b.setAttribute('aria-pressed',inks[i][1]===color[1]));
  update();
@@ -850,6 +853,7 @@ const categories=[[1,2,3,6,7,8,9],[0],[4,5]];
 function refreshTiles(){
  const group=categories.findIndex(a=>a.includes(pending.type));
  selectGroup($('families'),['팬츠','상의','스커트'],group,i=>{pending.type=i===0?(pants(look.type)?look.type:1):i===2&&[4,5].includes(look.type)?look.type:categories[i][0];configure()});
+ if(family)$('families').style.display='none';
  $('shapes').replaceChildren();
  categories[group].forEach(i=>{
  let b=node('button');b.setAttribute('aria-pressed',pending.type===i);b.innerHTML=draw({...pending,type:i},false,color[1],true);b.append(node('span',shapes[i].replace(' 팬츠','')));b.onclick=()=>{pending.type=i;configure()};$('shapes').append(b)});
@@ -1091,7 +1095,7 @@ function positionFit(){
  $('badge').textContent=dimension()[0]+'  '+display;
  $('tapHint').textContent=adjusting?'수치를 확인해 주세요':$('flat').querySelector('.prior')?'점선은 기준선':typedPreview?'도식 미리보기':draft.value.trim()&&!adjusting&&!undoFit?'메모로 남겨요':!pinsOn?'':!look.type&&look.style!==10?'점은 드래그 · 넥은 탭':'양쪽이 함께 움직여요';
  }else $('tapHint').textContent=textOnly?'원문 그대로 남겨요':'수정할 곳을 톡 누르세요';
- $('pick').textContent=textOnly?'도식 변경':!look.type&&active?'도식 변경':$('shapeText').textContent;
+ $('pick').textContent=family?'도식 변경':textOnly?'도식 변경':!look.type&&active?'도식 변경':$('shapeText').textContent;
  $('internal').hidden=false;
  $('extra').disabled=adjusting;showReadout();
 }
@@ -1420,7 +1424,7 @@ function openJournal(day=''){
  if(loading||saving)return;
  finishPending();const entries=currentEntries();
  $('journalName').textContent=previewInfo().title;
- $('journalCode').textContent=activeCode+' · '+entries.length+'건';
+ $('journalCode').textContent=(family?'이 기기':activeCode)+' · '+entries.length+'건';
 
  const pick=$('datePick');pick.replaceChildren(new Option('전체 날짜',''));
  for(const d of new Set(entries.slice().reverse().map(e=>e.day)))pick.add(new Option(dateLabel(d),d));
@@ -1432,7 +1436,7 @@ function showJournal(){
  const rows=$('journalRows'),day=$('datePick').value,entries=currentEntries().filter(e=>!day||e.day===day).reverse();
  rows.replaceChildren();let lastDay='';
  $('printRecord').hidden=!entries.length||embeddedPreview;
- if(!entries.length)rows.append(node('p','이 제품에 저장한 피팅노트가 없어요.','noRows'));
+ if(!entries.length)rows.append(node('p',family?'이 기기에 저장한 도식이 없어요.':'이 제품에 저장한 피팅노트가 없어요.','noRows'));
  for(const e of entries){
   if(e.day!==lastDay){rows.append(node('h3',dateLabel(e.day),'dateHead'));lastDay=e.day}
   const box=node('article'),pair=node('div',null,'pair');
@@ -1447,7 +1451,7 @@ function showJournal(){
   };box.append(go);
   const review=node('button','수정사항 검토','reopen');review.style.marginLeft='16px';
   review.onclick=()=>{if(hasDraft()||saving){review.textContent='먼저 메모를 저장해 주세요';return}port.postMessage({type:'review',id:e.id})};
-  box.append(review);
+  if(!family)box.append(review);
   if(e.mine&&e===currentEntries().at(-1)&&Date.now()-e.at<300000&&$('internal').disabled){
    const revert=node('button','저장 취소','revert');revert.onclick=async()=>{
     if(revert.textContent==='저장 취소'){revert.textContent='이 기록 저장 취소 확인';return}
@@ -1614,7 +1618,10 @@ function handleDraft(){
  if(typedBase.b!==undefined&&typedBase.b!==back)viewSide(typedBase.b);
  look={...baseline,guess:{...baseline.guess}};color=typedBase.c;typedPreview=false;
  const req=!byCode.has(activeCode)||typedBase.skip?null:parseLook(draft.value,baseline);
- if(req&&canEdit()&&!(baseline.type&&req.change.type===0)&&!(baseline.style===10&&req.change.neck!=null)){
+ // A comparison in a note must not move a sketch into a different garment family.
+ const targetType=req?.change?.type;
+ const sameFamily=!family||targetType==null||(pants(targetType)?'팬츠':targetType===0?'상의':'스커트')===family;
+ if(sameFamily&&req&&canEdit()&&!(baseline.type&&req.change.type===0)&&!(baseline.style===10&&req.change.neck!=null)){
  const diff=req.change;
  if(diff.neck!=null&&back&&!look.type)viewSide(false);
  if(diff.type!=null&&diff.type!==look.type&&!(pants(look.type)&&pants(diff.type))&&!([4,5].includes(diff.type)&&[4,5].includes(look.type)))Object.assign(look,emptyFit,{guess:{},neck:0,arm:0,wing:0,pleat:0,pocket:0,len:0});
@@ -1630,7 +1637,7 @@ function handleDraft(){
 function update(){
  fitDraft();$('internal').disabled=loading||adjusting||saving||attaching||!byCode.has(activeCode)||(!files.length&&!draft.value.trim()&&stateId()===lastId);
  showFiles();
- if(storageWarning.startsWith('저장 완료')&&hasDraft())storageWarning='';$('feed').textContent=storageWarning;positionFit();$('orderView').textContent='피팅 기록'+(journalEntries.length?' '+journalEntries.length:'');queueDraft();
+ if(storageWarning.startsWith('저장 완료')&&hasDraft())storageWarning='';$('feed').textContent=storageWarning;positionFit();$('orderView').textContent=(family?'도식 기록':'피팅 기록')+(journalEntries.length?' '+journalEntries.length:'');queueDraft();
 }
 function stateId(){return JSON.stringify([look,color,sourceCode,references.map(photo=>photo?.id||null),[false,true].map(b=>pens.get(penKey(look,b))||null)])}
 draft.oninput=handleDraft;
@@ -1734,7 +1741,7 @@ function restoreState(data){
 }
 function resetForCode(code){
  cleanView();endSpeech();pens.clear();references.fill(null);photoIndex++;draft.value='';files=[];sourceCode='';color=inks[0];back=false;
- look=patternFor([code,byCode.get(code)]);temporary=code===currentDefault?initial.temporary:byCode.get(code);finalName=byCode.get(code);part=partList(look)[0];lastId=stateId();
+ look=family?{...initial.look,guess:{},type:family==='팬츠'?1:family==='스커트'?4:0}:patternFor([code,byCode.get(code)]);temporary=code===currentDefault?initial.temporary:byCode.get(code);finalName=byCode.get(code);part=partList(look)[0];lastId=stateId();
  document.querySelectorAll('.choose button').forEach((b,i)=>b.setAttribute('aria-pressed',!i))
 }
 const hasDraft=()=>!!(draft.value.trim()||stateId()!==lastId||files.length);
@@ -1771,7 +1778,7 @@ function finishFit(entry,at){
  const unchanged=sameFitInput(entry);
  if(unchanged){typingCache=undefined;files=[];cleanView();draft.value='';lastId=stateId();showHelp('')}
  if(retryFit?.id===entry.id){retryFit=null;autoRetry=false}
- storageWarning=unchanged?'저장 완료 · 피팅 기록 '+journalEntries.length+'건':'이전 기록 저장 완료 · 새 입력은 작성 중';
+ storageWarning=unchanged?(family?'저장 완료 · 이 기기 도식 기록 ':'저장 완료 · 피팅 기록 ')+journalEntries.length+'건':'이전 기록 저장 완료 · 새 입력은 작성 중';
  persistTyping();
 }
 function resumeFit(){
@@ -1857,11 +1864,11 @@ function moveTo(target){
 }
 $('fitHome').onclick=()=>moveTo('home');
 if(config.meeting){$('fitMeeting').hidden=false;$('fitMeeting').textContent=config.meeting;$('fitMeeting').onclick=()=>moveTo('meeting')}
-function requestClose(){
+function requestClose(changeFamily=false){
  if(nameBusy)return;
  if(renaming){cancelName();return}
  if(saving||attaching){$('feed').textContent='저장이나 첨부가 끝난 뒤 닫아 주세요.';return}
- endSpeech();persistTyping();port.postMessage({type:'close',dirty:hasDraft()||adjusting,retryId:sameFitInput(retryFit)?retryFit.id:null})
+ endSpeech();persistTyping();port.postMessage({type:family&&changeFamily===true?'categories':'close',dirty:hasDraft()||adjusting,retryId:sameFitInput(retryFit)?retryFit.id:null})
 }
 $('leaveFit').onclick=requestClose;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();requestClose()}});
@@ -1954,14 +1961,14 @@ async function record(){
  const entry={id:crypto.randomUUID(),at,day,code,time,text,heading,fit,ref:sourceCode,raw,sides,art:sides[+back],base:cloneData(look),data:snapshotData(),files:files.slice()};
  entry.state=stateId();entry.input=draft.value;
  typingCache=undefined;persistTyping(entry.id);autoRetry=false;saving=true;storageWarning='저장 중…';$('feed').textContent=storageWarning;$('internal').disabled=true;$('orderView').disabled=true;queueDraft();
- const notice=setTimeout(()=>{if(saving){storageWarning='서버 확인 중 · 계속 입력하셔도 됩니다.';$('feed').textContent=storageWarning}},2200);
+ const notice=setTimeout(()=>{if(saving){storageWarning=family?'기기에 저장 중…':'서버 확인 중 · 계속 입력하셔도 됩니다.';$('feed').textContent=storageWarning}},2200);
  try{
   const pendingWrite=commit(entry);if(pendingWrite)await pendingWrite;
  finishFit(entry,entry.at);
  }catch(err){
  autoRetry=err.message==='offline'&&sameFitInput(retryFit);
  if(!['pending','offline'].includes(err.message))retryFit=null;
- storageWarning=err.message==='busy'?'이전 기록 저장 중 · 새 입력은 잠시 뒤 다시 저장해 주세요.':err.message==='storage'?'초안 보관 실패 · 입력을 유지했습니다. 닫지 말고 다시 저장해 주세요.':err.message==='pending'?'서버 확인 중 · 완료되면 알려드려요.':err.message==='offline'?(autoRetry?'이 탭에 보관 · 연결되면 자동 저장':'연결 대기 · 변경한 내용은 다시 저장해 주세요.'):err.message==='size'?'사진과 첨부 용량을 줄여 주세요.':err.message==='access'?'이 제품을 수정할 권한을 다시 확인해 주세요.':'저장 확인이 필요해요. 입력한 내용은 그대로 두었습니다.';
+ storageWarning=family?(err.message==='size'?'사진과 첨부 용량을 줄여 주세요.':'기기에 저장하지 못했어요. 입력은 유지했으니 닫기 전에 다시 저장해 주세요.'):err.message==='busy'?'이전 기록 저장 중 · 새 입력은 잠시 뒤 다시 저장해 주세요.':err.message==='storage'?'초안 보관 실패 · 입력을 유지했습니다. 닫지 말고 다시 저장해 주세요.':err.message==='pending'?'서버 확인 중 · 완료되면 알려드려요.':err.message==='offline'?(autoRetry?'이 탭에 보관 · 연결되면 자동 저장':'연결 대기 · 변경한 내용은 다시 저장해 주세요.'):err.message==='size'?'사진과 첨부 용량을 줄여 주세요.':err.message==='access'?'이 제품을 수정할 권한을 다시 확인해 주세요.':'저장 확인이 필요해요. 입력한 내용은 그대로 두었습니다.';
  }finally{
   clearTimeout(notice);$('orderView').disabled=false;saving=false;
   if(!composing&&!dragging&&!adjusting)render();else update();
@@ -2023,6 +2030,16 @@ $('copyNotes').onclick=async()=>{
 
 
 
+if(family){
+ const name=$('names'),browse=$('browse');
+ name.replaceWith($('title'));browse.textContent='카테고리 변경';browse.onclick=()=>requestClose(true);
+ $('fitHome').replaceWith(node('span','AISEL','logo'));
+ $('fitMeeting').hidden=false;$('fitMeeting').textContent='회의 메모';$('fitMeeting').onclick=()=>requestClose();
+ $('orderView').setAttribute('aria-label','도식 기록');$('journalTitle').textContent='도식 기록';
+ $('chooseTitle').textContent=family+' 도식 고르기';
+ $('internal').setAttribute('aria-label','이 기기에 도식과 메모 저장');
+ $('internal').title='이 기기에 저장 (Enter)';
+}
 const initial={look:{...look},temporary,finalName};
 resetForCode(activeCode);
 let skipped=0;

@@ -514,6 +514,16 @@
     'html:root[data-app-edition=staff] body #galleryView #amNotePad .am-pair #amDrawing::before{content:"";width:16px;height:16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-linejoin=%22round%22 stroke-width=%221.6%22%3E%3Cpath d=%22M8 3a4 4 0 0 0 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5z%22/%3E%3C/svg%3E") center / contain no-repeat}',
     '@media(max-width:430px){html:root[data-app-edition=staff] body #galleryView #amNotePad .am-pair :is(#amGallery,#galleryAgenda,#amDrawing)::before{display:none!important}body #fitTools #fitOpen{padding-inline:8px!important;gap:3px}}'
   ].join('');
+  padStyle.textContent+=[
+    'html:root body dialog.amemo[data-mode=categories]{width:min(480px,calc(100vw - 24px));border:0;border-radius:8px;background:white;color:#373235}',
+    'html:root body dialog.amemo[data-mode=categories] .am-head{padding:13px 18px 5px;border:none;background:white}',
+    'html:root body dialog.amemo[data-mode=categories] .am-head h2{font:500 15px/22px var(--aisel-font,sans-serif);color:#373235}',
+    'html:root body dialog.amemo[data-mode=categories] .am-head button{border:0!important;background:transparent!important;font-size:13px;padding:0 2px;color:#675d61}',
+    'html:root body dialog.amemo[data-mode=categories] .am-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 16px 20px}',
+    'html:root body dialog.amemo[data-mode=categories] .am-body button.am-category{display:grid;justify-items:center;align-content:center;gap:8px;width:100%;min-width:0;min-height:104px;padding:12px 0 10px!important;border:1px solid transparent!important;background:#f7f6f5!important;border-radius:5px!important;color:#40373b;font:400 14px/20px var(--aisel-font,sans-serif);box-shadow:none!important}',
+    'html:root body dialog.amemo[data-mode=categories] .am-body button.am-category:is(:hover,:focus-visible,:active){border-color:#755c65!important;background:#f4f0f1!important}',
+    'html:root body dialog.amemo[data-mode=categories] .am-category svg{display:block;width:75%;max-width:95px;height:auto;fill:white;stroke:#594e51;stroke-width:1.35;stroke-linejoin:round;stroke-linecap:round}'
+  ].join('');
   document.head.append(padStyle);
   const padHead=element('div',undefined,'an-head'),padTitle=element('h2','회의 메모장'),padBody=element('div',undefined,'an-body');
   padBody.id='amNoteBody';
@@ -638,10 +648,29 @@
   padHead.append(padTitle,staffName);padMeta.append(calendarButton,addProduct,popup);
   padFoot.append(more,savePad);
   padBody.append(padMeta,padField,padFoot,help,status,pages);pad.append(padHead,padBody);
-  let openDrawing;
-  const drawing=action('도식화',()=>{
-    if(!writing&&padCurrent(padUid,padDate)&&storeDraft())picker(null,true);
-  });
+  // The meeting sketchbook starts from a garment family. It has no workorder target.
+  let openSketch;
+  const families=[
+    ['팬츠','M30 8H70L74 25L80 91H54L50 34L46 91H20L26 25Z M29 14H71M50 14V33M54 14V25Q54 28 50 28M28 24Q37 22 38 14M72 24Q63 22 62 14M21 87H46M54 87H79'],
+    ['상의','M39 14Q50 27 61 14L78 21L94 75L80 80L67 40L69 83H31L33 40L20 80L6 75L22 21Z M36 15Q50 35 64 15M22 21Q30 27 33 40M78 21Q70 27 67 40M31 78H69M8 70L22 75M78 75L92 70'],
+    ['스커트','M32 13H68L75 35L89 83Q50 92 11 83L25 35Z M30 20H70M40 20L41 34M60 20L59 34M12 79Q50 88 88 79']
+  ];
+  function chooseFamily(){
+    if(writing||!padCurrent(padUid,padDate)||pad.hidden||!isViewVisible_('galleryView')||!storeDraft())return;
+    const {body,foot,seq}=shell('도식화 · 카테고리 선택','categories');
+    foot.hidden=true;
+    const uid=padUid,day=padDate,ns='http://www.w3.org/2000/svg';
+    for(const [name,outline] of families){
+      const tile=action('',()=>{
+        if(seq!==token||!padCurrent(uid,day)||pad.hidden||!isViewVisible_('galleryView'))return;
+        dismiss();void openSketch(name,uid,day);
+      },'am-category');
+      const art=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+      art.setAttribute('viewBox','0 0 100 100');art.setAttribute('aria-hidden','true');
+      path.setAttribute('d',outline);art.append(path);tile.append(art,element('span',name));body.append(tile);
+    }
+  }
+  const drawing=action('도식화',chooseFamily);
   drawing.id='amDrawing';drawing.setAttribute('aria-haspopup','dialog');
   // Keep the original controls and permission checks when moving them to the memo view.
   if(document.documentElement.dataset.appEdition==='staff' && typeof meetingJournal_!=='undefined'){
@@ -923,9 +952,9 @@
     noteStatus((code?'작업지시서에 저장했어요.':'초안을 저장했어요. 품번을 정하면 팀에서도 볼 수 있어요.')+(pending?'  ·  남은 제품 '+pending+'개':''));
   }
 
-  function picker(source=null,drawingMode=false){
+  function picker(source=null){
     if(!allowed()||!isViewVisible_('galleryView'))return;
-    const {body,seq,foot}=shell(drawingMode?'도식화 · 제품 선택':source?'작업지시서 선택':'제품별 메모','pick');
+    const {body,seq,foot}=shell(source?'작업지시서 선택':'제품별 메모','pick');
     if(source)body.append(element('div',[source.resample?'재샘':'',source.name,source.factory,source.date].filter(Boolean).join('  ·  ')+'\n기존 제품은 아래 목록에서 고르세요. 처음 만드는 제품은 ‘＋ 신규 제품’을 눌러주세요.','am-link'));
     const search=input('search',source?.name||'','제품명 · 이전 이름 · 공장 · 품번');
     search.setAttribute('aria-label','회의 제품 검색');
@@ -936,10 +965,10 @@
       dismiss();byId('galleryNewWorkorder').click();
       if(isViewVisible_('editorView')&&formDraft_&&codePending_)editor(source);
     },'am-primary');
-    if(!drawingMode)foot.append(fresh);
+    foot.append(fresh);
     let max=12,drafts=[];const visibleNames=new Map();
     const uid=liveUid();
-    if(uid&&!drawingMode)AiselUnnumberedStorage.list(uid).then(items=>{
+    if(uid)AiselUnnumberedStorage.list(uid).then(items=>{
       if(seq===token&&allowed()&&liveUid()===uid){drafts=items.filter(r=>!r.code);draw();}
     }).catch(()=>{});
     function draw(){
@@ -967,17 +996,14 @@
           if(seq!==token||!permittedCode(code)||sessionId!==liveUid()||!isViewVisible_('galleryView'))return;
           const uid=sessionId;dismiss();
           const id=token;
-          const enter=()=>drawingMode?openDrawing():editor(source);
-          if(drawingMode&&window.AiselUnified?.show){
-            if(!await window.AiselUnified.show('editor',{code}))return;
-          }else await openWorkOrderByCode_(code);
+          await openWorkOrderByCode_(code);
           if(id!==token||uid!==liveUid()||!permittedCode(code)||currentCode!==code)return;
-          if(adapter.ready()&&editorContentBaseline_)enter();
+          if(adapter.ready()&&editorContentBaseline_)editor(source);
           else{
             const ready=e=>{
               if(e.detail?.code!==code)return;
               window.removeEventListener('aisel-workorder-loaded',ready);
-              queueMicrotask(()=>{if(id===token&&uid===liveUid()&&currentCode===code&&permittedCode(code)&&canEdit())enter();});
+              queueMicrotask(()=>{if(id===token&&uid===liveUid()&&currentCode===code&&permittedCode(code)&&canEdit())editor(source);});
             };
             window.addEventListener('aisel-workorder-loaded',ready);
             setTimeout(()=>window.removeEventListener('aisel-workorder-loaded',ready),15000);
@@ -1345,7 +1371,7 @@
       history.replaceState(history.state,'',cleanUrl.href)
     }
     const jobs=new Map();
-    const draftKey=c=>'aisel.fit.pending.v1:'+encodeURIComponent(c.uid)+':'+encodeURIComponent(c.code);
+    const draftKey=c=>(c.family?'aisel.sketch.v1:':'aisel.fit.pending.v1:')+encodeURIComponent(c.uid)+':'+encodeURIComponent(c.code);
     // An unsent draft is local to this tab, account and workorder. Only Save may submit it.
     const typingKey=c=>draftKey(c)+':typing';
     function readTyping(c,notes){
@@ -1358,7 +1384,7 @@
       return null;
     }
     function writeTyping(c,msg){
-      if(!matches(c)||!canEdit()||msg.code!==c.code)return false;
+      if(!matches(c)||(!c.family&&!canEdit())||msg.code!==c.code)return false;
       try{
         if(msg.body===null){sessionStorage.removeItem(typingKey(c));return true}
         if(typeof msg.body!=='string'||msg.body.length>1048576)return false;
@@ -1422,11 +1448,17 @@
     function accessible(){
       return !!(allowed()&&liveUid()&&typeof currentCode==='string'&&currentCode&&woRef&&permittedCode(currentCode)&&!newOrderMode_&&isViewVisible_('editorView'));
     }
-    function matches(c){return !!(c&&c===current&&c.uid===liveUid()&&accessible()&&c.ref===woRef&&c.code===currentCode)}
-    function check(c){if(!matches(c)||!canEdit())throw Error('access')}
+    function matches(c){
+      if(!c||c!==current||c.uid!==liveUid())return false;
+      if(c.family)return !!(padCurrent(c.uid,c.day)&&!pad.hidden&&isViewVisible_('galleryView'));
+      return !!(accessible()&&c.ref===woRef&&c.code===currentCode);
+    }
+    function check(c){if(c.family||!matches(c)||!canEdit())throw Error('access')}
     function dispose(){
       const ctx=current;current=null;if(ctx){clearTimeout(ctx.watch);ctx.port?.close()}
-      if(panel.open)panel.close();panel.replaceChildren();launch.disabled=false;launch.textContent='도식화 · 피팅노트'
+      if(panel.open)panel.close();panel.replaceChildren();panel.setAttribute('aria-label','피팅노트');
+      if(ctx?.family){drawing.disabled=false;drawing.textContent='도식화'}
+      launch.disabled=false;launch.textContent='도식화 · 피팅노트'
     }
     function refreshFit(){
       if(current&&!matches(current))dispose();
@@ -1493,7 +1525,7 @@
       const owner=window.AiselAccess.isOwner;
       const staff=document.documentElement.dataset.appEdition==='staff';
       return {editName:String(pumInput.value||'').trim(),requestOnly:!!(!owner&&record&&window.AiselNames?.final(record)),
-        meeting:staff&&current?.fromPad?'회의 메모':owner?'디자인 회의':staff?'회의 메모':window.AiselAccess.allowed?.('designmeeting')?'디자인 회의':''}
+        meeting:owner?'디자인 회의':staff?'회의 메모':window.AiselAccess.allowed?.('designmeeting')?'디자인 회의':''}
     }
     async function navigateFit(c,target){
       const meeting=fitHeader().meeting;
@@ -1526,25 +1558,120 @@
         return {name:record.pumMyeong||'',requested,requestOnly:fitHeader().requestOnly}
       }finally{c.busy=false}
     }
-    openDrawing=()=>openFit(false,true);
+    // Category drawings are local to this browser and signed-in account. Never attach
+    // a sketch to a guessed product or write it to that product's history.
+    function sketchRecord(c,msg){
+      return new Promise((resolve,reject)=>{
+        const req=indexedDB.open('aisel-meeting-sketches',1);
+        req.onupgradeneeded=()=>{
+          const store=req.result.createObjectStore('notes',{keyPath:['uid','family','id']});
+          store.createIndex('family',['uid','family']);
+        };
+        const fail=()=>reject(Error('storage'));
+        req.onerror=req.onblocked=fail;
+        req.onsuccess=()=>{
+          const db=req.result;
+          if(!matches(c)){db.close();reject(Error('access'));return}
+          const tx=db.transaction('notes',msg?'readwrite':'readonly'),store=tx.objectStore('notes');
+          const key=[c.uid,c.family];
+          let result;
+          tx.oncomplete=()=>{db.close();resolve(result)};
+          tx.onabort=()=>{db.close();fail()};
+          if(!msg){
+            const get=store.index('family').getAll(key);
+            get.onsuccess=()=>{result=noteRows(Object.fromEntries(get.result.map(row=>[row.id,row])),c.uid)};
+            return;
+          }
+          const id=msg.id,read=store.get([...key,id]);
+          read.onsuccess=()=>{
+            if(!matches(c)){tx.abort();return}
+            const old=read.result;
+            if(msg.type==='undo'){
+              if(!old||Date.now()-old.at>300000){tx.abort();return}
+              store.delete([...key,id]);result=true;return;
+            }
+            if(old&&old.body!==msg.body){tx.abort();return}
+            const row=old||{uid:c.uid,family:c.family,id,at:Date.now(),v:1,body:msg.body};
+            if(!old)store.add(row);
+            result={at:row.at};
+          };
+        };
+      });
+    }
+    openSketch=async(family,uid,day)=>{
+      if(current||!families.some(([name])=>name===family)||!padCurrent(uid,day))return;
+      const c=current={uid,day,family,code:'도식-'+family,busy:false,dirty:false};
+      drawing.disabled=true;drawing.textContent='여는 중…';
+      try{
+        const [doc,notes]=await Promise.all([loadTemplate(),sketchRecord(c)]);
+        if(!matches(c)){if(current===c)dispose();return}
+        if(!doc.includes('aisel-category-1'))throw Error('version');
+        const frame=document.createElement('iframe');
+        frame.title=family+' 도식화';frame.setAttribute('sandbox','allow-scripts allow-downloads');
+        const channel=new MessageChannel();c.port=channel.port1;
+        c.port.onmessage=async({data:msg})=>{
+          if(!matches(c)){if(current===c)dispose();return}
+          if(msg.type==='ready'){clearTimeout(c.watch);return}
+          if(msg.type==='failed'){failed(c);return}
+          if(msg.type==='dirty'){c.dirty=!!msg.dirty;return}
+          if(msg.type==='close'||msg.type==='categories'){
+            if(c.busy)return;
+            if(msg.dirty&&!window.confirm('저장하지 않은 첨부나 수정 내용이 사라질 수 있어요. 계속할까요?'))return;
+            dispose();if(msg.type==='categories')chooseFamily();return;
+          }
+          if(msg.code!==c.code)return;
+          if(msg.type==='typing'){
+            if(!writeTyping(c,msg))c.port.postMessage({type:'storage-failed'});
+            return;
+          }
+          if(!['save','undo'].includes(msg.type))return;
+          if(c.busy||!/^[a-f0-9-]{36}$/i.test(msg.id)){c.port.postMessage({n:msg.n,error:'busy'});return}
+          c.busy=true;
+          try{
+            if(msg.type==='save'){
+              if(typeof msg.body!=='string'||new Blob([msg.body]).size>maxBytes)throw Error('size');
+              const v=JSON.parse(msg.body);
+              if(v.source||!v.look||!Array.isArray(v.docs)||typeof v.raw!=='string')throw Error('data');
+            }
+            const value=await sketchRecord(c,msg);
+            if(matches(c))c.port.postMessage({n:msg.n,value});
+          }catch(e){if(matches(c))c.port.postMessage({n:msg.n,error:e.message==='size'?'size':'storage'})}
+          finally{c.busy=false}
+        };
+        frame.onload=()=>{
+          if(!matches(c))return;
+          frame.onload=null;
+          frame.contentWindow.postMessage({type:'aisel-fit-1',family,code:c.code,name:family,items:[],notes,typing:readTyping(c,notes)},'*',[channel.port2]);
+        };
+        c.watch=setTimeout(()=>failed(c),16000);
+        panel.setAttribute('aria-label',frame.title);frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal();
+      }catch{failed(c)}
+      finally{if(current===c){drawing.disabled=false;drawing.textContent='도식화'}}
+    };
+    async function loadTemplate(){
+      if(template)return template;
+      const url=new URL('aisel-fitting-notes.html?v=family-261229a',document.baseURI);
+      const response=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error('screen');
+      const html=await response.text();
+      if(!html.includes('aisel-fit-1'))throw Error('version');
+      return template=html;
+    }
     function failed(c){
       if(c!==current)return;
-      dispose();window.alert('피팅노트를 열지 못했어요. 제품을 다시 열어 주세요.')
+      dispose();window.alert(c.family?'도식화를 열 수 없어요. 연결과 기기 저장 공간을 확인해 주세요.':'피팅노트를 열지 못했어요. 제품을 다시 열어 주세요.')
     }
-    async function openFit(showHistory=false,fromPad=false){
+    async function openFit(showHistory=false){
       if(current)return;
       if(!accessible()||!canEdit()){window.alert('작업지시서를 불러온 뒤 다시 눌러 주세요.');return}
-      const c=current={code:currentCode,uid:liveUid(),ref:woRef,fromPad,busy:false,dirty:false};
+      const c=current={code:currentCode,uid:liveUid(),ref:woRef,busy:false,dirty:false};
       launch.disabled=true;launch.textContent='여는 중…';
       try{
-        const url=new URL('aisel-fitting-notes.html?v=261224f',document.baseURI);
         const [doc,rows]=await Promise.all([
-          template||fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('screen');return r.text()}),
+          loadTemplate(),
           bounded(c.ref.child(field).once('value'),15000)
         ]);
         check(c);
-        if(!doc.includes('aisel-fit-1'))throw Error('version');
-        template=doc;
         const items=Object.entries(allWorkOrders).filter(([k,v])=>v&&permittedCode(k)).map(([k,v])=>[k,String(v.pumMyeong||v.name||k)]);
         const name=String(pumInput.value||allWorkOrders[c.code]?.pumMyeong||c.code);
         const frame=document.createElement('iframe');frame.title='에이슬 피팅노트';frame.setAttribute('sandbox','allow-scripts allow-downloads');
