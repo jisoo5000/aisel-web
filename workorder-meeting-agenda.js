@@ -515,14 +515,19 @@
     '@media(max-width:430px){html:root[data-app-edition=staff] body #galleryView #amNotePad .am-pair :is(#amGallery,#galleryAgenda,#amDrawing)::before{display:none!important}body #fitTools #fitOpen{padding-inline:8px!important;gap:3px}}'
   ].join('');
   padStyle.textContent+=[
-    'html:root body dialog.amemo[data-mode=categories]{width:min(480px,calc(100vw - 24px));border:0;border-radius:8px;background:white;color:#373235}',
-    'html:root body dialog.amemo[data-mode=categories] .am-head{padding:13px 18px 5px;border:none;background:white}',
-    'html:root body dialog.amemo[data-mode=categories] .am-head h2{font:500 15px/22px var(--aisel-font,sans-serif);color:#373235}',
-    'html:root body dialog.amemo[data-mode=categories] .am-head button{border:0!important;background:transparent!important;font-size:13px;padding:0 2px;color:#675d61}',
-    'html:root body dialog.amemo[data-mode=categories] .am-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 16px 20px}',
-    'html:root body dialog.amemo[data-mode=categories] .am-body button.am-category{display:grid;justify-items:center;align-content:center;gap:8px;width:100%;min-width:0;min-height:104px;padding:12px 0 10px!important;border:1px solid transparent!important;background:#f7f6f5!important;border-radius:5px!important;color:#40373b;font:400 14px/20px var(--aisel-font,sans-serif);box-shadow:none!important}',
-    'html:root body dialog.amemo[data-mode=categories] .am-body button.am-category:is(:hover,:focus-visible,:active){border-color:#755c65!important;background:#f4f0f1!important}',
-    'html:root body dialog.amemo[data-mode=categories] .am-category svg{display:block;width:75%;max-width:95px;height:auto;fill:white;stroke:#594e51;stroke-width:1.35;stroke-linejoin:round;stroke-linecap:round}'
+    'html:root body dialog.amemo[data-mode=categories]{--gutter:clamp(12px,4.4vw,22px);width:min(538px,calc(100vw - 24px));border:0;border-radius:8px;background:white;color:#343336;box-shadow:0 10px 42px #261f241c}',
+    'html:root body dialog.amemo[data-mode=categories] .am-head{padding:7px var(--gutter) 4px;border:none;background:white}',
+    'html:root body dialog.amemo[data-mode=categories] .am-head h2{font:400 16px/22px "Pretendard Entry",var(--aisel-font,sans-serif);letter-spacing:-.02em;color:#343336}',
+    'html:root body dialog.amemo[data-mode=categories] .am-head button{position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;margin-right:-12px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:0!important;color:#403b3c}',
+    'html:root body dialog.amemo[data-mode=categories] .am-head button:before,html:root body dialog.amemo[data-mode=categories] .am-head button:after{content:"";position:absolute;left:calc(50% - 9px);top:calc(50% - .625px);width:18px;height:1.25px;background:currentColor;transform:rotate(45deg)}',
+    'html:root body dialog.amemo[data-mode=categories] .am-head button:after{transform:rotate(-45deg)}',
+    'html:root body dialog.amemo[data-mode=categories] .am-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,10px);padding:0 var(--gutter) var(--gutter)}',
+    'html:root body dialog.amemo[data-mode=categories] .am-body button.am-category{display:grid;grid-template-columns:100%;justify-items:center;align-content:start;gap:9px;width:100%;min-width:0;padding:0!important;border:0!important;background:white!important;border-radius:3px!important;color:#343336!important;font:300 14px/20px "Pretendard Entry",var(--aisel-font,sans-serif)!important;box-shadow:none!important;touch-action:manipulation}',
+    'html:root body dialog.amemo[data-mode=categories] .am-category svg{display:block;width:100%;height:auto;aspect-ratio:1/1.12;padding:4% 6%;background:linear-gradient(135deg,#f8f7f5,#f2f0ee);border-radius:3px;stroke-linejoin:round;stroke-linecap:round}',
+    'html:root body dialog.amemo[data-mode=categories] .am-body button.am-category:is(:hover,:focus-visible,:active) svg{box-shadow:inset 0 0 0 1px #745966}',
+    'html:root body dialog.amemo[data-mode=categories] button:focus-visible{outline:2px solid #624954;outline-offset:2px}',
+    'html:root body dialog.amemo[data-mode=categories] button:focus:not(:focus-visible){outline:0!important}',
+    '@media(max-height:395px){html:root body dialog.amemo[data-mode=categories] .am-category svg{height:48dvh;padding:2%}}'
   ].join('');
   document.head.append(padStyle);
   const padHead=element('div',undefined,'an-head'),padTitle=element('h2','회의 메모장'),padBody=element('div',undefined,'an-body');
@@ -650,24 +655,65 @@
   padBody.append(padMeta,padField,padFoot,help,status,pages);pad.append(padHead,padBody);
   // The meeting sketchbook starts from a garment family. It has no workorder target.
   let openSketch;
+  // Small fashion flats. The outline, tonal folds and stitch lines scale together.
   const families=[
-    ['팬츠','M36 8Q50 10 64 8Q70 18 70 29L74 91H52L50 30L48 91H26L30 29Q30 18 36 8Z M50 9V30M27 88H48M52 88H73M40 33L38 87M60 33L62 87'],
-    ['상의','M39 14Q50 27 61 14L78 21L94 75L80 80L67 40L69 83H31L33 40L20 80L6 75L22 21Z M36 15Q50 35 64 15M22 21Q30 27 33 40M78 21Q70 27 67 40M31 78H69M8 70L22 75M78 75L92 70'],
-    ['스커트','M36 12Q50 14 64 12C73 28 75 54 91 82Q50 93 9 82C25 54 27 28 36 12Z M38 35Q35 60 20 84M62 35Q65 60 80 84M45 54L41 87M55 54L59 87']
+    ['팬츠',{
+      key:'pants',edge:'#403936',tones:['#494441','#655f5a','#736d67','#514b47','#443f3c','#5f5954','#746d67','#56504c','#423c39'],
+      body:'M59 13 Q80 16 101 13 C104 22 109 31 109 44 C109 71 115 115 116 146 Q98 148 83 146 L80 52 L77 146 Q62 148 44 146 C45 115 51 71 51 44 C51 31 56 22 59 13 Z',
+      dark:'M59 14Q55 31 55 47L48 146H44L51 43Q51 31 59 14 M101 14Q105 32 105 47L112 146H116L109 43Q109 31 101 14 M80 51L75 64L70 146H77Z M80 51L85 64L90 146H83Z M59 13Q80 16 101 13L101 15Q80 18 59 15Z',
+      light:'M65 39Q64 76 56 146L60 146Z M95 39Q96 76 104 146L100 146Z M56 23Q53 32 53 47L57 36Z M104 23Q107 32 107 47L103 36Z',
+      thread:'M80 15V52M65 45Q64 83 58 146M95 45Q96 83 102 146 M80 53L75 59M80 53L85 59',
+      stitch:'M45 142Q61 144 77 142M83 142Q99 144 115 142'
+    }],
+    ['스커트',{
+      key:'skirt',edge:'#73645b',tones:['#ab9a8a','#dacbbc','#c2b09e','#e2d4c5','#c8b9a9','#dfd1c3','#c4b3a3','#d7c9bb','#a79685'],
+      body:'M58 18 Q80 21 102 18 C107 29 111 39 114 55 Q126 107 143 134 Q136 138 126 137 Q118 136 111 140 Q104 143 96 141 Q88 140 80 143 Q71 140 64 141 Q56 143 49 140 Q42 136 34 137 Q24 138 17 134 Q34 106 46 55 C49 39 53 29 58 18Z',
+      dark:'M58 18Q80 21 102 18L103 21Q80 24 57 21Z M58 20C46 51 48 76 21 136L17 134Q34 106 46 55Q50 33 58 20 M60 40Q52 94 33 137L41 137Q54 99 60 40 M73 54Q65 111 50 140Q56 142 59 141Z M80 69L77 142L80 143L85 142Z M94 62Q97 107 96 141L104 141Z M103 40Q109 100 120 137L129 137Q114 103 103 40 M103 20Q115 61 125 96L143 134Q126 107 114 55Q111 39 103 20',
+      light:'M63 29C59 65 48 111 40 137L48 140Q59 92 63 29 M74 50Q68 108 59 141L69 141Z M87 41L85 141L94 141Q94 113 87 41 M102 48Q106 111 104 141L113 139Z M109 42Q119 106 130 137L139 135Z',
+      thread:'M60 46Q53 98 33 136 M72 70Q65 114 57 141 M79 101L80 142 M94 69Q98 113 98 141 M103 52Q109 104 122 136',
+      stitch:'M19 131Q27 135 36 133T53 137Q59 138 66 137T80 139Q87 136 96 137T112 136Q120 132 127 133T141 131'
+    }],
+    ['상의',{
+      key:'top',edge:'#796f65',tones:['#d8cfc2','#faf6ef','#e2dbcf','#f7f2e9','#fffcf6','#f1ece2','#ddd3c6','#f6f1e8','#d6cbbf'],
+      body:'M61 27Q80 31 99 27L119 35 Q123 37 125 46 L145 126 L131 130 L110 67 C106 86 104 94 107 109 L110 127 Q80 130 50 127 L53 109 C56 94 54 86 50 67 L29 130L15 126L35 46Q37 37 41 35Z',
+      dark:'M61 27Q80 31 99 27Q94 39 80 39Q66 39 61 27 M39 37Q50 47 50 67L29 130L25 128Q40 77 43 60Q44 47 39 37 M121 37Q110 47 110 67L131 130L135 128Q120 77 117 60Q116 47 121 37 M50 67Q56 77 61 80L54 82L54 101L71 95L54 106L64 104L53 110L50 127L53 108Q56 95 50 67 M110 67Q105 78 100 81L106 80L106 98L89 106L107 102L97 110L107 106L110 127Z',
+      light:'M40 37L18 126L22 128L41 52Z M120 37L142 126L138 128L119 52Z M59 48L66 124L69 85Z M99 47L92 125L101 93Z',
+      thread:'M61 27Q66 39 80 39Q94 39 99 27M58 29Q65 42 80 42Q95 42 102 29 M40 36Q50 49 50 67 M120 36Q110 49 110 67M17 118L31 122M129 122L143 118 M51 120Q80 123 109 120M53 104L66 101M107 97L95 101',
+      stitch:'M52 122Q80 125 108 122 M17 120L30 124 M130 124L143 120'
+    }]
   ];
+  function familyArt(art,design){
+    const ns=art.namespaceURI;
+    const add=(to,tag,attrs)=>{
+      const el=document.createElementNS(ns,tag);
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));
+      to.append(el);return el
+    };
+    art.setAttribute('viewBox','0 0 160 160');art.setAttribute('aria-hidden','true');
+    const id='am-flat-'+design.key;
+    const defs=add(art,'defs',{});
+    const linear=add(defs,'linearGradient',{id});
+    design.tones.forEach((tone,i)=>add(linear,'stop',{offset:i/(design.tones.length-1),'stop-color':tone}));
+    const draw=(d,attrs)=>add(art,'path',{d,...attrs});
+    draw(design.body,{fill:'url(#'+id+')'});
+    draw(design.dark,{fill:'#3a2f29',opacity:design.key==='top'?.13:.24});
+    draw(design.light,{fill:'#fffdfa',opacity:design.key==='pants'?.12:.25});
+    draw(design.body,{fill:'none',stroke:design.edge,'stroke-width':1.05});
+    draw(design.thread,{fill:'none',stroke:design.edge,'stroke-width':.92,opacity:.84});
+    draw(design.stitch,{fill:'none',stroke:design.edge,'stroke-width':.72,'stroke-dasharray':'1.4 1.9'});
+  }
   function chooseFamily(){
     if(writing||!padCurrent(padUid,padDate)||pad.hidden||!isViewVisible_('galleryView')||!storeDraft())return;
-    const {body,foot,seq}=shell('도식화 · 카테고리 선택','categories');
+    const {body,foot,seq}=shell('도식화 선택','categories');
     foot.hidden=true;
     const uid=padUid,day=padDate,ns='http://www.w3.org/2000/svg';
-    for(const [name,outline] of families){
+    for(const [name,design] of families){
       const tile=action('',()=>{
         if(seq!==token||!padCurrent(uid,day)||pad.hidden||!isViewVisible_('galleryView'))return;
         dismiss();void openSketch(name,uid,day);
       },'am-category');
-      const art=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
-      art.setAttribute('viewBox','0 0 100 100');art.setAttribute('aria-hidden','true');
-      path.setAttribute('d',outline);art.append(path);tile.append(art,element('span',name));body.append(tile);
+      const art=document.createElementNS(ns,'svg');
+      familyArt(art,design);tile.append(art,element('span',name));body.append(tile);
     }
   }
   const drawing=action('도식화',chooseFamily);
@@ -1651,7 +1697,7 @@
     };
     async function loadTemplate(){
       if(template)return template;
-      const url=new URL('aisel-fitting-notes.html?v=block-261229a',document.baseURI);
+      const url=new URL('aisel-fitting-notes.html?v=studio-261229b',document.baseURI);
       const response=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('screen');
       const html=await response.text();
