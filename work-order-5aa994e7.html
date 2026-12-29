@@ -5734,6 +5734,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   // 카테고리가 정해졌으니 이제 번호를 매깁니다 (새 작지일 때만)
   function assignCodeNow_(){
     if(!codePending_) return;
+    window.AiselPantsPattern?.classify();
     clearPendingCode_();
     suggestSeq();
   }
@@ -5911,6 +5912,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(loading)return Promise.reject(Error('작지를 불러온 뒤 다시 선택해주세요.'));
     const seasonField=document.getElementById('season'),oldCode=currentCode;
     const selectedSeason=seasonField.value,selectedCat=catSel.value;
+    window.AiselPantsPattern?.classify();
     const disabled=[seasonField,catSel].map(node=>[node,node.disabled]);
     disabled.forEach(([node])=>node.disabled=true);
     const task=(async()=>{
@@ -5966,7 +5968,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       renderMobileHeader_();
       return currentCode;
     })();
-    classificationFlight_=task.finally(()=>{classificationFlight_=null;disabled.forEach(([node,value])=>node.disabled=value);});
+    classificationFlight_=task.finally(()=>{classificationFlight_=null;disabled.forEach(([node,value])=>node.disabled=value);window.AiselPantsPattern?.classify();});
     return classificationFlight_;
   }
   async function updateClassification_(){
@@ -6447,6 +6449,80 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   }
 
   const productionSpec_ = ["staff","owner"].includes(document.documentElement.dataset.appEdition);
+  // Work-order metadata only. Never replace measurements, pattern files or print instructions.
+  window.AiselPantsPattern = (()=>{
+    const section=sizeSpecRows.closest('.sizespec'), choices=['아넷','라인','기본'];
+    const row=document.createElement('div'), label=document.createElement('span'), group=document.createElement('div');
+    row.id='woPantsPattern';row.className='noprint';row.hidden=true;
+    label.id='woPantsPatternLabel';label.textContent='바디 패턴';
+    group.setAttribute('role','group');group.setAttribute('aria-labelledby',label.id);
+    row.append(label,group);
+    const style=document.createElement('style');
+    style.textContent=`
+      #woPantsPattern[hidden],body.aisel-print-ready #woPantsPattern {display:none!important}
+      @media print {#woPantsPattern{display:none!important}}
+      @media screen {
+        html:root body #editorView #sheet #woPantsPattern:not([hidden]){
+          grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;
+          min-width:0;gap:10px;margin:0 0 4px;box-sizing:border-box;
+        }
+        html:root body #editorView#editorView #sheet .sizespec>#woPantsPattern:not([hidden])~.ss-table-wrap{grid-row:3!important}
+        html:root body #editorView #sheet #woPantsPattern :is(span,button){
+          font:var(--wo-helper-font,300 13px/18px "Pretendard Entry",sans-serif)!important;
+          letter-spacing:0!important;color:var(--wo-helper-ink,#343336)!important;white-space:nowrap;
+          -webkit-text-fill-color:currentColor!important;
+        }
+        #woPantsPattern>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1;max-width:252px;
+          background:var(--studio-track,#f0eeef);border-radius:9px;gap:2px;padding:2px;min-width:0}
+        html:root body #editorView #sheet #woPantsPattern button{
+          display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;
+          width:100%;height:32px!important;min-height:32px!important;min-width:0!important;
+          border:0!important;border-radius:7px!important;background:transparent!important;
+          padding:0 2px!important;margin:0!important;box-shadow:none!important;cursor:pointer;touch-action:manipulation;
+        }
+        html:root body #editorView #sheet #woPantsPattern button[aria-pressed=true]{
+          background:var(--studio-wine,#50343e)!important;color:white!important;
+        }
+        #woPantsPattern button[aria-pressed=true]::before{
+          content:"";width:4px;height:8px;transform:translateY(-1px) rotate(45deg);
+          border:solid currentColor;border-width:0 1.5px 1.5px 0
+        }
+        #woPantsPattern button:focus-visible{outline:2px solid #834958;outline-offset:1px}
+      }`;
+    let value='';
+    function paint(){
+      for(const button of group.children)button.setAttribute('aria-pressed',String(button.value===value));
+    }
+    for(const name of choices){
+      const b=document.createElement('button');b.type='button';b.textContent=b.value=name;
+      b.addEventListener('click',()=>{
+        if(row.hidden||loading||statusChanging_||value===name||!window.AiselAccess?.allowed('editor'))return;
+        value=name;paint();saveSoon();
+      });
+      group.append(b);
+    }
+    if(productionSpec_){
+      section.querySelector('.ss-table-wrap').before(row);
+      document.head.append(style);
+    }
+    function isPants(cat){
+      if(cat!=null&&cat!=='')return ['PT','CP'].includes(CATS[Number(cat)]?.code);
+      return /-(PT|CP)-?\d+$/i.test(currentCode||'');
+    }
+    return {
+      reset(){value='';row.hidden=true;paint();},
+      load(st){
+        value=choices.includes(st.pantsBodyPattern)?st.pantsBodyPattern:'';
+        row.hidden=!isPants(st.cat);paint();
+      },
+      classify(){
+        row.hidden=!isPants(catSel.value);
+        if(!row.hidden&&!value&&newOrderMode_&&!editorContentBaseline_)value=choices[0];
+        paint();
+      },
+      collect(st){if(productionSpec_&&!row.hidden&&value)st.pantsBodyPattern=value;}
+    };
+  })();
   const SIZESPEC_DEFAULT_VERSION = productionSpec_ ? 7 : 4;
   const SIZESPEC_DEFAULT = {
     cols: ["1(SM)","2(LXL)"],
@@ -7932,6 +8008,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     st.fabricMemoSync = JSON.parse(JSON.stringify(fabricMemoSync_));
     TXT_IDS.forEach(id=> st[id] = document.getElementById(id).value);
     st.blend=storedEditorBlend_();
+    window.AiselPantsPattern?.collect(st);
     st.modifiedDate = manualModifiedDate_;
     if(nameReviewState_)st.nameReview=JSON.parse(JSON.stringify(nameReviewState_));
     if(meetingJournal_)st.meetingJournal=AiselDraftStorage.clone(meetingJournal_);
@@ -8758,6 +8835,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     priceException_ = st.priceException || null;   // 2026-09-20 추가
     selectWorkorderSeason_(st.season || currentCode?.split("-")[1] || "26F");
     catSel.value = st.cat ?? 4;
+    window.AiselPantsPattern?.load(st);
     TXT_IDS.forEach(id=>{
       const el = document.getElementById(id);
       // 2026-08-25 고침: 예전에는 저장된 값이 없으면(undefined) 그 칸을 그냥 건너뛰었습니다.
@@ -11756,6 +11834,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     $("#seq").value = "";
     document.getElementById("meetingPlanButton").setAttribute("aria-pressed","false");
     selectWorkorderSeason_("26F");
+    window.AiselPantsPattern?.reset();
     showPendingCode_();
     renderMobileHeader_();
     if(typeof toggleMetaAccordion_ === "function") toggleMetaAccordion_(false);   // 2026-08-21 추가: 새 작지는 메타 정보를 접은 채로 시작
