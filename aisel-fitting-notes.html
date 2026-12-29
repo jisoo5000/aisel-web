@@ -526,6 +526,21 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
  .device #notes #memoBox #internal:enabled:hover{background:#362b30}
 }
 </style>
+<style>
+@media screen{
+ .device{--memo-face:"Pretendard Entry",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+ .device :is(button,input,select,textarea,.code,.memoHead,#feed,#fitScope,.stamp,#journalCode,#journalRows,.signature,#partLabel){font-family:var(--memo-face)!important}
+ .device :is(#legLengths,#legFits,#bodyPattern) button,.device #rest :is(#pick,#paintToggle,#seeBoth),.device header :is(#orderView,#leaveFit,#fitMeeting),.device #browse,.device #fitScope,.device .garmentTitle .code,.device .opts button,.device #journalCode,.device #hintbar button,.device #partLabel{
+  font-weight:300!important;font-size:12px!important;line-height:18.5px!important;letter-spacing:0!important
+ }
+ .device :is(#legLengths,#legFits) button[aria-pressed=true]{color:#353431;text-underline-offset:5px}
+ .device #bodyPattern button[aria-pressed=true]{font-weight:400!important}
+ .device #notes #memoBox .wrap #draft{font:300 16px/24px var(--memo-face)!important}
+ .device #notes #memoBox .wrap #draft::placeholder{font:300 14px/22px var(--memo-face)}
+ .device #notes .memoHead h2,.device figure .figtitle.signature,.device #feed,.device #journalRows .stamp{font:300 13px/19px var(--memo-face)!important}
+ .device #fitScope{color:#6c6661}
+}
+</style>
 </head>
 <body hidden><div class="device">
 <header><div class="line"><button type="button" id="fitHome" class="logo" aria-label="AISEL 시작 화면">AISEL</button><button id="fitMeeting" type="button" hidden>디자인 회의</button></div><button id="orderView" aria-label="피팅 기록">기록</button><button id="sizeView" hidden></button><button id="leaveFit">닫기</button></header>
@@ -2151,6 +2166,15 @@ function requestSave(type,args){
  })
 }
 port.onmessage=({data:r})=>{
+ if(r.type==='studio-font'){
+   if(typeof FontFace==='function'&&r.data instanceof ArrayBuffer){
+     try{
+       const face=new FontFace('Pretendard Entry',r.data,{weight:'300'});
+       face.load().then(font=>document.fonts.add(font)).catch(()=>{});
+     }catch{}
+   }
+   return
+ }
  if(r.type==='close'){requestClose();return}
  if(r.type==='online'){resumeFit();return}
  if(r.type==='storage-failed'){
