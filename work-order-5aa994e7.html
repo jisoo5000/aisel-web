@@ -6494,7 +6494,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       for(const button of group.children)button.setAttribute('aria-pressed',String(button.value===value));
     }
     for(const name of choices){
-      const b=document.createElement('button');b.type='button';b.textContent=b.value=name;
+      const b=document.createElement('button');b.type='button';b.value=name;b.textContent=({'아넷':'아네트','기본':'일반 바지'})[name]||name;
       b.addEventListener('click',()=>{
         if(row.hidden||loading||statusChanging_||value===name||!window.AiselAccess?.allowed('editor'))return;
         value=name;paint();saveSoon();
@@ -19658,7 +19658,7 @@ window.AiselDesignMeetingAdapter={
 <script src="aisel-order-history.js?v=amend-label-261209"></script>
 <script src="aisel-final-workorder.js?v=one-page-261229b"></script>
 <script src="aisel-editor-enhancements.js?v=designer-entry-261223m"></script>
-<script defer src="workorder-meeting-agenda.js?v=family-261229a"></script>
+<script defer src="workorder-meeting-agenda.js?v=block-261229a"></script>
 <link rel="stylesheet" href="aisel-date-filter.css?v=233">
 <script src="aisel-date-filter.js?v=295-harness"></script>
 <script src="design-meeting-core.js?v=223"></script>

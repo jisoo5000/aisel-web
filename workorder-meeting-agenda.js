@@ -651,9 +651,9 @@
   // The meeting sketchbook starts from a garment family. It has no workorder target.
   let openSketch;
   const families=[
-    ['팬츠','M30 8H70L74 25L80 91H54L50 34L46 91H20L26 25Z M29 14H71M50 14V33M54 14V25Q54 28 50 28M28 24Q37 22 38 14M72 24Q63 22 62 14M21 87H46M54 87H79'],
+    ['팬츠','M36 8Q50 10 64 8Q70 18 70 29L74 91H52L50 30L48 91H26L30 29Q30 18 36 8Z M50 9V30M27 88H48M52 88H73M40 33L38 87M60 33L62 87'],
     ['상의','M39 14Q50 27 61 14L78 21L94 75L80 80L67 40L69 83H31L33 40L20 80L6 75L22 21Z M36 15Q50 35 64 15M22 21Q30 27 33 40M78 21Q70 27 67 40M31 78H69M8 70L22 75M78 75L92 70'],
-    ['스커트','M32 13H68L75 35L89 83Q50 92 11 83L25 35Z M30 20H70M40 20L41 34M60 20L59 34M12 79Q50 88 88 79']
+    ['스커트','M36 12Q50 14 64 12C73 28 75 54 91 82Q50 93 9 82C25 54 27 28 36 12Z M38 35Q35 60 20 84M62 35Q65 60 80 84M45 54L41 87M55 54L59 87']
   ];
   function chooseFamily(){
     if(writing||!padCurrent(padUid,padDate)||pad.hidden||!isViewVisible_('galleryView')||!storeDraft())return;
@@ -1524,7 +1524,8 @@
       const record=window.AiselEditorAdapter?.state?.().record;
       const owner=window.AiselAccess.isOwner;
       const staff=document.documentElement.dataset.appEdition==='staff';
-      return {editName:String(pumInput.value||'').trim(),requestOnly:!!(!owner&&record&&window.AiselNames?.final(record)),
+      const body=document.querySelector('#woPantsPattern:not([hidden]) button[aria-pressed=true]')?.value||record?.pantsBodyPattern||'';
+      return {pantsBodyPattern:body,editName:String(pumInput.value||'').trim(),requestOnly:!!(!owner&&record&&window.AiselNames?.final(record)),
         meeting:owner?'디자인 회의':staff?'회의 메모':window.AiselAccess.allowed?.('designmeeting')?'디자인 회의':''}
     }
     async function navigateFit(c,target){
@@ -1650,7 +1651,7 @@
     };
     async function loadTemplate(){
       if(template)return template;
-      const url=new URL('aisel-fitting-notes.html?v=family-261229a',document.baseURI);
+      const url=new URL('aisel-fitting-notes.html?v=block-261229a',document.baseURI);
       const response=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('screen');
       const html=await response.text();
