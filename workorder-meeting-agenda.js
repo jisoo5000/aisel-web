@@ -893,7 +893,9 @@
       if(family==='스커트')title.push(({4:'셀린',5:'시아'})[+l.block],fit);
       if(family==='상의'&&type===0)title.push(['티셔츠','블라우스','셔츠','가디건','니트','베스트','슬리브리스','원피스','재킷','셋업','스카프'][+l.style||0]);
       if(kind==='export'&&Number.isInteger(msg.count))title.push(msg.count+'건');
-      logDesign(c.uid,kind,title.filter(Boolean).join(' · '),c.family?'':c.code,msg.id);
+      const ref=kind==='export'?msg.linked:null;
+      if(ref&&!ref.code)title.unshift(ref.label);
+      logDesign(c.uid,kind,title.filter(Boolean).join(' · '),ref?.code||(c.family?'':c.code),msg.id);
     }catch{}
   }
   window.addEventListener('online',resumeHistory);
@@ -1086,7 +1088,7 @@
   daily.append(addProduct,workspace,padFoot,help,status,pages);
   padBody.append(barRow,myPanel,prior,daily);pad.append(padHead,recordScope,retryHint,padBody);
   help.append(element('p','그림을 누르면 도식 아래에 수정할 내용을 적을 수 있어요. 색상에서 원하는 색을 고르거나 투명으로 되돌릴 수 있어요.'));
-  help.append(element('p','내 기록에서 이 기기에 저장한 회의 메모와 도식을 볼 수 있어요. 저장·저장 취소·내보내기 시 담당자와 시각, 작업 종류와 핏 또는 제품명이 대표 앱에 남아요. 기기의 메모 원문과 사진, 작성 중인 초안은 이 목록에 보내지 않아요. 품번에 저장한 메모와 피팅노트는 해당 제품을 볼 수 있는 팀원과 공유해요.'));
+  help.append(element('p','내 기록에서 이 기기에 저장한 회의 메모와 도식을 볼 수 있어요. 저장·저장 취소·내보내기 시 담당자와 시각, 작업 종류와 핏 또는 제품명이 대표 앱과 대표용 디자인 점검 시트에 남아요. 기기의 메모 원문과 사진, 작성 중인 초안은 이 목록에 보내지 않아요. 품번에 저장한 메모와 피팅노트는 해당 제품을 볼 수 있는 팀원과 공유해요.'));
   category.addEventListener('change',()=>{clearProduct();closeMonth();if(category.value)picker();});
   let productStamp=0,selectedCode='';
   byId('gallerySheetLinkRow').after(nav,pad);
@@ -2091,6 +2093,42 @@
         };
       });
     }
+    // A free sketch stays on this device. Only a finished file needs a work reference.
+    function fileChoices(c){
+      if(!c.family||!matches(c))return [];
+      const products=Object.entries(allWorkOrders||{}).filter(([code,d])=>d&&permittedCode(code))
+        .map(([code,d])=>({key:'p:'+code,label:clean(d.pumMyeong||d.name||code)+' · '+code,code,priority:(d.meetingDays||[]).includes?.(c.day)?0:1}))
+        .sort((a,b)=>a.priority-b.priority||a.label.localeCompare(b.label,'ko'));
+      const meetings=records.filter(r=>r.uid===c.uid&&r.date===c.day&&r.id&&r.parts?.length&&Number.isFinite(r.time))
+        .map(r=>({key:'m:'+r.id,label:'회의 '+r.date+' '+pageTime(r.time)+' · 제품 '+r.parts.length+'개',code:''}));
+      return [...meetings,...products];
+    }
+    async function confirmFileContext(c,msg){
+      try{
+        if(!matches(c)||msg.code!==c.code)throw Error();
+        let linked;
+        if(c.family){
+          linked=fileChoices(c).find(v=>v.key===msg.key);
+          if(!linked)throw Error();
+          if(!linked.code){
+            const saved=await padRead(c.uid,c.day);
+            if(!saved.some(r=>r.uid===c.uid&&r.date===c.day&&'m:'+r.id===linked.key&&r.parts?.length))throw Error();
+          }
+        }else{
+          check(c);
+          linked={key:'p:'+c.code,label:c.code,code:c.code};
+        }
+        if(!matches(c)||linked.code&&!permittedCode(linked.code))throw Error();
+        c.exportLink=linked;
+        c.port.postMessage({n:msg.n,value:{key:linked.key,label:linked.label,code:linked.code}});
+      }catch{if(matches(c))c.port.postMessage({n:msg.n,error:'context'})}
+    }
+    function exported(c,msg){
+      const chosen=c.exportLink;
+      c.exportLink=null;
+      if(!chosen||chosen.key!==msg.key||msg.code!==c.code||!matches(c)||chosen.code&&!permittedCode(chosen.code))return;
+      logDrawing(c,{...msg,linked:chosen},'export');
+    }
     openSketch=async(family,uid,day,showHistory=false)=>{
       if(current||!families.some(([name])=>name===family)||!padCurrent(uid,day))return;
       const c=current={uid,day,family,code:'도식-'+family,busy:false,dirty:false};
@@ -2113,7 +2151,8 @@
             dispose();if(msg.type==='categories')chooseFamily();return;
           }
           if(msg.code!==c.code)return;
-          if(msg.type==='export'){logDrawing(c,msg,'export');return}
+          if(msg.type==='export-context')return confirmFileContext(c,msg);
+          if(msg.type==='export')return exported(c,msg);
           if(msg.type==='typing'){
             if(!writeTyping(c,msg))c.port.postMessage({type:'storage-failed'});
             return;
@@ -2136,7 +2175,7 @@
         frame.onload=()=>{
           if(!matches(c))return;
           frame.onload=null;
-          frame.contentWindow.postMessage({type:'aisel-fit-1',accountLabel:padAccount(),family,showHistory,code:c.code,name:family,items:[],notes,typing:readTyping(c,notes)},'*',[channel.port2]);
+          frame.contentWindow.postMessage({type:'aisel-fit-1',accountLabel:padAccount(),family,showHistory,code:c.code,name:family,fileChoices:fileChoices(c).map(({key,label})=>({key,label})),items:[],notes,typing:readTyping(c,notes)},'*',[channel.port2]);
         };
         c.watch=setTimeout(()=>failed(c),16000);
         panel.setAttribute('aria-label',frame.title);frame.srcdoc=doc;panel.replaceChildren(frame);panel.showModal();
@@ -2145,7 +2184,7 @@
     };
     async function loadTemplate(){
       if(template)return template;
-      const url=new URL('aisel-fitting-notes.html?v=team-261229h',document.baseURI);
+      const url=new URL('aisel-fitting-notes.html?v=link-261229a',document.baseURI);
       const response=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('screen');
       const html=await response.text();
@@ -2173,7 +2212,8 @@
         const channel=new MessageChannel();c.port=channel.port1;
         c.port.onmessage=async({data:msg})=>{
           if(!matches(c)){if(current===c)dispose();return}
-          if(msg.type==='export'&&msg.code===c.code){logDrawing(c,msg,'export');return}
+          if(msg.type==='export-context')return confirmFileContext(c,msg);
+          if(msg.type==='export')return exported(c,msg);
           if(msg.type==='navigate'){
             if(msg.code!==c.code||c.dirty||c.busy||!['home','meeting'].includes(msg.target))return;
             await navigateFit(c,msg.target);return

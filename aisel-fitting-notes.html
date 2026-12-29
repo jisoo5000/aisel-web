@@ -391,6 +391,11 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 #journal .rowActions{margin-top:18px;flex-wrap:wrap}
 #journal #copyProduct,#journal #directOrder{flex:1;display:grid;place-items:center;text-decoration:none;min-height:44px;font-size:13px;white-space:nowrap;border-radius:23px;margin:0;background:#302823;color:white}
 #journal #directOrder{color:#423a33;background:#f4f2ef}
+#journal #fileLink[hidden]{display:none}
+#journal #fileLink{display:grid;gap:6px;margin:12px 0 0;font-size:12px;line-height:1.5;color:#584941;min-width:0}
+#journal #fileTarget{box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:42px;padding:0 10px;font:inherit;font-size:14px;text-overflow:ellipsis;border:1px solid #d5cec8;border-radius:6px;background:white;color:#302923}
+#journal #fileHint{font-size:12px;color:#6a5b54;overflow-wrap:anywhere}
+#journal #fileTarget:focus-visible{outline:2px solid #675347;outline-offset:1px}
 #printRecord{padding:10px 0;font-size:13px;color:#423832}#journalRows .docFile{margin:3px 4px 3px 0;cursor:pointer}
 #log .entry{cursor:pointer}
 #journalRows .noRows{font-size:14px;color:#79716a;margin:25px 0}
@@ -584,7 +589,10 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 <dialog id="journal" aria-labelledby="journalTitle"><div class="line"><h2 id="journalTitle">피팅 기록</h2><button class="close" aria-label="제품 기록 닫기">×</button></div>
 
 <h3 id="journalName"></h3><small id="journalCode"></small><div class="dateBar"><label for="datePick">피팅노트</label><select id="datePick" aria-label="회의 날짜"></select></div>
-<div id="journalRows"></div><button id="printRecord" hidden>선택한 기록 파일로 저장 ↓</button><div class="rowActions"><button id="copyProduct">이 제품 전체 복사</button><a id="directOrder" target="_blank" rel="noopener noreferrer">운영 원본 열기 ↗</a></div>
+<div id="journalRows"></div>
+<div id="fileLink" hidden><label for="fileTarget">파일에 표시할 상품 또는 회의</label>
+<select id="fileTarget" aria-describedby="fileHint"><option value="">상품 또는 저장한 회의 선택</option></select>
+<span id="fileHint" role="status"></span></div><button id="printRecord" hidden>선택한 기록 파일로 저장 ↓</button><div class="rowActions"><button id="copyProduct">이 제품 전체 복사</button><a id="directOrder" target="_blank" rel="noopener noreferrer">운영 원본 열기 ↗</a></div>
 <p id="copyFeedback" role="status"></p><textarea aria-label="이 제품 기록 복사본" id="productCopy" readonly hidden></textarea>
 </dialog>
 <dialog id="neckMenu" aria-labelledby="neckTitle"><div class="line"><h2 id="neckTitle">넥라인</h2><button class="close" aria-label="넥라인 닫기">×</button></div><div id="neckGrid"></div><div class="neckDims"><button id="neckX">넥 너비</button><button id="neckY">넥 깊이</button></div><p id="neckHelp"></p></dialog>
@@ -1756,6 +1764,11 @@ $('docsInput').onchange=async ev=>{
 function downloadDoc(f){
  const url=URL.createObjectURL(f),anchor=node('a');anchor.href=url;anchor.download=f.name;document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
+const fileTarget=$('fileTarget');
+if(family){
+ for(const item of config.fileChoices||[])fileTarget.add(new Option(item.label,item.key));
+ fileTarget.onchange=()=>{$('fileHint').textContent='';$('copyFeedback').textContent=''};
+}
 function openJournal(day=''){
  if(loading||saving)return;
  finishPending();const entries=currentEntries();
@@ -1772,6 +1785,11 @@ function showJournal(){
  const rows=$('journalRows'),day=$('datePick').value,entries=currentEntries().filter(e=>!day||e.day===day).reverse();
  rows.replaceChildren();let lastDay='';
  $('printRecord').hidden=!entries.length||embeddedPreview;
+ $('fileLink').hidden=!family||$('printRecord').hidden;
+ if(family){
+   fileTarget.value='';
+   $('fileHint').textContent=fileTarget.options.length>1?'도식 저장은 연결 없이도 할 수 있어요.':'회의 메모를 저장하거나 담당 상품을 열면 파일로 저장할 수 있어요.';
+ }
  if(!entries.length)rows.append(node('p',family?'이 기기에 저장한 도식이 없어요.':'이 제품에 저장한 피팅노트가 없어요.','noRows'));
  for(const e of entries){
   if(e.day!==lastDay){rows.append(node('h3',dateLabel(e.day),'dateHead'));lastDay=e.day}
@@ -1802,11 +1820,17 @@ function showJournal(){
 $('printRecord').onclick=async()=>{
  const day=$('datePick').value,code=activeCode,entries=currentEntries().filter(e=>!day||e.day===day).reverse();
  if(!entries.length)return;
+ const key=fileTarget.value;
+ if(family&&!key){
+   $('fileHint').textContent=fileTarget.options.length>1?'파일에 표시할 상품 또는 회의를 선택해 주세요.':'선택한 날짜에 회의 메모를 먼저 저장하거나 담당 상품을 열어 주세요.';
+   fileTarget.focus();return
+ }
+ $('copyFeedback').textContent='';
  const output=document.implementation.createHTMLDocument('AISEL · '+previewInfo().title+' · 피팅노트');
  const css=node('style','body{max-width:730px;margin:40px auto;padding:0 20px;color:#281f1b;font:15px/1.65 sans-serif}h1{font-size:23px}article{break-inside:avoid;border-top:1px solid #ddd;padding:14px 0 25px}div{display:flex;background:#f5f4f1}img{width:50%;max-height:290px;object-fit:contain}p,h1{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#685e54}a{display:block;color:#4d392d}');output.head.append(css);
  const meta=node('meta');meta.setAttribute('charset','utf-8');output.head.prepend(meta);
  output.body.append(node('small','AISEL    /    디자인 업무 전용     ·     '+code),node('h1',previewInfo().title+' · 피팅노트'));
- $('printRecord').disabled=true;
+ $('printRecord').disabled=fileTarget.disabled=$('datePick').disabled=true;
  try{
  for(const e of entries){
  const art=node('article'),pair=node('div');
@@ -1817,12 +1841,16 @@ $('printRecord').onclick=async()=>{
  for(const f of e.files||[]){const link=node('a',f.name+' ↓');link.download=f.name;link.href=await new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(new Blob([f],{type:'application/octet-stream'}))});art.append(link)}
  output.body.append(art)
  }
- const title=code+'_피팅노트_'+(day||kstDate(Date.now())).slice(2).replaceAll('-','')+'.html';
+ const ref=await requestSave('export-context',{key});
+ if(!$('journal').open||code!==activeCode||day!==$('datePick').value||family&&ref.key!==fileTarget.value)return;
+ output.body.firstElementChild.textContent='AISEL    /    디자인 업무 전용     ·     '+ref.label;
+ const prefix=ref.code||('회의-'+ref.label.slice(3,13));
+ const title=prefix+(family?'_'+family+'도식_':'_피팅노트_')+(day||kstDate(Date.now())).slice(2).replaceAll('-','')+'.html';
  downloadDoc(new File(['<!doctype html>',output.documentElement.outerHTML],title,{type:'text/html;charset=utf-8'}));
   const l=entries[0].data?.look||{};
-  port.postMessage({type:'export',code,count:entries.length,shape:{type:l.type,block:l.block,len:l.len,style:l.style}})
- }catch{$('copyFeedback').textContent='파일을 만들지 못했어요. 날짜를 선택해 다시 시도해 주세요.'}
- finally{$('printRecord').disabled=false}
+  port.postMessage({type:'export',code,key:ref.key,count:entries.length,shape:{type:l.type,block:l.block,len:l.len,style:l.style}})
+ }catch(e){$('copyFeedback').textContent=e.message==='context'?'상품 또는 회의를 다시 열어 연결을 확인해 주세요.':'파일을 만들지 못했어요. 날짜를 선택해 다시 시도해 주세요.'}
+ finally{$('printRecord').disabled=fileTarget.disabled=false;$('datePick').disabled=!currentEntries().length}
 };
 $('journalLink').onclick=()=>openJournal();$('orderView').onclick=()=>openJournal();
 
