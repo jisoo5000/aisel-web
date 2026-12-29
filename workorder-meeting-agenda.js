@@ -504,11 +504,21 @@
     '#amNotePad .an-items h3{font-size:15px;margin:10px 0;color:#33485d}#amNotePad .an-items details{margin:4px 0 8px}#amNotePad .an-items summary{font-size:13px;font-weight:500}#amNotePad .an-items .an-warn{color:#935511}body .amemo .am-link{white-space:pre-line;overflow-wrap:anywhere}',
     '@container (min-width:620px){#amNotePad .an-items .an-line{grid-template-columns:70px minmax(0,1fr) minmax(180px,36%)}#amNotePad .an-controls{grid-column:auto;align-self:center}}'
   ].join('\n');
+  padStyle.textContent+=[
+    '#galleryView #amNotePad .an-footer .an-more,#galleryView #amNotePad .an-head #amDrawing{display:inline-flex;align-items:center;gap:9px;padding:0 4px 0 0;min-height:36px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--studio-wine,#50343e);font:400 13px/20px var(--aisel-font,system-ui,sans-serif)}',
+    '#galleryView #amNotePad .an-head #amDrawing{padding:0 5px 0 8px;gap:12px}#galleryView #amNotePad .an-head #amDrawing::before{content:"";display:inline-block;width:1px;height:13px;background:#ded9d6}',
+    '#amNotePad .an-more::after{content:"＋";font-size:16px;line-height:1}#amNotePad .an-more[aria-expanded=true]::after{content:"−"}',
+    '#galleryView #amNotePad .an-writing-help{padding:2px 0 10px}#galleryView #amNotePad .an-rules{padding:10px 0;font-size:13px;line-height:20px}#amNotePad .an-examples{white-space:pre-line;font-size:13px;line-height:20px;color:#635e60;background:#f8f7f6;padding:12px 14px}',
+    'html:root[data-app-edition=staff] body #galleryView #amNotePad .am-pair:has(#amDrawing){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0}',
+    'html:root[data-app-edition=staff] body #galleryView #amNotePad .am-pair :is(#amGallery,#galleryAgenda,#amDrawing){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:0!important;width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0 2px!important;border:0!important;border-radius:0!important;font:500 13px/18px var(--aisel-font,system-ui,sans-serif)!important;background:white!important;color:var(--studio-wine,#50343e)!important;white-space:nowrap}',
+    'html:root[data-app-edition=staff] body #galleryView #amNotePad .am-pair #amDrawing::before{content:"";width:16px;height:16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-linejoin=%22round%22 stroke-width=%221.6%22%3E%3Cpath d=%22M8 3a4 4 0 0 0 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5z%22/%3E%3C/svg%3E") center / contain no-repeat}',
+    '@media(max-width:430px){html:root[data-app-edition=staff] body #galleryView #amNotePad .am-pair :is(#amGallery,#galleryAgenda,#amDrawing)::before{display:none!important}body #fitTools #fitOpen{padding-inline:8px!important;gap:3px}}'
+  ].join('');
   document.head.append(padStyle);
   const padHead=element('div',undefined,'an-head'),padTitle=element('h2','회의 메모장'),padBody=element('div',undefined,'an-body');
   padBody.id='amNoteBody';
   const padMeta=element('div',undefined,'an-meta'),staffName=element('span');
-  const padField=element('textarea');padField.id='amNoteText';padField.placeholder=padExample;padField.setAttribute('aria-label','제품별 회의 메모');
+  const padField=element('textarea');padField.id='amNoteText';padField.placeholder='회의 내용을 입력해 주세요.';padField.setAttribute('aria-label','제품별 회의 메모');
   const addProduct=action('메모 추가',()=>{
     if(!padCurrent(padUid,padDate)||writing)return;
     showEntry(padField.hidden);
@@ -617,18 +627,28 @@
     ['공장','셔링티 / 월드처럼 적으면 자동으로 채워져요. 미정이면 비워두세요.']
   ])guide.append(element('dt',kind),element('dd',description));
   hint.id='amWritingHint';guide.id='amWritingGuide';
-  padField.setAttribute('aria-describedby',hint.id+' '+guide.id);
+  const help=element('div',undefined,'an-writing-help');help.id='amWritingHelp';help.hidden=true;
+  help.append(hint,guide,element('div',padExample,'an-examples'));
+  const more=action('작성 방법',()=>{
+    help.hidden=!help.hidden;more.setAttribute('aria-expanded',String(!help.hidden));
+  },'an-more');
+  more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls',help.id);
   const padFoot=element('div',undefined,'an-footer'),status=element('div','','an-status'),pages=element('div',undefined,'an-items');
   const savePad=action('메모 저장',savePage,'an-main');status.setAttribute('role','status');
   padHead.append(padTitle,staffName);padMeta.append(calendarButton,addProduct,popup);
-  padFoot.append(element('span','메모를 저장해도 발주되지는 않아요.'),savePad);
-  padBody.append(padMeta,hint,padField,guide,padFoot,status,pages);pad.append(padHead,padBody);
+  padFoot.append(more,savePad);
+  padBody.append(padMeta,padField,padFoot,help,status,pages);pad.append(padHead,padBody);
+  let openDrawing;
+  const drawing=action('도식화',()=>{
+    if(!writing&&padCurrent(padUid,padDate)&&storeDraft())picker(null,true);
+  });
+  drawing.id='amDrawing';drawing.setAttribute('aria-haspopup','dialog');
   // Keep the original controls and permission checks when moving them to the memo view.
   if(document.documentElement.dataset.appEdition==='staff' && typeof meetingJournal_!=='undefined'){
     galleryTools.setAttribute('role','group');
     galleryTools.setAttribute('aria-label','회의 도구');
-    pad.insertBefore(galleryTools,padBody);
-  }
+    galleryTools.append(drawing);pad.insertBefore(galleryTools,padBody);
+  }else padHead.append(drawing);
   byId('gallerySheetLinkRow').after(nav,pad);
 
   let padUid='',padDate='',version=0,writing=false,draftTimer=0,days=[],records=[];
@@ -716,7 +736,8 @@
   });
   function pageTime(t){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t);}
   function showEntry(show){
-    hint.hidden=guide.hidden=padField.hidden=padFoot.hidden=!show;
+    padField.hidden=padFoot.hidden=!show;
+    help.hidden=true;more.setAttribute('aria-expanded','false');
     addProduct.hidden=!records.length||!!padField.value;
     addProduct.textContent=show?'입력칸 접기':'메모 추가';
   }
@@ -902,9 +923,9 @@
     noteStatus((code?'작업지시서에 저장했어요.':'초안을 저장했어요. 품번을 정하면 팀에서도 볼 수 있어요.')+(pending?'  ·  남은 제품 '+pending+'개':''));
   }
 
-  function picker(source=null){
+  function picker(source=null,drawingMode=false){
     if(!allowed()||!isViewVisible_('galleryView'))return;
-    const {body,seq,foot}=shell(source?'작업지시서 선택':'제품별 메모','pick');
+    const {body,seq,foot}=shell(drawingMode?'도식화 · 제품 선택':source?'작업지시서 선택':'제품별 메모','pick');
     if(source)body.append(element('div',[source.resample?'재샘':'',source.name,source.factory,source.date].filter(Boolean).join('  ·  ')+'\n기존 제품은 아래 목록에서 고르세요. 처음 만드는 제품은 ‘＋ 신규 제품’을 눌러주세요.','am-link'));
     const search=input('search',source?.name||'','제품명 · 이전 이름 · 공장 · 품번');
     search.setAttribute('aria-label','회의 제품 검색');
@@ -915,10 +936,10 @@
       dismiss();byId('galleryNewWorkorder').click();
       if(isViewVisible_('editorView')&&formDraft_&&codePending_)editor(source);
     },'am-primary');
-    foot.append(fresh);
+    if(!drawingMode)foot.append(fresh);
     let max=12,drafts=[];const visibleNames=new Map();
     const uid=liveUid();
-    if(uid)AiselUnnumberedStorage.list(uid).then(items=>{
+    if(uid&&!drawingMode)AiselUnnumberedStorage.list(uid).then(items=>{
       if(seq===token&&allowed()&&liveUid()===uid){drafts=items.filter(r=>!r.code);draw();}
     }).catch(()=>{});
     function draw(){
@@ -946,14 +967,17 @@
           if(seq!==token||!permittedCode(code)||sessionId!==liveUid()||!isViewVisible_('galleryView'))return;
           const uid=sessionId;dismiss();
           const id=token;
-          await openWorkOrderByCode_(code);
+          const enter=()=>drawingMode?openDrawing():editor(source);
+          if(drawingMode&&window.AiselUnified?.show){
+            if(!await window.AiselUnified.show('editor',{code}))return;
+          }else await openWorkOrderByCode_(code);
           if(id!==token||uid!==liveUid()||!permittedCode(code)||currentCode!==code)return;
-          if(adapter.ready()&&editorContentBaseline_)editor(source);
+          if(adapter.ready()&&editorContentBaseline_)enter();
           else{
             const ready=e=>{
               if(e.detail?.code!==code)return;
               window.removeEventListener('aisel-workorder-loaded',ready);
-              queueMicrotask(()=>{if(id===token&&uid===liveUid()&&currentCode===code&&permittedCode(code)&&canEdit())editor(source);});
+              queueMicrotask(()=>{if(id===token&&uid===liveUid()&&currentCode===code&&permittedCode(code)&&canEdit())enter();});
             };
             window.addEventListener('aisel-workorder-loaded',ready);
             setTimeout(()=>window.removeEventListener('aisel-workorder-loaded',ready),15000);
@@ -1293,7 +1317,7 @@
   // Fitting notes stay on their own branch of the authorized product.
   // No writes to meetingNotes, production specifications, PDF fields or the index.
   (function fittingNotes(){
-    const launch=button('피팅노트',openFit),bar=document.createElement('div');
+    const launch=button('도식화 · 피팅노트',()=>openFit(false)),bar=document.createElement('div');
     const css=document.createElement('style');
     css.textContent=[
       'body #fitTools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;align-items:stretch;width:100%;min-width:0;margin:0;padding:0}',
@@ -1402,7 +1426,7 @@
     function check(c){if(!matches(c)||!canEdit())throw Error('access')}
     function dispose(){
       const ctx=current;current=null;if(ctx){clearTimeout(ctx.watch);ctx.port?.close()}
-      if(panel.open)panel.close();panel.replaceChildren();launch.disabled=false;launch.textContent='피팅노트'
+      if(panel.open)panel.close();panel.replaceChildren();launch.disabled=false;launch.textContent='도식화 · 피팅노트'
     }
     function refreshFit(){
       if(current&&!matches(current))dispose();
@@ -1469,7 +1493,7 @@
       const owner=window.AiselAccess.isOwner;
       const staff=document.documentElement.dataset.appEdition==='staff';
       return {editName:String(pumInput.value||'').trim(),requestOnly:!!(!owner&&record&&window.AiselNames?.final(record)),
-        meeting:owner?'디자인 회의':staff?'회의 메모':window.AiselAccess.allowed?.('designmeeting')?'디자인 회의':''}
+        meeting:staff&&current?.fromPad?'회의 메모':owner?'디자인 회의':staff?'회의 메모':window.AiselAccess.allowed?.('designmeeting')?'디자인 회의':''}
     }
     async function navigateFit(c,target){
       const meeting=fitHeader().meeting;
@@ -1502,14 +1526,15 @@
         return {name:record.pumMyeong||'',requested,requestOnly:fitHeader().requestOnly}
       }finally{c.busy=false}
     }
+    openDrawing=()=>openFit(false,true);
     function failed(c){
       if(c!==current)return;
       dispose();window.alert('피팅노트를 열지 못했어요. 제품을 다시 열어 주세요.')
     }
-    async function openFit(showHistory=false){
+    async function openFit(showHistory=false,fromPad=false){
       if(current)return;
       if(!accessible()||!canEdit()){window.alert('작업지시서를 불러온 뒤 다시 눌러 주세요.');return}
-      const c=current={code:currentCode,uid:liveUid(),ref:woRef,busy:false,dirty:false};
+      const c=current={code:currentCode,uid:liveUid(),ref:woRef,fromPad,busy:false,dirty:false};
       launch.disabled=true;launch.textContent='여는 중…';
       try{
         const url=new URL('aisel-fitting-notes.html?v=261224f',document.baseURI);
@@ -1535,7 +1560,7 @@
             catch{if(matches(c))c.port.postMessage({n:msg.n,error:'rename'})}
             return
           }
-          if(msg.type==='ready'){clearTimeout(c.watch);launch.textContent='피팅노트';return}
+          if(msg.type==='ready'){clearTimeout(c.watch);launch.textContent='도식화 · 피팅노트';return}
           if(msg.type==='failed')return failed(c);
           if(msg.type==='typing'){
             if(!writeTyping(c,msg))c.port.postMessage({type:'storage-failed'});

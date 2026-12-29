@@ -957,7 +957,7 @@
  }
  html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview[hidden] {display:none!important}
  html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview:not([hidden]) {
-  display:flex;flex-wrap:wrap;justify-content:flex-start;
+  display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:0!important;white-space:nowrap;
  }
  html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview,
  html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button,
@@ -974,19 +974,19 @@
   padding-inline:3px!important;
  }
  html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button {
-  display:inline-flex;align-items:center;justify-content:center;
-  box-sizing:border-box;flex:none;min-width:46px!important;width:auto!important;
-  height:var(--editor-control-height,32px)!important;min-height:32px!important;
-  padding:0 9px!important;margin:0!important;white-space:nowrap;
-  background:#fbecef!important;border:1px solid #eed6db!important;border-radius:5px!important;
+  display:inline-flex;position:relative;align-items:center;justify-content:center;
+  box-sizing:border-box;flex:none;min-width:0!important;width:auto!important;
+  height:32px!important;min-height:32px!important;margin:0!important;
+  padding:0 clamp(3px,1.35vw,7px)!important;white-space:nowrap;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
   cursor:pointer;touch-action:manipulation;
  }
- html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button:active {
-  background:#f3d9df!important;border-color:#d8adb9!important;
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button:first-child{margin-left:4px!important}
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button+button::before {
+  content:"";position:absolute;left:0;top:calc(50% - 1px);width:2px;height:2px;border-radius:50%;background:#afa5a6;
  }
- html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button:focus-visible {
-  outline:2px solid #834958;outline-offset:1px;
- }
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button:is(:hover,:active,:focus-visible) {text-decoration:underline;text-underline-offset:3px}
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button:focus-visible {outline:2px solid #50343e;outline-offset:-1px}
  /* The two-size table already names the column in its add button.
     Keep the header available to readers and retain the compact wide-size layout. */
  html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:not(:has(.colhead:nth-of-type(n+4))) #sizeSpecHead #partHeaderLabel {
@@ -997,11 +997,6 @@
   font:var(--wo-helper-font)!important;width:72px!important;height:30px!important;
   margin:0!important;padding:3px!important;gap:1px;
  }
- /* With five or six gaps keep the second row under the first chip. */
- html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview:not([hidden]):has(>button:nth-child(5)) {
-  display:grid;grid-template-columns:max-content repeat(3,minmax(0,1fr));
- }
- html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview>button:nth-child(4):not(:last-child){grid-column:2}
 }
 
 /* On narrow screens, keep the four common size names in view. When a
