@@ -936,3 +936,70 @@
   font-size:11px!important;line-height:11px!important;
  }
 }
+
+/* 2026-12-29 · Designer entry assistance. Screen only. Review is beside
+   orderFabricPosition in productionOrderFlow, outside the printed sheet. */
+@media screen {
+ @font-face {
+  font-family:"Pretendard Entry";
+  src:url("fonts/Pretendard-Light.subset.woff2") format("woff2");
+  font-style:normal;font-weight:300;font-display:swap;
+ }
+ html[data-app-edition] #editorView {
+  --wo-helper-font:300 13px/18px "Pretendard Entry",var(--aisel-font,sans-serif);
+  --wo-helper-ink:#343336;
+ }
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview {
+  box-sizing:border-box;width:100%;min-width:0;
+  margin:2px 0 var(--editor-row-gap,8px)!important;
+  padding:0 var(--editor-inset,8px)!important;
+  align-items:center;gap:var(--editor-column-gap,6px)!important;
+ }
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview[hidden] {display:none!important}
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview:not([hidden]) {
+  display:flex;flex-wrap:wrap;justify-content:flex-start;
+ }
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview,
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button,
+ html:root[data-app-edition] body #editorView #sheet :is(#woPartsToggle,#woUsageAssist button),
+ html:root[data-app-edition] body #editorView#editorView #sheet :is(#addFactoryUsage,#addSizeSpecRow),
+ html:root[data-app-edition] body #editorView#editorView #sheet .cell.mat #addMaterialNote#addMaterialNote,
+ html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-add {
+  font:var(--wo-helper-font)!important;color:var(--wo-helper-ink)!important;
+  letter-spacing:0!important;-webkit-text-fill-color:currentColor!important;
+ }
+ html:root[data-app-edition] body #editorView#editorView #sheet :is(#addFactoryUsage,#addSizeSpecRow),
+ html:root[data-app-edition] body #editorView#editorView #sheet .cell.mat #addMaterialNote#addMaterialNote,
+ html:root[data-app-edition] body #editorView#editorView #productionOrderFlow #orderFabricPosition .fabric-variant-add {
+  padding-inline:3px!important;
+ }
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button {
+  display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;flex:none;min-width:46px!important;width:auto!important;
+  height:var(--editor-control-height,32px)!important;min-height:32px!important;
+  padding:0 9px!important;margin:0!important;white-space:nowrap;
+  background:#fbecef!important;border:1px solid #eed6db!important;border-radius:5px!important;
+  cursor:pointer;touch-action:manipulation;
+ }
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button:active {
+  background:#f3d9df!important;border-color:#d8adb9!important;
+ }
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview button:focus-visible {
+  outline:2px solid #834958;outline-offset:1px;
+ }
+ /* The two-size table already names the column in its add button.
+    Keep the header available to readers and retain the compact wide-size layout. */
+ html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:not(:has(.colhead:nth-of-type(n+4))) #sizeSpecHead #partHeaderLabel {
+  position:absolute!important;width:1px!important;height:1px!important;
+  clip-path:inset(50%);white-space:nowrap;overflow:hidden;
+ }
+ html:root[data-app-edition] body #editorView#editorView #sheet .sizespec:not(:has(.colhead:nth-of-type(n+4))) #sizeSpecHead #addSizeSpecRow {
+  font:var(--wo-helper-font)!important;width:72px!important;height:30px!important;
+  margin:0!important;padding:3px!important;gap:1px;
+ }
+ /* With five or six gaps keep the second row under the first chip. */
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview:not([hidden]):has(>button:nth-child(5)) {
+  display:grid;grid-template-columns:max-content repeat(3,minmax(0,1fr));
+ }
+ html:root[data-app-edition] body #editorView #productionOrderFlow #woEntryReview>button:nth-child(4):not(:last-child){grid-column:2}
+}
