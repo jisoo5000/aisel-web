@@ -1763,7 +1763,7 @@
     };
     async function loadTemplate(){
       if(template)return template;
-      const url=new URL('aisel-fitting-notes.html?v=fits-261229d',document.baseURI);
+      const url=new URL('aisel-fitting-notes.html?v=length-261229e',document.baseURI);
       const response=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(15000)});
       if(!response.ok)throw Error('screen');
       const html=await response.text();

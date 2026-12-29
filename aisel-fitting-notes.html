@@ -461,7 +461,7 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 .device #legFits button[aria-pressed=true]{color:#50343e;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
 .device #legFits button:focus-visible{outline:1px solid #754957;outline-offset:-1px}
 .device #legFits button:disabled:not([aria-pressed=true]){opacity:.62}
-.device #legFits:not([hidden])+#canvasArea.bottoms{margin:3px auto 7px;width:min(100%,355px,max(254px,41dvh))}
+.device #legLengths:not([hidden])+#canvasArea.bottoms{margin:3px auto 7px;width:min(100%,355px,max(254px,38dvh))}
 .device #rest:has(#seeBoth:not([hidden])){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
 .device #rest:has(#seeBoth:not([hidden])) #pick{max-width:none}
 .device #rest #seeBoth{justify-self:center}
@@ -485,6 +485,17 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 #garments #shapes button span{font-size:12px;font-weight:300}
 @container screenbox (max-width:345px){#garments #shapes button span{font-size:11px}}
 </style>
+<style>
+#legLengths[hidden]{display:none!important}
+.device #legLengths{display:grid;grid-template-columns:1fr .8fr 1fr 1fr 1.14fr;align-items:center;width:min(100%,350px);margin:3px auto 0;border-top:1px solid #e5e0de;padding-top:2px}
+.device #legLengths button{min-width:0;min-height:38px;padding:0 1px;border:0;background:transparent;color:#554f4e;font:inherit;font-weight:300;font-size:13px;letter-spacing:-.02em;white-space:nowrap;touch-action:manipulation;cursor:pointer}
+.device #legLengths button[aria-pressed=true]{color:#50343e;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.device #legLengths button:focus-visible{outline:1px solid #754957;outline-offset:-1px}
+.device #legLengths button:disabled:not([aria-pressed=true]){opacity:.62}
+#garments #features .opts.leg-lengths{display:grid;grid-template-columns:1fr .8fr 1fr 1fr 1.15fr;gap:2px}
+#garments #features .opts.leg-lengths button{min-width:0;padding-inline:0;font-size:12px;white-space:nowrap}
+@container screenbox (max-width:360px){.device #legLengths button{font-size:12px}#garments #features .opts.leg-lengths button{font-size:11px}}
+</style>
 </head>
 <body hidden><div class="device">
 <header><div class="line"><button type="button" id="fitHome" class="logo" aria-label="AISEL 시작 화면">AISEL</button><button id="fitMeeting" type="button" hidden>디자인 회의</button></div><button id="orderView" aria-label="피팅 기록">기록</button><button id="sizeView" hidden></button><button id="leaveFit">닫기</button></header>
@@ -493,6 +504,7 @@ body:has(.joint.moving) {user-select:none;-webkit-user-select:none}
 <div class="line"><span class="figtitle">Fitting notes</span><div class="choose"><button aria-pressed="true">앞면</button><button aria-pressed="false">뒷면</button></div></div>
 <div id="bodyPattern" role="group" aria-label="바디 패턴" hidden></div>
 <div id="legFits" role="group" aria-label="팬츠 핏" hidden></div>
+<div id="legLengths" role="group" aria-label="팬츠 기장" hidden></div>
 <div id="canvasArea">
 <div id="flat"></div>
 <div id="pins" hidden></div>
@@ -578,7 +590,8 @@ let color=inks[0],temporary=config.name,finalName=config.name,historyNo=0;
 // Existing saved shape IDs, including 2 (semi-flare), must not be renumbered.
 const pantTypes=[1,10,2,3,6,7,8,9];
 const pants=k=>pantTypes.includes(k);
-const lengths=['풀 렝스','발목','카프리','버뮤다'];
+// Keep length IDs 0–3 stable. Half pants use a separate, shorter outline.
+const lengths=['풀 렝스','발목','카프리','버뮤다','하프팬츠'];
 // Stable numeric pattern IDs travel with a drawing. Untagged archived drawings keep their original outlines and ink keys.
 const blocks=['','아네트','라인','일반 바지','셀린','시아'];
 const comfortPants=l=>pants(l.type)&&(l.block===1||l.block===2);
@@ -603,7 +616,43 @@ function withType(source,type){
  else delete l.block;
  return l
 }
+function displayLengths(active){
+ const row=$('legLengths');row.hidden=!active;
+ if(!active)return;
+ if(!row.children.length){
+  lengths.forEach((name,len)=>{
+   const button=node('button',name);button.type='button';button.value=len;
+   button.onclick=()=>{
+    if(!pants(look.type)||look.len===len||adjusting||saving||loading||!canEdit())return;
+    cleanView();look={...look,len};render()
+   };
+   row.append(button)
+  })
+ }
+ for(const button of row.children){
+  button.setAttribute('aria-pressed',String(look.len===+button.value));
+  button.disabled=adjusting||saving||loading
+ }
+}
+// Crop unused space on screen only. Keep the fixed drawing coordinates in attachments and saved records.
+function legWindow(l){
+ return Math.min(336,Math.max([336,312,272,215,194][l.len],legY(l)+32)+(l.asym?16:0))
+}
+let paperHeight=336;
+function frameLegs(reference){
+ const area=$('canvasArea'),svg=$('flat').querySelector('svg');
+ area.style.removeProperty('aspect-ratio');paperHeight=336;
+ if(!svg||!pants(look.type)||!canEdit()||!look.len)return;
+ const ink=pens.get(penKey(look,back));
+ paperHeight=Math.max(legWindow(look),reference&&pants(reference.type)?legWindow(reference):0);
+ for(const line of ink?.over||[]){
+  for(const pt of line.p)paperHeight=Math.max(paperHeight,Math.min(336,pt[1]+22))
+ }
+ svg.setAttribute('viewBox','55 0 370 '+paperHeight);
+ area.style.aspectRatio='370 / '+paperHeight;
+}
 function displayLegFits(active){
+ displayLengths(active);
  const rail=$('legFits');
  rail.hidden=!active;
  $('seeBoth').hidden=!active;
@@ -633,7 +682,7 @@ $('seeBoth').onclick=()=>{
  for(const side of [false,true]){
   const col=node('div');col.innerHTML=draw(look,side,paintHex(color),true);
   const svg=col.querySelector('svg');
-  svg.setAttribute('viewBox',look.asym?'65 0 350 336':'108 0 264 336');
+  svg.setAttribute('viewBox',(look.asym?'65 0 350 ':'108 0 264 ')+legWindow(look));
   col.append(node('span',side?'뒷면':'앞면'));grid.append(col)
  }
  $('flatPair').showModal()
@@ -689,12 +738,12 @@ const cuts=['기본','래글런','퍼프','셔링','민소매','홀터넥'];
 const baseDescription=l=>(l.type===0?(l.wing?'가오리핏 · ':'')+[l.style?styles[l.style]:'',l.drape?'드레이프':'',necks[l.neck],l.cut?cuts[l.cut]:'',l.cut>=4?'':sleeves[l.arm],l.wrap?'랩':'',['','스카프','타이'][l.accent],l.strap?'스트랩':'',l.size>0?'품 한 사이즈 업':l.size<0?'품 한 사이즈 다운':''].filter(Boolean).join(' · '):pants(l.type)?descLeg(l):[shapes[l.type],l.skPleat?'플리츠':'',l.skWrap?'랩':''].filter(Boolean).join(' · '))+(pocketOf(l)===2&&pants(l.type)?' · 카고':pocketOf(l)===1?' · 포켓':'');
 const description=l=>[blockLabel(l),!l.type&&l.style===10?'스카프':baseDescription(l),l.slit?'트임':'',l.layer?'레이어드':'',l.asym?'비대칭':'',l.seamLine?'절개선':'',l.type&&l.strap?'스트랩':'',!l.type&&l.skPleat?'플리츠':''].filter(Boolean).join(' · ');
 const skScale=l=>[1,.81,.57][l.skLength]+Math.min(17,l.length*2.6)/284;
-function legY(l){return clamp([312,271,229,173][l.len]+l.length*(l.len===0&&l.length>0?1.25:2.5),125,327)}
+function legY(l){if(l.len===4)return 152+l.length*(l.length<0?1:1.6);return clamp([312,271,229,173][l.len]+l.length*(l.len===0&&l.length>0?1.25:2.5),125,327)}
 function legEdge(l){
  if(signatureSkirt(l))return (l.block===4?153:86)-2.5*l.hem;
  if(!pants(l.type))return (l.type===4?103:163)-2.5*l.hem;
  const o=({1:153,2:168,3:171,6:184,7:173,8:185,9:191,10:154})[l.type];
- const a=l.len===2?({1:157,2:176,3:172,6:180,7:164,8:181,9:185,10:169})[l.type]:l.len===3?({1:160,2:182,3:173,6:173,7:155,8:177,9:184,10:181})[l.type]:l.type===2&&l.len===1?172:l.type===10&&l.len===1?157:o;
+ const a=l.len===4?({1:160,2:175,3:171,6:174,7:157,8:169,9:180,10:173})[l.type]:l.len===2?({1:157,2:176,3:172,6:180,7:164,8:181,9:185,10:169})[l.type]:l.len===3?({1:160,2:182,3:173,6:173,7:155,8:177,9:184,10:181})[l.type]:l.type===2&&l.len===1?172:l.type===10&&l.len===1?157:o;
  const cut=comfortPants(l)&&l.len<2?({1:l.block===1?2:6,2:-4,3:5,6:1,7:3,8:0,9:0,10:l.block===1?0:3})[l.type]:0;
  return a+cut-2*l.hem;
 }
@@ -714,9 +763,10 @@ function inseam(l,rev){
  if(L===1&&(k===2||k===10))end=235;
  if(L===2)end=({1:233,2:232,3:232,6:226,7:232,8:225,9:226,10:231})[k];
  if(L===3)end=jog?227:knee;
- const high=L===3?stop:ky;
+ if(L===4)end=({1:236,2:234,3:233,6:231,7:237,8:228,9:230,10:235})[k];
+ const high=L>=3?stop:ky;
  const ty=rise+Math.min(39,(high-rise)*.48);
- const base=L===3?end:knee;
+ const base=L>=3?end:knee;
  const tx=base+(240-base)*Math.pow((high-ty)/(high-rise),2);
  // Compress positive offsets only when the two drawn legs would overlap.
  const shift=(x,d=0)=>x+d*(d>0?Math.min(2.6,(239.8-x)/4):2.6);
@@ -727,18 +777,18 @@ function pantsFlat(l,rev){
  const {stop,rise,innerThigh:[ix,iy],innerKnee:[ki,ky],innerHem:[I]}=inseam(l,rev);
  const top=rev?20:22,line=lineCut(l),pocket=pocketOf(l);
  const hip=legHip(l),w=waistX(l),th=legThigh(l),ko=legKnee(l);
- const O=legEdge(l),distance=stop-ky,ty=L===3?Math.min(118,stop-12):125;
+ const O=legEdge(l),distance=stop-ky,ty=L>=3?Math.min(118,stop-12):125;
  const curve=(x1,y1,x2,y2,m1=0,m2=0)=>{const d=(y2-y1)/3;return ' C'+(x1+d*m1)+' '+(y1+d)+' '+(x2-d*m2)+' '+(y2-d)+' '+x2+' '+y2};
- const endX=L===3?O:ko,endY=L===3?stop:ky;
+ const endX=L>=3?O:ko,endY=L>=3?stop:ky;
  const slope=(v,u)=>v*u<=0?0:2*v*u/(v+u);
- const f=(th-hip)/(ty-88),g=(endX-th)/(endY-ty),a=slope((hip-w)/(88-top),f),b=slope(f,g),c=L===3?0:slope(g,(O-ko)/distance);
- const leftLeg=curve(hip,88,th,ty,a,b)+curve(th,ty,endX,endY,b,c)+(L===3?'':curve(ko,ky,O,stop,c,(O-ko)/distance*.88));
- let rightLeg=L===3?'Q'+I+' '+((rise+stop)/2)+' 240 '+rise:curve(I,stop,ki,ky,(I-ki)/distance*.82,0)+' Q'+ki+' '+((ky+rise)/2)+' 240 '+rise;
- if(l.innerThigh||(L===3?l.innerHem:l.innerKnee)){
-  const ax=L===3?I:ki,ay=L===3?stop:ky;
+ const f=(th-hip)/(ty-88),g=(endX-th)/(endY-ty),a=slope((hip-w)/(88-top),f),b=slope(f,g),c=L>=3?0:slope(g,(O-ko)/distance);
+ const leftLeg=curve(hip,88,th,ty,a,b)+curve(th,ty,endX,endY,b,c)+(L>=3?'':curve(ko,ky,O,stop,c,(O-ko)/distance*.88));
+ let rightLeg=L>=3?'Q'+I+' '+((rise+stop)/2)+' 240 '+rise:curve(I,stop,ki,ky,(I-ki)/distance*.82,0)+' Q'+ki+' '+((ky+rise)/2)+' 240 '+rise;
+ if(l.innerThigh||(L>=3?l.innerHem:l.innerKnee)){
+  const ax=L>=3?I:ki,ay=L>=3?stop:ky;
   const m=slope((ix-240)/(iy-rise),(ax-ix)/(ay-iy));
   const n=0;
-  rightLeg=(L===3?'':curve(I,stop,ki,ky,(I-ki)/distance*.82,n))+curve(ax,ay,ix,iy,n,m)+curve(ix,iy,240,rise,m,(ix-240)/(iy-rise)*1.4);
+  rightLeg=(L>=3?'':curve(I,stop,ki,ky,(I-ki)/distance*.82,n))+curve(ax,ay,ix,iy,n,m)+curve(ix,iy,240,rise,m,(ix-240)/(iy-rise)*1.4);
  }
  const half='M'+w+' '+top+curve(w,top,hip,88,(hip-w)/(comfortPants(l)?49:68),a)+leftLeg+' Q'+((O+I)/2)+' '+(stop+2)+' '+I+' '+stop+' '+rightLeg;
  const y0=rev?18:25.5;
@@ -757,10 +807,13 @@ function pantsFlat(l,rev){
  }
  if(line&&!rev)detail=detail.replaceAll(' 36 l3',' '+(37+3*l.band)+' l3');
  if(seamless(l)&&!rev)detail=detail.replaceAll(' 35Q',' 24Q').replaceAll(' 36 l3',' 24 l3');
- if(pocket===2){const x=Math.max(th,hip)+4;detail+='<path d="M'+x+' 103h32v39h-32zM'+x+' 105h32v9l-16 3-16-3z" fill="var(--fabric)"/><path d="M'+(x+16)+' 118v23" stroke-width=".7"/>'}
- if(!jog&&L!==3){detail+='<path d="M'+(l.pleat?211:204)+' 96 Q'+((ko+ki)/2)+' 174 '+cx+' '+(stop-9)+'" stroke-width=".7" opacity=".34"/>'}
+ if(pocket===2&&L===4){
+  const x=Math.max(th,hip)+3,y=Math.min(101,stop-34);
+  detail+='<path d="M'+x+' '+y+'h28v26h-28zM'+x+' '+(y+2)+'h28v6l-14 3-14-3Z" fill="var(--fabric)"/>';
+ }else if(pocket===2){const x=Math.max(th,hip)+4;detail+='<path d="M'+x+' 103h32v39h-32zM'+x+' 105h32v9l-16 3-16-3z" fill="var(--fabric)"/><path d="M'+(x+16)+' 118v23" stroke-width=".7"/>'}
+ if(!jog&&L<3){detail+='<path d="M'+(l.pleat?211:204)+' 96 Q'+((ko+ki)/2)+' 174 '+cx+' '+(stop-9)+'" stroke-width=".7" opacity=".34"/>'}
  detail+='<path d="M'+(hip+7)+' 71q-5 12 -4 28M236 '+(rise+4)+'l-9 12" opacity=".48" stroke-width=".7"/>';
- if(l.seamLine)detail+='<path d="M'+(w+15)+' 37Q'+(hip+11)+' 90 '+(th+10)+' '+ty+(L===3?' L'+(O+9)+' '+stop:' Q'+(ko+9)+' '+ky+' '+(O+8)+' '+stop)+'"/>';
+ if(l.seamLine)detail+='<path d="M'+(w+15)+' 37Q'+(hip+11)+' 90 '+(th+10)+' '+ty+(L>=3?' L'+(O+9)+' '+stop:' Q'+(ko+9)+' '+ky+' '+(O+8)+' '+stop)+'"/>';
  if(l.slit)detail+='<path d="M'+O+' '+stop+'l6 '+(-24-3*l.slitLen)+' 2 '+(24+3*l.slitLen)+'Z" fill="var(--paper)"/>';
  const waist='M'+w+' '+top+'Q240 '+(rev?16:29)+' '+(480-w)+' '+top+'L'+(484-w)+' '+(35+3*l.band)+'Q240 '+((rev?31:42)+3*l.band)+' '+(w-4)+' '+(35+3*l.band)+'Z';
  let band='<path d="'+waist+'" fill="var(--fabric)"/><path d="'+waist+'" fill="url(#shade)"/>';
@@ -958,7 +1011,7 @@ const tag=(code,name)=>{
  const g=code.split('-')[2];
  if(/스커트|SK$/.test(name)||g==='SK'||g==='WSK')return '스커트';
  if(/블라우스|BL$/.test(name))return '블라우스';
- if(/팬츠|트라우저|슬랙스|데님/.test(name)||/^(PT|CP|DN)$/.test(g))return '팬츠';
+ if(/팬츠|트라우저|슬랙스|데님|반바지|쇼츠|카프리|버뮤다/.test(name)||/^(PT|CP|DN)$/.test(g))return '팬츠';
  if(/스카프$/.test(name)||g==='SC')return '스카프';
  if(/셋업|트레이닝 세트/.test(name))return '셋업';
  if(/가디건/.test(name)||g==='CD')return '가디건';
@@ -976,7 +1029,7 @@ function patternFor([code,n]){
  const saved=code===config.code?config.pantsBodyPattern:'';
  l.block=({'아넷':1,'아네트':1,'라인':2,'기본':3,'일반 바지':3})[saved]||(/아네트|아넷/.test(n)?1:/(?:^|\s)라인(?:\s|컴포트|팬츠|$)/.test(n)?2:/데님|청바지/.test(n)?3:1);
  if(l.block===2)l.linePocket=1;
- l.len=/카프리/.test(n)?2:/하프|버뮤다|반바지/.test(n)?3:/발목|크롭/.test(n)?1:0;
+ l.len=/카프리|7부/.test(n)?2:/버뮤다/.test(n)?3:/하프|반바지|쇼츠|숏팬츠/.test(n)?4:/발목|크롭/.test(n)?1:0;
  l.pleat=/투핀턱|투턱/.test(n)?2:/원핀턱|원턱/.test(n)?1:0;l.pocket=/포켓|데님/.test(n)?1:0;
  }else if(group==='스커트'){
  l.type=/훌|플레어|플리츠/.test(n)?4:5;l.skPleat=+/플리츠/.test(n);l.skWrap=+/(?<!스트)랩/.test(n);
@@ -1091,7 +1144,7 @@ function configure(){
  vs.forEach((name,i)=>sel.add(new Option(name,i,false,pending.style===i)));
  sel.onchange=()=>{pending.style=+sel.value;pending.cut=[5,6].includes(pending.style)?4:0;pending.wing=0;configure()};
  line.append(node('span',label),sel);$('features').append(line);return}
- let line=node('div',null,'row'),group=node('div',null,'opts');line.append(node('span',label),group);$('features').append(line);if(key==='cut')group.classList.add('armkinds');if(key==='style')group.classList.add('styleList');if(key==='neck')group.classList.add('neckline');selectGroup(group,vs,pending[key],i=>{pending[key]=i;if(key==='style'){pending.cut=[5,6].includes(i)?4:0;pending.wing=0;configure();return}if(key==='cut'&&i)pending.wing=0;if(key==='wing'&&i)pending.cut=0;if(key==='cut'||key==='wing'){configure();return}refreshTiles()})}
+ let line=node('div',null,'row'),group=node('div',null,'opts');line.append(node('span',label),group);$('features').append(line);if(key==='len')group.classList.add('leg-lengths');if(key==='cut')group.classList.add('armkinds');if(key==='style')group.classList.add('styleList');if(key==='neck')group.classList.add('neckline');selectGroup(group,vs,pending[key],i=>{pending[key]=i;if(key==='style'){pending.cut=[5,6].includes(i)?4:0;pending.wing=0;configure();return}if(key==='cut'&&i)pending.wing=0;if(key==='wing'&&i)pending.cut=0;if(key==='cut'||key==='wing'){configure();return}refreshTiles()})}
  if([4,5].includes(pending.type)){opts('기장','skLength',['롱','미디','미니']);opts('주름','skPleat',['기본','플리츠']);opts('여밈','skWrap',['기본','랩'])}
  if(!pending.type){opts('종류','style',styles);if(pending.style===10){refreshTiles();return}if(pending.cut<4)opts('핏','wing',['기본','가오리핏']);opts('목선','neck',necks);opts('소매선','cut',cuts);if(pending.cut<4)opts('소매','arm',sleeves);
  const line=node('div',null,'row'),choices=node('div',null,'opts decors');line.append(node('span','디테일'),choices);$('features').append(line);
@@ -1134,7 +1187,7 @@ const dimension=()=>!look.type&&look.style===10?(part==='length'?['길이','x',-
 function canEdit(){return byCode.has(activeCode)&&!photoAt(back)&&!pens.get(penKey(look,back))?.surface}
 function available(){return partList(look)}
 function partList(l){
- if(l.type)return ['waist',...(seamless(l)||signatureSkirt(l)?[]:['band']),'hip',...(pants(l.type)?['frontRise','backRise','thigh','innerThigh',...(l.len===3?[]:['knee',...(l.len<2?['kneeLevel']:[]),'innerKnee']),'innerHem']:[]),'hem','length',...(l.slit?['slitLen']:[])];
+ if(l.type)return ['waist',...(seamless(l)||signatureSkirt(l)?[]:['band']),'hip',...(pants(l.type)?['frontRise','backRise','thigh','innerThigh',...(l.len>=3?[]:['knee',...(l.len<2?['kneeLevel']:[]),'innerKnee']),'innerHem']:[]),'hem','length',...(l.slit?['slitLen']:[])];
  if(l.style===10)return ['width','length'];
  return ['neckWide','neckDeep','backDeep','drop','span','hole','width','waist',...(l.style===7?['hip']:[]),...(l.cut>=4?[]:['sleeve','armLen','cuff']),'hem','length',...(![7,9].includes(l.style)?['sideLen']:[]),...(hasButtons(l)?['buttonN','buttonY']:[]),...(l.slit&&l.style!==9?['slitLen']:[])];
 }
@@ -1157,7 +1210,7 @@ function locations(part){
  if(/Rise$/.test(part))return [240,Math.min(legY(look)-(look.type===8?14:0)-8,riseAt(look,part==='backRise'))];
  if(part==='waist')return [waistX(look),comfortPants(look)?(back?20:22):25];
  if(part==='hip')return pants(look.type)?[legHip(look),88]:[skirtHip(look),25+61*(skScale(look))];
- if(part==='thigh')return [legThigh(look),look.len===3?Math.min(118,legY(look)-(look.type===8?14:0)-12):125];
+ if(part==='thigh')return [legThigh(look),look.len>=3?Math.min(118,legY(look)-(look.type===8?14:0)-12):125];
  if(part==='knee'||part==='kneeLevel')return [legKnee(look),kneeHeight(look)];
  if(!pants(look.type))return [part==='length'?240:legEdge(look),25+(part==='length'?283:276)*skScale(look)];
  return [part==='length'?200:legEdge(look),legY(look)]
@@ -1203,7 +1256,7 @@ const spots=new Map();
 let pinsOn=true;
 function zones(){
  const p=look.type&&pants(look.type);
- if(look.type)return [seamless(look)||signatureSkirt(look)?['waist']:['waist','band'],['hem','length',...(look.slit?['slitLen']:[])],['hip'],...(p?[[back?'backRise':'frontRise'],...(look.len===3?[]:[look.len<2?['knee','kneeLevel']:['knee'],['innerKnee']]),['thigh'],['innerHem'],['innerThigh']]:[])];
+ if(look.type)return [seamless(look)||signatureSkirt(look)?['waist']:['waist','band'],['hem','length',...(look.slit?['slitLen']:[])],['hip'],...(p?[[back?'backRise':'frontRise'],...(look.len>=3?[]:[look.len<2?['knee','kneeLevel']:['knee'],['innerKnee']]),['thigh'],['innerHem'],['innerThigh']]:[])];
  if(look.style===10)return [['length'],['width']];
  return [['neck','neckWide',back?'backDeep':'neckDeep'],['drop','span'],['hem','length',...(![7,9].includes(look.style)?['sideLen']:[]),...(look.slit&&look.style!==9?['slitLen']:[])],['hole','width'],...(look.cut<4?[['cuff','armLen'],['sleeve']]:[]),['waist'],...(hasButtons(look)&&!back?[['buttonY','buttonN']]:[]),...(look.style===7?[['hip']]:[])]
 }
@@ -1215,7 +1268,7 @@ function zonePosition(key){
  if(key==='buttonY')return [240,(look.style===2?47:look.neck===1?100:look.neck===4?44:68)+10+3*look.buttonY];
  const xy=locations(key);
  if(key==='hip'&&pants(look.type)){xy[0]+=1.6;xy[1]=77}
- if(key==='thigh'&&look.len!==3){xy[0]+=(legKnee(look)-xy[0])*.1;xy[1]=134}
+ if(key==='thigh'&&look.len<3){xy[0]+=(legKnee(look)-xy[0])*.1;xy[1]=134}
  if(key==='sleeve'&&look.cut===2)xy[0]-=13*(look.style===7?.6:look.style===9?.58:1);
  return xy
 }
@@ -1239,7 +1292,7 @@ function place(){
  wirePoint(b);spots.set(id,b);$('pins').append(b)
  }
  b.axes=keys;b.hidden=false;b.classList.toggle('chosen',chosen);
- b.style.left=(px-(look.type?55:0))*100/scale+'%';b.style.top=py/3.36+'%';
+ b.style.left=(px-(look.type?55:0))*100/scale+'%';b.style.top=py*100/paperHeight+'%';
  b.style.cursor=zone==='neck'?'move':keys.length>1?'move':parts[zone][1]==='x'?'ew-resize':'ns-resize';
  const label=zone==='neck'?'넥라인 변경':(insideKey(zone)?'양쪽 ':one?'':i?'오른쪽 ':'왼쪽 ')+keys.map(k=>!look.type&&look.style===10?(k==='width'?'폭':'길이'):parts[k][0]).join(' · ')+' 조절';
  b.setAttribute('aria-label',label);
@@ -1577,6 +1630,7 @@ function paintFit(){
   ghost+='<path d="M120 '+y+'H360" stroke="#916975" stroke-width=".8" stroke-dasharray="3 3" fill="none" pointer-events="none"'+(look.asym?' transform="translate(0 -25) skewY(6)"':'')+'/>';
  }
  $('flat').innerHTML=content.replace('</svg>',ghost+'</svg>');
+ frameLegs(ghost?original:null);
 }
 function pencilView(){
  const d=pens.get(penKey(look,back));
@@ -1746,7 +1800,7 @@ function parseLook(v,base=look){
  if(!t||/말고|아니라|제외|취소|하지마|지마(?:세요|요|라|$|[.,])|지말|안바꿔|안내려|안내리|바꾸지|건드리지|않[고을아는]|보류|한쪽|왼쪽|오른쪽|미정|[?？]/.test(t))return null;
  const result={},relative={};
  const extra=/원피스|드레스|셋업|슬리브리스|베스트|재킷|자켓|나시|스카프단품|홀터|나그랑|래글런|라글란|퍼프|셔링/.test(t);
- const groups={type:[/티셔츠|긴팔티|반팔티/,/와이드/,/세미(?:플레어|부츠컷|부츠캇)/,/스트레이트|일자팬츠/,/에이라인|a라인/,/에이치라인|h라인/,/테이퍼드|테이퍼/,/배럴|벌룬|커브드|커브팬츠/,/조거/,/슬림핏|슬림팬츠|슬림카프리/,/(?<!세미)(?:플레어|부츠컷|부츠캇)/],style:[/티셔츠|긴팔티|반팔티/,/블라우스/,/(?<!티)셔츠/,/가디건/,/니트(?!팬츠|스커트)/],wing:[/기본핏|기본티/,/가오리|돌먼|돌만/],neck:[/라운드/,/브이넥|v넥/,/보트넥|보우트넥/,/붙은넥|붙는넥|붙는목|목에붙게|넥을붙게|붙는라운드|타이트넥|좁은넥/,/모크넥|목크넥|목넥|반목|모크넥크|목크넥크|모크넥라인/,/스퀘어넥|스퀘어네크/],arm:[/긴팔|긴소매/,/반팔|짧은소매/],pleat:[/노턱|주름없이/,/원턱|1턱|한턱/,/투턱|2턱|두턱/],len:[/풀렝스|풀렌스|긴바지/,/발목기장|크롭팬츠/,/카프리|7부팬츠/,/버뮤다|하프팬츠|반바지/],pocket:[/포켓없|주머니없|주머니빼|포켓빼/,/포켓추가|주머니추가|주머니넣|포켓넣/,/카고/]};
+ const groups={type:[/티셔츠|긴팔티|반팔티/,/와이드/,/세미(?:플레어|부츠컷|부츠캇)/,/스트레이트|일자팬츠/,/에이라인|a라인/,/에이치라인|h라인/,/테이퍼드|테이퍼/,/배럴|벌룬|커브드|커브팬츠/,/조거/,/슬림핏|슬림팬츠|슬림카프리/,/(?<!세미)(?:플레어|부츠컷|부츠캇)/],style:[/티셔츠|긴팔티|반팔티/,/블라우스/,/(?<!티)셔츠/,/가디건/,/니트(?!팬츠|스커트)/],wing:[/기본핏|기본티/,/가오리|돌먼|돌만/],neck:[/라운드/,/브이넥|v넥/,/보트넥|보우트넥/,/붙은넥|붙는넥|붙는목|목에붙게|넥을붙게|붙는라운드|타이트넥|좁은넥/,/모크넥|목크넥|목넥|반목|모크넥크|목크넥크|모크넥라인/,/스퀘어넥|스퀘어네크/],arm:[/긴팔|긴소매/,/반팔|짧은소매/],pleat:[/노턱|주름없이/,/원턱|1턱|한턱/,/투턱|2턱|두턱/],len:[/풀렝스|풀렌스|긴바지/,/발목기장|크롭팬츠/,/카프리|7부팬츠/,/버뮤다/,/하프팬츠|하프바지|하프기장|반바지|쇼츠|숏팬츠/],pocket:[/포켓없|주머니없|주머니빼|포켓빼/,/포켓추가|주머니추가|주머니넣|포켓넣/,/카고/]};
  for(let [key,rx] of Object.entries(groups)){let hits=rx.map((r,i)=>r.test(t)?i:-1).filter(i=>i>=0);if(hits.length===1)result[key]=hits[0]}
  if(/(?:넥|목선)(?:라인)?(?:은|을|은요|는|도)?(?:라운드|보트|브이|v|모크|스퀘어)?(?:넥)?(?:으로|로)?(?:그대로|유지)/.test(t))delete result.neck;
  const skirt=!/치마바지/.test(t)&&(/스커트|치마/.test(t)||([4,5].includes(base.type)&&!extra&&!/바지|팬츠|슬랙스|데님|상의|블라우스|셔츠|가디건/.test(t)));
@@ -1884,11 +1938,15 @@ function patternInk(l,entries){
  function add(v){for(const b of [false,true])keys.add(penKey(v,b))}
  add(l);
  if(pants(l.type)){
-  for(const type of pantTypes){
-   const fit=withType(l,type);
-   for(const block of [0,1,2,3])add(selectBlock(fit,block));
-   const old={...fit,block:2};delete old.linePocket;add(old)
-  }
+  // Keep markings with the exact length, block, fit and side that were annotated.
+  lengths.forEach((name,len)=>{
+   if(!entries.some(([key])=>key.includes(' · '+name+' · ')))return;
+   for(const type of pantTypes){
+    const fit=withType({...l,len},type);
+    for(const block of [0,1,2,3])add(selectBlock(fit,block));
+    const old={...fit,block:2};delete old.linePocket;add(old)
+   }
+  });
  }
  if([4,5].includes(l.type))for(const [block,type] of [[0,4],[0,5],[4,5],[5,4]])add({...l,block,type});
  return entries.filter(([k])=>keys.has(k))
