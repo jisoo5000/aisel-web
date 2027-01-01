@@ -256,7 +256,7 @@ html[data-app-edition="owner"] .erp-brand, html[data-app-edition="owner"] #appBr
 <script>window.addEventListener('popstate',function(event){window.AiselUnifiedNavigationPreflight?.(event);},true);</script>
 <meta charset="utf-8">
 <!-- v267: parallel downloads without changing script execution order -->
-<link rel="preload" as="script" href="unified-app.js?v=retire-status-261215">
+<link rel="preload" as="script" href="unified-app.js?v=np270101a">
 <link rel="preload" as="script" href="design-meeting.js?v=app-speed-20261116">
 <link rel="preload" as="script" href="reference-collection.js?v=quick-save-mobile-261124">
 <link rel="preload" as="style" href="workorder-screen.css?v=compact-261229c">
@@ -5506,6 +5506,8 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(s.galleryStage)e.galleryStage=s.galleryStage;
     if(s.designMeetingPlanned===true)e.designMeetingPlanned=true;
     if(s.sampleCompletions)e.sampleCompletions=s.sampleCompletions;
+    if(s.productionRelease)e.productionRelease=s.productionRelease;
+    if(s.cafe24ProductNo)e.cafe24ProductNo=s.cafe24ProductNo;
     if(s.initialOrder?.createdAt)e.initialOrderAt=s.initialOrder.createdAt;
     e.nameFinal=!!String(s.pumMyeong||"").trim();
     e.nameAliases=window.AiselNames.aliases(s);
@@ -5545,7 +5547,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   }
   function woIndexSig_(e){
     if(!e)return "";
-    const {currentAssigneeName,...stored}=e;
+    const {currentAssigneeName,productionRelease,launchProgress,...stored}=e;
     return JSON.stringify(woComparable_(stored));
   }
 
@@ -8106,7 +8108,13 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
       : woIndexSig_((allWorkOrders && allWorkOrders[code]) || null);
     if(known === sig) return pendingIndexWrites_[code] || Promise.resolve();
     lastIndexSig_[code] = sig;
-    const indexWrite = woIndexRoot.child(code).set(e).catch(()=>{ delete lastIndexSig_[code]; return false; });
+    // Editor saves leave the independently checked production event and progress intact.
+    // Clear omitted editor-owned optional fields just as a full replacement would.
+    const {productionRelease,launchProgress,...patch}=e;
+    for(const k of ['catalogRequestAt','galleryStage','designMeetingPlanned','sampleCompletions','initialOrderAt','meetingId','meetingDays','productColorSwatches']){
+      if(!(k in patch))patch[k]=null;
+    }
+    const indexWrite = woIndexRoot.child(code).update(patch).catch(()=>{ delete lastIndexSig_[code]; return false; });
     pendingIndexWrites_[code]=indexWrite;
     indexWrite.then(()=>{if(pendingIndexWrites_[code]===indexWrite)delete pendingIndexWrites_[code];});
     // 2026-08-25 추가: 공유용 칸도 같이 갱신 (실패해도 작지 저장에는 영향 없음)
@@ -12677,11 +12685,12 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     if(window.AiselAccess.ownOnly)await refreshAssignedIndex_();
   }
   function renderGallery(){
+    window.AiselProduction?.redraw();
     const q = ($("#gallerySearchInput").value || "").trim().toLowerCase();
     const sig = JSON.stringify({
       f: galleryFilter, q, organization:galleryOrganization_, week:window.AiselWeeklyWorkorders.week(window.AiselWeeklyWorkorders.dateOf({createdAt:Date.now()})).key, account:window.AiselAccess.session?.uid,
       samples:lastSampleMgmtSig_,
-      items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.galleryStage, st.designMeetingPlanned, st.initialOrderAt, st.sampleCompletions, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.designerProductName, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
+      items: Object.entries(allWorkOrders || {}).map(([code, st])=> [code, st.status, st.galleryStage, st.designMeetingPlanned, st.initialOrderAt, st.sampleCompletions, st.productionRelease, st.launchProgress, st.salesAvailability, st.salesUnavailableReason, st.updatedAt, st.createdAt, st.pumMyeong, st.designerProductName, st.cat, st.yy, st.mm, st.dd, st.cafe24Done, st.fabricNameField, st.designer, st.currentAssigneeName, st.blend, st.factory, st.predExpectedQty, st.hasSp, st.spTwist, st.spSlim, st.hasSize, st.sampleRecoveryStatus, st.photoStage, JSON.stringify(st.selectedColors||null), (st.thumb||"").length, st.coordiCode1, st.coordiCode2, st.coordiCode3])
     });
     if(sig === lastGallerySig_) return; // 실제로 바뀐 게 없으면 다시 그리지 않음 (썸네일 깜빡임 방지)
     lastGallerySig_ = sig;
@@ -12746,6 +12755,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
           line.replaceChildren(edit,document.createTextNode("　"+designerLabel));
         }
         showDesignerLabel_(card,code,st);
+        window.AiselProduction?.mount(card,code,st);
         if(window.AiselAccess?.isOwner) window.AiselRetailOrders?.mountReceipt?.(card,code,st,result=>{
           const current=allWorkOrders[code];
           if(current && (Number(current.updatedAt)||0)<=result.updatedAt){
@@ -17658,6 +17668,7 @@ async function perform(code,hint,force){
   (previewSourceKey(latest)===previewSourceKey(v)?image:"");
  const row=build(code,latest,photo),receipt={version:SYNC_VERSION,indexSignature:fingerprint(latestIndex),
   sourceUpdatedAt:String(latest.updatedAt||0),rowSignature:fingerprint(row),previewPending:!!(src&&!cachedPreview(latest,src))};
+ if(latest.productionRelease?.done===true)receipt.productionAt=latest.productionRelease.at;
  const result=await publish(ctx,code,row,receipt,existing,previous);
  if(result)document.getElementById("sheetBridgeStatus")?.remove();
  return result;
@@ -19659,7 +19670,9 @@ window.AiselUnifiedAdapter={
 <script src="erp-operations-domain.js?v=20261108-1"></script>
 <script src="erp-operations.js?v=retire-status-261215"></script>
 <script src="retail-workorders.js?v=receipt-ink-261222"></script>
-<script src="unified-app.js?v=retire-status-261215"></script>
+<link rel="stylesheet" href="production-board.css?v=np270101a" media="screen">
+<script src="production-board.js?v=np270101a"></script>
+<script src="unified-app.js?v=np270101a"></script>
 <link rel="stylesheet" href="aisel-access-ui.css?v=staff-management-20261112" media="screen">
 <link rel="stylesheet" href="workorder-screen.css?v=compact-261229c" media="screen">
 <link rel="stylesheet" href="unified-app.css?v=title-navigation-20261112">
@@ -19719,7 +19732,7 @@ window.AiselUnifiedAdapter={
 
 <!-- ERP navigation: existing router and permissions remain authoritative. -->
 <link rel="stylesheet" href="aisel-erp-shell.css?v=ipad-pane-20261116" media="screen">
-<script src="aisel-erp-shell.js?v=retire-status-261215"></script>
+<script src="aisel-erp-shell.js?v=np270101a"></script>
 
 <!-- Company ERP: additive workspace; legacy menus and editor remain unchanged. -->
 <link rel="stylesheet" href="company-erp.css?v=pants-table-20261119" media="screen">
