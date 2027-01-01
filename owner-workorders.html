@@ -5632,7 +5632,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     { code:"BL",  name:"블라우스",            fabric:"직기" },
     { code:"SH",  name:"셔츠",                fabric:"직기" },
     { code:"HT",  name:"반팔 티셔츠",         fabric:"다이마루" },
-    { code:"LT",  name:"긴팔 티셔츠",         fabric:"다이마루" },
+    { code:"LT",  name:"긴팔 티셔츠",         fabric:"다이마루", suggestedItem:"롱 슬리브 티셔츠" },
     { code:"KT",  name:"니트",   fabric:"다이마루" },
     { code:"KN",  name:"니트",       fabric:"니트" },
     { code:"CD",  name:"가디건",              fabric:"니트" },
@@ -5674,7 +5674,10 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
   // 카테고리 → 품명 '제안' (직접 수정 가능)
   function applyCat(){
     const c = currentCat();
-    if(pumInput.dataset.auto !== "0") pumInput.value = c.name;
+    if(pumInput.dataset.auto !== "0"){
+      // Keep the production category and saved titles separate from new product names.
+      if(newOrderMode_ || !c.suggestedItem || !pumInput.value.trim()) pumInput.value = c.suggestedItem || c.name;
+    }
     calc();
   }
   // 2026-08-13 수정: 예전에는 genCode가 호출될 때마다(번호 칸 글자 하나 칠 때마다) 곧바로
@@ -8591,7 +8594,7 @@ html:root body[data-aisel-access="restricted"] #editorView #deleteBtn[data-assig
     }
     if(nameSaveFlight_){saveSoon();return nameSaveFlight_;}
     if(newOrderMode_ && !editorContentBaseline_ && pumInput.dataset.auto !== '0'){
-      const initialName=window.initialWorkorderName_?.(pumInput.value,currentCat().name,allWorkOrders,currentCode);
+      const initialName=window.initialWorkorderName_?.(pumInput.value,currentCat().suggestedItem || currentCat().name,allWorkOrders,currentCode);
       if(initialName){
         pumInput.value=initialName;
         pumInput.dataset.auto='0';
